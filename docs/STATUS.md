@@ -3,9 +3,9 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-5/04-results.md
-**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-4-phase-end.md
+**Next step:** docs/steps/phase-5/05-test-environment-gate.md
+**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-5-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
 ## Phase 5 — GÖP automation
@@ -15,17 +15,10 @@ Rules: CLAUDE.md → "Session routine".
 | 01 CAS sign-in | docs/steps/phase-5/01-cas-sign-in.md | done |
 | 02 GÖP gateway and simulator | docs/steps/phase-5/02-gop-gateway.md | done |
 | 03 Send an approved offer | docs/steps/phase-5/03-send-offer.md | done |
-| 04 Matching results | docs/steps/phase-5/04-results.md | pending |
+| 04 Matching results | docs/steps/phase-5/04-results.md | done |
 | 05 EPİAŞ test environment (gate) | docs/steps/phase-5/05-test-environment-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-5/01-cas-sign-in — done (9dc7abe)
-- What exists: `connectors/cas.py` (`CasClient.ticket/service_ticket/sign_in/forget`, `TicketStore`), account kind `gop`, `connectors.service.test_account`, setting `cas_url`, `sim/cas` (`CasSimulator.knows/use`, one instance for all simulators), docs/integrations/epias-cas.md.
-- Next step will use: `CasClient.service_ticket(service)` per request, `connectors.service._using(account, settings)`, `CasSimulator.use(st, service)`.
-- Run: `cd backend && uv run pytest -q gridowl/connectors`
-- Decision: D-053.
-- Open/problem: what `service` must be for GÖP is assumed. The HTTP library logged addresses, which hold the TGT: silenced in `connectors/http.py`, guarded by a test.
 
 ### phase-5/02-gop-gateway — done (97e01fe)
 - What exists: `OfferGateway` in connectors/base.py (`is_open`, `price_limits`, `trading_limit`, `offer`, `history`, `send_offer(day, periods, transaction)`), `connectors/gop.py`, `connectors.service.offer_gateway(account, settings, mode)`, `http.send_once`, `sim/gop` (`GopSimulator.lose_next_answer`, in tests `sim_http.app.state.gop`).
@@ -40,6 +33,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cd backend && uv run pytest -q gridowl/offers/tests/test_sending.py`
 - Decision: D-055, D-056.
 - Open/problem: only the simulator was used; whether the real market nets units the same way is assumed (epias-gop.md).
+
+### phase-5/04-results — done (19e658f)
+- What exists: `offers/results.py` (`fetch`, `store`, `of_day`), table `offer_result`, job `offer-results`, `/api/market-offer/result`, `OfferGateway.results(day)`, frontend `offers/ResultCard`, `offers/result.ts`, simulator switches `matched_share`, `price_slip`.
+- Next step will use: `connectors.service.market_accounts(session, organization_id)`, contract tests in connectors/tests/test_offer_gateway.py, `sim/gop`.
+- Run: `cd backend && uv run pytest -q gridowl/offers/tests/market`
+- Decision: D-057, D-058 (migrations on SQLite with data; test in core/tests/test_db.py).
+- Open/problem: step 05 needs the owner: test account, permission for the test hosts, a server IP.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
