@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-3/05-notifications.md
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-3/06-supplier-loop-gate.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-3-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md)
 
@@ -16,17 +16,10 @@ Rules: CLAUDE.md → "Session routine".
 | 02 Offer grid page | docs/steps/phase-3/02-offer-grid.md | done |
 | 03 Export files | docs/steps/phase-3/03-exports.md | done |
 | 04 Today | docs/steps/phase-3/04-today.md | done |
-| 05 Notifications | docs/steps/phase-3/05-notifications.md | pending |
+| 05 Notifications | docs/steps/phase-3/05-notifications.md | done |
 | 06 Supplier loop (gate) | docs/steps/phase-3/06-supplier-loop-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-3/02-offer-grid — done (1e69914)
-- What exists: components/HourGrid.tsx (`values`, `onChange`, `changed`, `marked`, `columns`; `readPaste`), offers/{OfferEditor,Versions}.tsx, pages/OffersPage.tsx (prices and warnings in a drawer), masterData/useConsumptionUnit.tsx, `created_by` and `copy_of` in the offers API.
-- Next step will use: `offers.service.approved(session, unit, day)`; an export button next to "Approve".
-- Run: bash scripts/demo.sh, then Teklifler / Offers
-- Decision: D-042.
-- Open/problem: unsaved edits are lost without a question when the day or page changes. Step 03 works best with the owner's empty templates.
 
 ### phase-3/03-exports — done (02a2f79)
 - What exists: offers/files.py (`hourly_offer`, `schedule`, `file_name`), offers/service.py (`export`, `exports`), metering `notifies(session, unit)`, POST /api/offers/{id}/files/{hourly_offer|schedule}, `exports` in OfferOut, offers/Files.tsx.
@@ -42,6 +35,13 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-044.
 - Open/problem: plants have no loop yet (phase 4). Step 05 can be built on the simulator; which mail server is used is the owner's decision.
 
+### phase-3/05-notifications — done (1fc01fe)
+- What exists: notify/{models,events,texts,service,watcher,api}.py (`events.current`, `service.record`, `deliver`, `Watcher.look`), connectors/smtp.py (`Notifier`, `SmtpNotifier`), sim/mail/server.py, notify/{Bell,Choices}.tsx, /api/notifications, /api/notification-settings.
+- Next step will use: nothing new; the bell shows "no approved offer" until the loop is walked.
+- Run: cd backend && uv run pytest -q gridowl/notify gridowl/connectors
+- Decision: D-045.
+- Open/problem: encrypted connections are untested (docs/integrations/mail.md); old rows are never deleted.
+
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
 
@@ -50,3 +50,4 @@ Rules: CLAUDE.md → "Session routine".
 - TPYS web-service user request and server IP; EPİAŞ test environment access (phase 5–6).
 - Aril portal users for the two generation portals, or one recorded answer (real-sample check of phase 1 step 4).
 - Open-Meteo: the free service is for non-commercial use; a paid plan or another source before real weather is switched on (phase 2 works on the simulator).
+- Mail server for notifications (docs/integrations/mail.md); until then the simulator keeps the messages.
