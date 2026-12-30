@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-4/01-plant-pages.md
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-4/02-availability.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-3-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md)
 
@@ -12,20 +12,13 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 Plant pages | docs/steps/phase-4/01-plant-pages.md | pending |
+| 01 Plant pages | docs/steps/phase-4/01-plant-pages.md | done |
 | 02 Availability and maintenance | docs/steps/phase-4/02-availability.md | pending |
 | 03 Schedules and the KGÜP step | docs/steps/phase-4/03-schedules.md | pending |
 | 04 Market data | docs/steps/phase-4/04-market-data.md | pending |
 | 05 Market page (gate) | docs/steps/phase-4/05-market-page-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-3/04-today — done (8ecce2d)
-- What exists: offers/today.py (`steps(session, unit, day, deadlines, now)`, `Step`, `Deadlines`, `deadlines_of`), GET /api/today, GET/PUT /api/deadlines, pages/TodayPage.tsx, components/DeadlineChip.tsx (`countdown`, `useNow`).
-- Next step will use: `today.steps` for "deadline near without an approved offer"; `forecast.units(session, organization_id)`.
-- Run: bash scripts/demo.sh, then Bugün / Today
-- Decision: D-044.
-- Open/problem: plants have no loop yet (phase 4). Step 05 can be built on the simulator; which mail server is used is the owner's decision.
 
 ### phase-3/05-notifications — done (1fc01fe)
 - What exists: notify/{models,events,texts,service,watcher,api}.py (`events.current`, `service.record`, `deliver`, `Watcher.look`), connectors/smtp.py (`Notifier`, `SmtpNotifier`), sim/mail/server.py, notify/{Bell,Choices}.tsx, /api/notifications, /api/notification-settings.
@@ -40,6 +33,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cd frontend && npx playwright test --trace off e2e/loop.spec.ts
 - Decision: D-046.
 - Open/problem: unsaved edits are lost on a reload, after a question by the browser. The supplier's KGÜP file has no step on Today yet (phase-4/03).
+
+### phase-4/01-plant-pages — done (ab3428e)
+- What exists: `metering/plants.py` (`meters_of`, `status`, `generation` with hours above the installed power), `GET /api/plants/status`, `GET /api/plants/{id}/readings`; `GenerationPage`, `PlantPage`, `generation/PlantFigures`, `Readings` shared with the meter page; `TimeSeriesChart` has `limit` and flagged points.
+- Next step will use: `PlantPage`, `limit` of the chart (one constant value so far; availability needs one per hour), `records` + audit for outage records.
+- Run: `npx playwright test --trace off e2e/generation.spec.ts`
+- Decision: D-047 (own meter instead of the unit's `portfolio`, what "normal" is).
+- Open/problem: generation history of a plant comes only from its portal or workbooks; without a year of it the card says so.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
