@@ -9,7 +9,10 @@ import type { PageKey } from "@/shell/nav";
 import { Card, Page } from "@/shell/Page";
 
 /** Pages of the menu that are not built yet. */
-export type PlannedKey = Exclude<PageKey, "forecast" | "jobs" | "meters" | "offers" | "settings">;
+export type PlannedKey = Exclude<
+  PageKey,
+  "forecast" | "jobs" | "meters" | "offers" | "settings" | "today"
+>;
 
 /** A page of the menu whose content comes in a later phase. */
 export function PlaceholderPage({ page }: { page: { key: PlannedKey; icon: LucideIcon } }) {

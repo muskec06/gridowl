@@ -60,6 +60,28 @@ export interface OfferSettings {
 /** Lot size of the day-ahead market. */
 export const MWH_PER_LOT = 0.1;
 
+export type StepName = "readings" | "forecast" | "prepared" | "approved" | "exported";
+
+export interface LoopStep {
+  step: StepName;
+  done: boolean;
+  at: string | null;
+  due_at: string;
+  /** Readings: hours with a value missing or only stood in for. */
+  lacking_hours: number;
+  /** Forecast: made without a model. */
+  simple: boolean;
+}
+
+export interface UnitDay {
+  settlement_unit_id: number;
+  name: string;
+  steps: LoopStep[];
+}
+
+/** Local clock time per step, HH:MM. */
+export type Deadlines = Record<StepName, string>;
+
 const KEY = "offers";
 const send = (method: string, body?: unknown) => ({
   method,
@@ -116,3 +138,18 @@ export const useOfferSettings = () =>
 
 export const useSaveOfferSettings = () =>
   useOfferAction((body: OfferSettings) => api<OfferSettings>("/offer-settings", send("PUT", body)));
+
+/** The daily loop of a delivery day, per consumption unit. */
+export const useDaySteps = (day: string) =>
+  useQuery({
+    queryKey: [KEY, "today", day],
+    queryFn: () => api<UnitDay[]>(`/today?day=${day}`),
+    staleTime: 0,
+    refetchInterval: 60_000,
+  });
+
+export const useDeadlines = () =>
+  useQuery({ queryKey: [KEY, "deadlines"], queryFn: () => api<Deadlines>("/deadlines") });
+
+export const useSaveDeadlines = () =>
+  useOfferAction((body: Deadlines) => api<Deadlines>("/deadlines", send("PUT", body)));

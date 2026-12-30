@@ -13,8 +13,9 @@ from gridowl.core.auth import CurrentUser, OperatorUser
 from gridowl.core.db import SessionDep
 from gridowl.core.models import User
 from gridowl.core.time import utc_now
+from gridowl.forecast import service as forecast
 from gridowl.metering.models import SettlementUnit
-from gridowl.offers import service
+from gridowl.offers import service, today
 from gridowl.offers.files import MEDIA_TYPES, FileKind
 from gridowl.offers.lots import to_lots, to_mwh
 from gridowl.offers.models import Offer, OfferSource, OfferState
@@ -240,3 +241,50 @@ def export_offer(
     name, content = service.export(session, unit, offer, kind, user)
     headers = {"Content-Disposition": f'attachment; filename="{name}"'}
     return Response(content, media_type=MEDIA_TYPES[kind], headers=headers)
+
+
+class StepOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    step: today.Step
+    done: bool
+    at: datetime | None
+    due_at: datetime
+    lacking_hours: int
+    simple: bool
+
+
+class UnitDayOut(BaseModel):
+    settlement_unit_id: int
+    name: str
+    steps: list[StepOut]
+
+
+@router.get("/today")
+def day_steps(day: date, user: CurrentUser, session: SessionDep) -> list[UnitDayOut]:
+    """The daily loop of a delivery day for every consumption unit."""
+    now = utc_now()
+    deadlines = today.deadlines_of(session, user.organization_id)
+    return [
+        UnitDayOut(
+            settlement_unit_id=unit.id,
+            name=unit.name,
+            steps=[
+                StepOut.model_validate(step)
+                for step in today.steps(session, unit, day, deadlines, now)
+            ],
+        )
+        for unit in forecast.units(session, user.organization_id)
+    ]
+
+
+@router.get("/deadlines")
+def deadlines(user: CurrentUser, session: SessionDep) -> today.Deadlines:
+    return today.deadlines_of(session, user.organization_id)
+
+
+@router.put("/deadlines")
+def change_deadlines(
+    data: today.Deadlines, user: OperatorUser, session: SessionDep
+) -> today.Deadlines:
+    return today.set_deadlines(session, data, user)

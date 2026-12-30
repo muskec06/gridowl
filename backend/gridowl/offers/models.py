@@ -37,6 +37,20 @@ class OfferSettings(OwnedRecord):
     warn_week_percent: Mapped[float] = mapped_column(default=30.0)
 
 
+class LoopDeadlines(OwnedRecord):
+    """Until when each step of the daily loop should be done: local clock time, HH:MM, on the day
+    before delivery. The organization's own targets, not the market's gates."""
+
+    __tablename__ = "loop_deadlines"
+    __table_args__ = (UniqueConstraint("organization_id"),)
+
+    readings: Mapped[str] = mapped_column(String(5))
+    forecast: Mapped[str] = mapped_column(String(5))
+    prepared: Mapped[str] = mapped_column(String(5))
+    approved: Mapped[str] = mapped_column(String(5))
+    exported: Mapped[str] = mapped_column(String(5))
+
+
 class Offer(OwnedRecord):
     """A price-independent hourly offer: the same quantity at both price levels. Only a draft can
     change; after that a new version follows."""

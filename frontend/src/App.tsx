@@ -14,6 +14,7 @@ import { NotFoundPage } from "@/pages/NotFoundPage";
 import { OffersPage } from "@/pages/OffersPage";
 import { PlaceholderPage, type PlannedKey } from "@/pages/PlaceholderPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { TodayPage } from "@/pages/TodayPage";
 import { HAD_STORED_LOCALE, usePreferences } from "@/preferences";
 import { PAGES, type PageKey } from "@/shell/nav";
 import { Shell } from "@/shell/Shell";
@@ -24,6 +25,7 @@ const BUILT: Partial<Record<PageKey, ReactNode>> = {
   meters: <MetersPage />,
   offers: <OffersPage />,
   settings: <SettingsPage />,
+  today: <TodayPage />,
 };
 
 /** Shows the app only to a signed-in user; the address is kept through the login page. */

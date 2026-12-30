@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""The daily loop of a delivery day: which steps are done, and until when they should be."""
+
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from gridowl.core import audit, records
+from gridowl.core.models import User
+from gridowl.core.time import MARKET_TZ, day_start, to_utc
+from gridowl.forecast import service as forecast
+from gridowl.forecast.models import Method
+from gridowl.metering import service as metering
+from gridowl.metering.models import SettlementUnit
+from gridowl.offers import service
+from gridowl.offers.files import FileKind
+from gridowl.offers.models import LoopDeadlines, OfferState
+
+DAY = timedelta(days=1)
+READINGS_WINDOW = 7 * DAY  # the hours a forecast leans on most
+
+Clock = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+
+
+class Step(StrEnum):
+    READINGS = "readings"
+    FORECAST = "forecast"
+    PREPARED = "prepared"
+    APPROVED = "approved"
+    EXPORTED = "exported"
+
+
+class Deadlines(BaseModel):
+    """Starting values leave time between the 10:30 forecast and noon; every organization sets its
+    own."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    readings: Clock = "10:00"
+    forecast: Clock = "10:45"
+    prepared: Clock = "11:30"
+    approved: Clock = "12:00"
+    exported: Clock = "12:15"
+
+
+@dataclass(frozen=True)
+class StepState:
+    step: Step
+    done: bool
+    at: datetime | None  # when it was done, where that is one moment
+    due_at: datetime
+    lacking_hours: int = 0  # readings: hours with a value missing or only stood in for
+    simple: bool = False  # forecast: made without a model
+
+
+def _row(session: Session, organization_id: int) -> LoopDeadlines | None:
+    query = select(LoopDeadlines).where(LoopDeadlines.organization_id == organization_id)
+    return session.scalar(query)
+
+
+def deadlines_of(session: Session, organization_id: int) -> Deadlines:
+    row = _row(session, organization_id)
+    return Deadlines.model_validate(row) if row else Deadlines()
+
+
+def set_deadlines(session: Session, data: Deadlines, user: User) -> Deadlines:
+    row = _row(session, user.organization_id)
+    before = records.snapshot(row) if row else None
+    if row is None:
+        row = LoopDeadlines(organization_id=user.organization_id, **data.model_dump())
+        session.add(row)
+    else:
+        for name, value in data.model_dump().items():
+            setattr(row, name, value)
+    session.flush()
+    after = records.snapshot(row)
+    audit.record(session, "update", "loop_deadlines", row.id, user=user, before=before, after=after)
+    session.commit()
+    return data
+
+
+def _due(day: date, clock: str) -> datetime:
+    return to_utc(datetime.combine(day - DAY, time.fromisoformat(clock), MARKET_TZ))
+
+
+def steps(
+    session: Session, unit: SettlementUnit, day: date, deadlines: Deadlines, now: datetime
+) -> list[StepState]:
+    """The five steps in order. Of a past day the readings are judged as of its beginning."""
+    moment = min(now, day_start(day))
+    until = metering.portfolio(session, unit, moment, moment, moment).known_until
+    known = metering.portfolio(session, unit, until - READINGS_WINDOW, until, moment).hours
+    lacking = int((known["mwh"].isna() | (known["filled"] > 0)).sum())
+
+    run = forecast.latest(session, unit, day)
+    versions = service.offers_of(session, unit, day)
+    prepared = next((offer for offer in versions if offer.state is not OfferState.CANCELLED), None)
+    approved = next((offer for offer in versions if offer.state is OfferState.APPROVED), None)
+    exported = next(
+        (
+            row
+            for row in (service.exports(session, approved) if approved else [])
+            if row.after and row.after["kind"] == FileKind.HOURLY_OFFER
+        ),
+        None,
+    )
+    return [
+        StepState(
+            Step.READINGS,
+            done=not known.empty and lacking == 0,
+            at=None,
+            due_at=_due(day, deadlines.readings),
+            lacking_hours=lacking,
+        ),
+        StepState(
+            Step.FORECAST,
+            done=run is not None,
+            at=run.issued_at if run else None,
+            due_at=_due(day, deadlines.forecast),
+            simple=run is not None and run.method is not Method.MODEL,
+        ),
+        StepState(
+            Step.PREPARED,
+            done=prepared is not None,
+            at=prepared.created_at if prepared else None,
+            due_at=_due(day, deadlines.prepared),
+        ),
+        StepState(
+            Step.APPROVED,
+            done=approved is not None,
+            at=approved.approved_at if approved else None,
+            due_at=_due(day, deadlines.approved),
+        ),
+        StepState(
+            Step.EXPORTED,
+            done=exported is not None,
+            at=exported.at if exported else None,
+            due_at=_due(day, deadlines.exported),
+        ),
+    ]

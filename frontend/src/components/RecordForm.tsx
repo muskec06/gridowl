@@ -10,7 +10,7 @@ import { INPUT_CLASS } from "./Field";
 export interface FormField {
   name: string;
   label: string;
-  type: "text" | "number" | "date" | "select" | "check" | "password";
+  type: "text" | "number" | "date" | "select" | "check" | "password" | "time";
   required?: boolean;
   hint?: string;
   options?: { value: string | number; label: string }[];
