@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-3/02-offer-grid.md
-**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-3/03-exports.md
+**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-2-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md)
 
@@ -13,20 +13,13 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | State |
 | --- | --- | --- |
 | 01 Offer model | docs/steps/phase-3/01-offer-model.md | done |
-| 02 Offer grid page | docs/steps/phase-3/02-offer-grid.md | pending |
+| 02 Offer grid page | docs/steps/phase-3/02-offer-grid.md | done |
 | 03 Export files | docs/steps/phase-3/03-exports.md | pending |
 | 04 Today | docs/steps/phase-3/04-today.md | pending |
 | 05 Notifications | docs/steps/phase-3/05-notifications.md | pending |
 | 06 Supplier loop (gate) | docs/steps/phase-3/06-supplier-loop-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-2/06-daily-run — done (312578a)
-- What exists: forecast/service.py (`units`, `delivery_days`, `issue(session, unit, moment, days, settings, user)`, `runs_of`, `latest(session, unit, day)`), `ForecastRun`/`ForecastValue`, job `forecast-issue`, GET/POST /api/forecast/runs; the demo has 14 months of readings, a trained model (2.0 % on its test days) and two weeks of forecasts.
-- Next step will use: `runs_of` against metering `portfolio` for errors by day and hour; `Backtest.results`; GET /api/forecast/models.
-- Run: bash scripts/demo.sh --check
-- Decision: D-039.
-- Open/problem: the bias correction starts after three settled days with forecasts of the model.
 
 ### phase-2/07-forecast-page-gate — done (6373e11)
 - What exists: forecast/accuracy.py (`day_hours_of`, `accuracy`, `backtests`), GET /api/forecast/{days/{day},accuracy,backtests}, pages/ForecastPage.tsx, forecast/{DayForecast,Quality}.tsx, BarStrip, TimeSeriesChart `comparison`/`low`, sim/demo/forecasting.py (second demo organization `forecast@example.com` in page checks).
@@ -41,6 +34,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cd backend && uv run pytest -q gridowl/offers
 - Decision: D-041.
 - Open/problem: price levels have no page yet; until they are set nothing can be approved. Sale offers of plants can be made by hand, their sign is decided at export.
+
+### phase-3/02-offer-grid — done (1e69914)
+- What exists: components/HourGrid.tsx (`values`, `onChange`, `changed`, `marked`, `columns`; `readPaste`), offers/{OfferEditor,Versions}.tsx, pages/OffersPage.tsx (prices and warnings in a drawer), masterData/useConsumptionUnit.tsx, `created_by` and `copy_of` in the offers API.
+- Next step will use: `offers.service.approved(session, unit, day)`; an export button next to "Approve".
+- Run: bash scripts/demo.sh, then Teklifler / Offers
+- Decision: D-042.
+- Open/problem: unsaved edits are lost without a question when the day or page changes. Step 03 works best with the owner's empty templates.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
