@@ -26,7 +26,7 @@ end customers, ancillary services, SCADA.
 | | Supplier (consumption portfolio) | Generation plant |
 | --- | --- | --- |
 | Meter data | consumption meters (OSOS) | plant meter (OSOS), later site data |
-| Day-ahead (GÖP) | forecast → price-independent hourly purchase offer | plan → hourly sale offer entered by the owner (D-012); unlicensed plants have none (D-013) |
+| Day-ahead (GÖP) | forecast → price-independent hourly purchase offer | plan → hourly sale offer entered by the owner (D-012); unlicensed plants have none and are monitoring only for now (D-015) |
 | TPYS | consumption KGÜP (negative), by 15:30 the day before | generation KGÜP and EAK |
 | EPYS | approved withdrawal, supplier settlement | approved supply, generation settlement |
 | Imbalance | matched purchase − actual consumption | actual generation − matched sale |
