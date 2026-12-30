@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-2/03-features.md
-**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-2/04-training.md
+**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-1-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md)
 
@@ -14,20 +14,13 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 Weather | docs/steps/phase-2/01-weather.md | done |
 | 02 Holiday calendar | docs/steps/phase-2/02-holidays.md | done |
-| 03 Feature builder | docs/steps/phase-2/03-features.md | pending |
+| 03 Feature builder | docs/steps/phase-2/03-features.md | done |
 | 04 Training and model registry | docs/steps/phase-2/04-training.md | pending |
 | 05 Backtest | docs/steps/phase-2/05-backtest.md | pending |
 | 06 Daily forecast run | docs/steps/phase-2/06-daily-run.md | pending |
 | 07 Forecast page (gate) | docs/steps/phase-2/07-forecast-page-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-1/07-meter-status-gate — done (789d32b)
-- What exists: metering/gaps.py `reading_rate`, GET /api/readings/rate, HeatStrip, meters/Portfolio.tsx, last reading per meter; sim/demo/load.py: demo.sh starts with three imported months and the portals fetched.
-- Walkthrough on demo data: import → sync → late day → fill → replacement works (`test_late_day_of_the_demo_portal`, e2e import and gaps, `demo.sh --check`).
-- Next step will use: `ConnectorAccount`-style clients in connectors/, `JobKind`, `Site.latitude/longitude`; sim/demo/weather.py has `archive` and `forecast(issued_at, …)`.
-- Run: bash scripts/demo.sh → Meters
-- Open/problem: Open-Meteo's free service is for non-commercial use; the owner decides before it is switched on.
 
 ### phase-2/01-weather — done (6ed78e4)
 - What exists: connectors/openmeteo.py (`OpenMeteoClient`), connectors/http.py `send` (retries), sim/openmeteo, sim/app.py (all simulators in one process), weather/service.py (`fetch_forecast`, `fetch_archive`, `actual(session, site_id, start, end)`, `known_at(…, moment)`), jobs `weather-forecast` and `weather-archive`, Settings → Sites.
@@ -43,6 +36,14 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cd backend && uv run pytest -q gridowl/forecast
 - Decision: D-034 (calendar in code, changes per organization).
 - Open/problem: religious holidays of 2028 and later must be added when they are published; the page says so.
+
+### phase-2/03-features — done (d6c36a2)
+- What exists: metering/portfolio.py (`portfolio(session, unit, start, end, moment)` → hours with `mwh`, `filled`), forecast/features.py (`make_inputs`, `build(inputs, targets, anchors, hours)`, `anchor_of`, `digest`, `FEATURES`, `VERSION`), forecast/data.py (`collect`, `issue_features(session, unit, moment, targets)`).
+- Measured: three years of features 0.2 s.
+- Next step will use: `collect` once for the whole history, `build` with anchor = target − 1…3; `filled` > 0 or NaN hours are no training targets.
+- Run: cd backend && uv run pytest -q gridowl/forecast
+- Decision: D-035 (anchor day).
+- Open/problem: one meter with a long arrival time moves the anchor of the whole unit back.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
