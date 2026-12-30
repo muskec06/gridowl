@@ -20,6 +20,7 @@ from gridowl.jobs import api as jobs_api
 from gridowl.jobs.scheduler import Scheduler
 from gridowl.metering import api as metering_api
 from gridowl.settings import Settings, get_settings
+from gridowl.weather import api as weather_api
 
 
 @asynccontextmanager
@@ -49,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.scheduler = (
         Scheduler(factory, JOB_KINDS, settings) if settings.scheduler_enabled else None
     )
+    app.state.job_kinds = JOB_KINDS
     app.state.login_throttle = LoginThrottle()
 
     errors.install(app)
@@ -61,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         export.router,
         metering_api.router,
         connectors_api.router,
+        weather_api.router,
         jobs_api.router,
     ):
         protected.include_router(router)

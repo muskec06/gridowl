@@ -6,7 +6,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from sim.aril.app import PASSWORD, PREFIX, USER, create_app
+from sim.app import create_app
+from sim.aril.app import PASSWORD, PREFIX, USER
 
 HYDRO = 80000001
 

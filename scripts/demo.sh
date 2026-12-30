@@ -29,7 +29,7 @@ $run python -m sim.demo "$demo/meters" 3
 
 pids=()
 trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT
-backend/.venv/bin/uvicorn --factory sim.aril.app:create_app --port 8100 --log-level warning & pids+=($!)
+backend/.venv/bin/uvicorn --factory sim.app:create_app --port 8100 --log-level warning & pids+=($!)
 curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8100/docs
 $run python -m sim.demo.load "$demo/meters"
 backend/.venv/bin/uvicorn --factory gridowl.app:create_app --port 8000 --log-level warning & pids+=($!)

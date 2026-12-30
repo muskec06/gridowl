@@ -3,7 +3,7 @@
 """Client of the Aril OSOS customer portal (docs/integrations/aril-osos.md)."""
 
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -11,13 +11,13 @@ import httpx2
 
 from gridowl.connectors import base
 from gridowl.connectors.base import ConnectorError, MeterReading, ReadingQuality, RemoteMeter
+from gridowl.connectors.http import Sleep, send
 from gridowl.core.time import MARKET_TZ, to_utc
 
 _API = "/aril-portalserver/customer-rest-api"
 _TIME = "%Y%m%d%H%M%S"
 _PLANT = 15
 _PAGE = 100
-_WAITS = (1.0, 4.0)  # seconds before the second and the third try
 
 
 def _local(moment: datetime) -> str:
@@ -48,7 +48,7 @@ class ArilClient:
         user_name: str,
         password: str,
         http: httpx2.Client,
-        sleep: Callable[[float], None] = time.sleep,
+        sleep: Sleep = time.sleep,
     ) -> None:
         self._url = base_url.rstrip("/") + _API
         self._credentials = {"UserCode": user_name, "Password": password}
@@ -58,18 +58,7 @@ class ArilClient:
         self._owner_types: dict[str, int] = {}
 
     def _send(self, method: str, path: str, **options: Any) -> httpx2.Response:
-        """One request; time-outs and server errors are tried again."""
-        for wait in (*_WAITS, None):
-            try:
-                response = self._http.request(method, self._url + path, **options)
-            except httpx2.TransportError:
-                pass
-            else:
-                if response.status_code < 500:
-                    return response
-            if wait is not None:
-                self._sleep(wait)
-        raise ConnectorError(base.UNREACHABLE, "the portal does not answer")
+        return send(self._http, method, self._url + path, self._sleep, **options)
 
     def _login(self) -> str:
         response = self._send("PUT", "/generate-token", json=self._credentials)

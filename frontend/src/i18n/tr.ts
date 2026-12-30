@@ -264,4 +264,11 @@ export const tr: Record<MessageKey, string> = {
   "heat.none": "Hiç",
   "heat.all": "Tümü",
   "readings.last": "Son okuma",
+  "job.weather-forecast": "Hava tahminini al",
+  "job.weather-archive": "Geçmiş havayı al",
+  "count.sites": "Tesis",
+  "count.hours": "Saat",
+  "weather.forecast": "Hava tahmini",
+  "weather.actual": "Geçmiş hava",
+  "error.no_backfill": "Bu görev gün gün çalışmaz.",
 };

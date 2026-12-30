@@ -17,6 +17,7 @@ test("run a job now, read its log, backfill, change the schedule", async ({ page
   await expect(runs.getByText("Geçmişi doldur")).toHaveCount(7);
   await page.screenshot({ path: `${SHOTS}/jobs-dark.png` });
 
+  await page.getByRole("button", { name: "Kapat" }).click(); // the message lies over the last rows
   await runs.getByRole("button", { name: "Günlük" }).last().click();
   await expect(page.getByRole("dialog").locator("pre")).toContainText("Demo River Plant meter");
   await page.keyboard.press("Escape");

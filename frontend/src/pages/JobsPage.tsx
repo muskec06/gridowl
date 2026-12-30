@@ -110,7 +110,7 @@ function JobTable({ jobs, onOpen }: { jobs: Job[]; onOpen: (panel: Panel) => voi
             disabled={run.isPending}
             onClick={() => runNow(job)}
           />
-          {job.kind !== "session-cleanup" && (
+          {job.by_day && (
             <IconButton
               icon={History}
               label={t("jobs.backfill")}

@@ -14,6 +14,7 @@ import { ROLE_LABEL } from "@/i18n/labels";
 import { formatDateTime } from "@/lib/format";
 import { CollectionCard } from "@/masterData/CollectionCard";
 import { Connections } from "@/masterData/Connections";
+import { Sites } from "@/masterData/Sites";
 import { COLLECTIONS } from "@/masterData/collections";
 import { usePreferences } from "@/preferences";
 import { Card, Page } from "@/shell/Page";
@@ -76,6 +77,8 @@ export function SettingsPage() {
         </Card>
       ) : tab === "connections" ? (
         <Connections canEdit={admin} />
+      ) : tab === "sites" ? (
+        <Sites />
       ) : (
         <CollectionCard key={tab} collection={tab as CollectionName} />
       )}

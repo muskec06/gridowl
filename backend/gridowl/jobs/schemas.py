@@ -52,5 +52,6 @@ class JobOut(BaseModel):
     kind: str
     schedule: str
     enabled: bool
+    by_day: bool
     next_run_at: datetime | None
     last_run: RunOut | None

@@ -262,6 +262,13 @@ export const en = {
   "heat.none": "None",
   "heat.all": "All",
   "readings.last": "Last reading",
+  "job.weather-forecast": "Fetch the weather forecast",
+  "job.weather-archive": "Fetch past weather",
+  "count.sites": "Sites",
+  "count.hours": "Hours",
+  "weather.forecast": "Weather forecast of",
+  "weather.actual": "Past weather until",
+  "error.no_backfill": "This job does not work by day.",
 } as const;
 
 export type MessageKey = keyof typeof en;

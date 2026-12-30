@@ -24,6 +24,8 @@ export interface Job {
   kind: string;
   schedule: string;
   enabled: boolean;
+  /** A past day can be done again. */
+  by_day: boolean;
   next_run_at: string | null;
   last_run: JobRun | null;
 }

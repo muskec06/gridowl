@@ -20,7 +20,7 @@ from gridowl.core.db import make_engine, make_session_factory
 from gridowl.core.models import Organization, OrganizationKind, Role, User
 from gridowl.migrate import upgrade
 from gridowl.settings import Settings
-from sim.aril.app import create_app as create_simulator
+from sim.app import create_app as create_simulator
 
 
 @pytest.fixture(scope="session")
@@ -58,6 +58,8 @@ def settings(database_url: str) -> Settings:
         frontend_dir=Path("/nonexistent"),
         secret_key=Fernet.generate_key().decode(),
         connector_hosts=["sim"],
+        weather_forecast_url="http://sim/weather/v1/forecast",
+        weather_archive_url="http://sim/weather/v1/archive",
         scheduler_enabled=False,
     )
 
@@ -84,7 +86,7 @@ def sim_clock() -> SimClock:
 
 @pytest.fixture
 def sim_http(sim_clock: SimClock, monkeypatch: pytest.MonkeyPatch) -> TestClient:
-    """The Aril simulator in memory; every connector of the test talks to it."""
+    """The simulators in memory; every connector of the test talks to it."""
     client = TestClient(create_simulator(sim_clock), base_url="http://sim")
     monkeypatch.setattr("gridowl.connectors.service.make_http", lambda: client)
     return client

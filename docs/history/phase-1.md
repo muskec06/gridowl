@@ -41,3 +41,10 @@
 - Decision: D-030 (encryption key, allowed hosts).
 - Open/problem: real `St` values, time format and units are assumptions until a recorded sample exists (sim/aril/app.py header).
 
+### 05-jobs — done (6b3a12a)
+- What exists: jobs/ (`Scheduler`, `JobRun`, schedule.py), jobs/registry.py (`JobKind`, `JobContext.log/.fail`), gridowl/job_kinds.py, metering/jobs.py `METER_SYNC`, core/jobs.py `SESSION_CLEANUP`, /api/jobs, pages/JobsPage.tsx.
+- Next step will use: a new kind = function(JobContext) → counts, listed in job_kinds.py, plus the strings `job.<kind>` and `count.<name>`.
+- Run: bash scripts/demo.sh → Jobs → Run now
+- Decision: D-031 (schedule text, database queue).
+- Open/problem: one app process is assumed; two would share the queue safely but have not been tested.
+

@@ -12,8 +12,9 @@ from sqlalchemy.orm import Session
 
 from gridowl.connectors import base
 from gridowl.connectors.aril import ArilClient
-from gridowl.connectors.base import ConnectorError, MeterSource, RemoteMeter
+from gridowl.connectors.base import ConnectorError, MeterSource, RemoteMeter, WeatherSource
 from gridowl.connectors.models import ConnectorAccount, ConnectorKind
+from gridowl.connectors.openmeteo import OpenMeteoClient
 from gridowl.connectors.schemas import AccountIn
 from gridowl.core import audit, records, secrets
 from gridowl.core.errors import Problem
@@ -97,3 +98,10 @@ def remote_meters(
             return source.meters()
     finally:
         session.commit()  # keeps the health note, after an error too
+
+
+@contextmanager
+def weather_source(settings: Settings) -> Generator[WeatherSource]:
+    """The weather service of the installation."""
+    with make_http() as http:
+        yield OpenMeteoClient(settings.weather_forecast_url, settings.weather_archive_url, http)

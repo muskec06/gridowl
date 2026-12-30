@@ -47,3 +47,4 @@ class JobKind:
     function: JobFunction
     schedule: str
     parameters: dict[str, Any] = field(default_factory=dict[str, Any])
+    by_day: bool = True  # a past day can be done again (backfill)

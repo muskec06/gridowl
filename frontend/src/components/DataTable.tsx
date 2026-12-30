@@ -74,7 +74,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
     );
 
   const table = useReactTable({
-    data: rows,
+    // a new array each time: the table keeps a row's values as long as the array is the same, and
+    // columns also read names and states that arrive after the rows
+    data: [...rows],
     columns,
     getRowId: rowId,
     state: { sorting, globalFilter: filter, columnVisibility: visibility },

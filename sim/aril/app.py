@@ -201,12 +201,3 @@ def create_portal(
 
     app.include_router(router)
     return app
-
-
-def create_app(clock: Clock = utc_now) -> FastAPI:
-    """Both demo portals in one process: /portal-a (hydro) and /portal-b (solar and one meter)."""
-    app = FastAPI(title="gridowl simulators")
-    app.mount("/portal-a", create_portal([plant_owner(generation.HYDRO)], clock))
-    portal_b = [plant_owner(generation.SOLAR), meter_owner(consumption.METERS[2])]
-    app.mount("/portal-b", create_portal(portal_b, clock))
-    return app

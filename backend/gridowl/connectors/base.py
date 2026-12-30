@@ -59,9 +59,22 @@ class MeterReading:
     quality: ReadingQuality
 
 
+# names and units as in Open-Meteo: °C, %, km/h, W/m², mm
+WEATHER_VARIABLES = (
+    "temperature_2m",
+    "apparent_temperature",
+    "relative_humidity_2m",
+    "dew_point_2m",
+    "wind_speed_10m",
+    "shortwave_radiation",
+    "cloud_cover",
+    "precipitation",
+)
+
+
 @dataclass(frozen=True)
 class WeatherHour:
-    """One hour of weather; `values` is keyed by Open-Meteo variable name."""
+    """One hour of weather; `values` has every variable of WEATHER_VARIABLES."""
 
     start: datetime
     values: dict[str, float | None]
@@ -97,11 +110,15 @@ class MeterSource(Protocol):
 
 
 class WeatherSource(Protocol):
-    def forecast(self, latitude: float, longitude: float, days: int) -> list[WeatherHour]: ...
+    def forecast(self, latitude: float, longitude: float, days: int) -> list[WeatherHour]:
+        """The newest forecast, from today (UTC) on."""
+        ...
 
     def archive(
         self, latitude: float, longitude: float, first: date, last: date
-    ) -> list[WeatherHour]: ...
+    ) -> list[WeatherHour]:
+        """What happened on market days; hours not published yet are left out."""
+        ...
 
 
 class MarketData(Protocol):

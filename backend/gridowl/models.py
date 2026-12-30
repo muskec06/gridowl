@@ -7,5 +7,6 @@ from gridowl.core import models as core
 from gridowl.core.db import Base
 from gridowl.jobs import models as jobs
 from gridowl.metering import models as metering
+from gridowl.weather import models as weather
 
-__all__ = ["Base", "connectors", "core", "jobs", "metering"]
+__all__ = ["Base", "connectors", "core", "jobs", "metering", "weather"]

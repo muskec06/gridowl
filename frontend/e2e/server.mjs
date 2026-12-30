@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
 // Fresh database, seeded demo admin, backend serving the built frontend on port 4173,
-// the Aril simulator on 4174.
+// the simulators on 4174.
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
@@ -14,6 +14,8 @@ const env = {
   GRIDOWL_DATABASE_URL: `sqlite:///${join(mkdtempSync(join(tmpdir(), "gridowl-e2e-")), "e2e.db")}`,
   GRIDOWL_SECRET_KEY: randomBytes(32).toString("base64url") + "=",
   GRIDOWL_CONNECTOR_HOSTS: '["127.0.0.1:4174"]',
+  GRIDOWL_WEATHER_FORECAST_URL: "http://127.0.0.1:4174/weather/v1/forecast",
+  GRIDOWL_WEATHER_ARCHIVE_URL: "http://127.0.0.1:4174/weather/v1/archive",
   GRIDOWL_ADMIN_EMAIL: "demo@example.com",
   GRIDOWL_ADMIN_PASSWORD: "demo-only-password",
   GRIDOWL_ORGANIZATION: "Demo Enerji",
@@ -26,7 +28,7 @@ for (const module of ["gridowl.migrate", "gridowl.seed", "sim.demo.seed"]) {
 }
 const serve = (app, port) =>
   spawn(...python("uvicorn", "--factory", app, "--port", port, "--log-level", "warning"));
-const servers = [serve("sim.aril.app:create_app", "4174"), serve("gridowl.app:create_app", "4173")];
+const servers = [serve("sim.app:create_app", "4174"), serve("gridowl.app:create_app", "4173")];
 const stop = () => servers.forEach((server) => server.kill("SIGTERM"));
 for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, stop);
 for (const server of servers) {

@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     secret_key: str = ""
     # host:port values a connector may call; only the simulators for now (D-003)
     connector_hosts: list[str] = ["127.0.0.1:8100", "localhost:8100"]
+    # The simulator by default. The real service (docs/integrations/open-meteo.md) is switched on
+    # by the owner here: its free use excludes commercial purposes.
+    weather_forecast_url: str = "http://127.0.0.1:8100/weather/v1/forecast"
+    weather_archive_url: str = "http://127.0.0.1:8100/weather/v1/archive"
     scheduler_enabled: bool = True
     session_idle_hours: int = 12
     session_max_days: int = 7
