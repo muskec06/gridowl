@@ -611,6 +611,21 @@ export const en = {
   "error.send_total": "The typed total does not match.",
   "error.send_slow": "The market answers too slowly. Nothing was sent.",
   "error.send_not_arrived": "The offer did not reach the market; it can be sent again.",
+  "job.offer-results": "Fetch the matching results",
+  "result.title": "Matching result",
+  "result.none": "The market's result has not been fetched for this day. The work that brings it:",
+  "result.matched": "Matched",
+  "result.pay": "To pay at the day-ahead price",
+  "result.receive": "To receive at the day-ahead price",
+  "result.matchedLots": "Matched (lots)",
+  "result.offered": "Offered (lots)",
+  "result.price": "Price in the result (TRY/MWh)",
+  "result.published": "Published PTF (TRY/MWh)",
+  "result.amount": "Amount (TRY)",
+  "result.apart": "Matched quantity is not the offered one.",
+  "result.prices": "The price is not the one published on the Transparency platform.",
+  "result.missing": "No result for some hours.",
+  "result.fine": "Matched as offered",
 } as const;
 
 export type MessageKey = keyof typeof en;

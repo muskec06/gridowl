@@ -46,4 +46,3 @@
 - Run: `cd frontend && npx playwright test --trace off e2e/market.spec.ts`
 - Decision: D-052 (income estimate).
 - Open/problem: found by the walk and fixed: plant links lost the chosen day, stepped charts did not draw the last hour. Phase 5 writes to a market system, only in the simulator until the owner allows more.
-

@@ -15,6 +15,7 @@ from gridowl.connectors import base
 from gridowl.connectors.base import (
     ConnectorError,
     MarketOffer,
+    MatchedHour,
     OfferPeriod,
     OfferPoint,
     PriceLimits,
@@ -169,6 +170,25 @@ class GopClient:
 
     def history(self, day: date) -> list[MarketOffer]:
         return self._offers("offer/list/history/hourly", {"deliveryDay": day_text(day)}, day)
+
+    def results(self, day: date) -> list[MatchedHour]:
+        path = "offer/offerresult"
+        answer = self._call(path, {"deliveryDay": day_text(day), "region": REGION})
+        try:
+            rows: list[dict[str, Any]] = answer["optimizationSummaryByOrganizations"] or []
+            found = [
+                MatchedHour(
+                    int(row["period"]), _lots(row["volume"]), float(row["marketTradePrice"])
+                )
+                for row in rows
+                if row["offerType"] == HOURLY
+            ]
+            periods = {row.period for row in found}
+            if len(periods) != len(found) or not periods <= set(range(1, 25)):
+                raise ValueError("periods")
+        except (ValueError, KeyError, TypeError):
+            raise ConnectorError(base.BAD_ANSWER, f"{path}: unexpected answer") from None
+        return sorted(found, key=lambda row: row.period)
 
     def send_offer(
         self, day: date, periods: Sequence[OfferPeriod], transaction: str

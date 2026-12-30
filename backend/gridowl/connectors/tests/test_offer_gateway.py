@@ -95,6 +95,35 @@ def test_limits(gateway: OfferGateway) -> None:
     assert gateway.history(TOMORROW) == []
 
 
+def test_results_come_after_the_day_has_closed(gateway: OfferGateway, sim_clock: SimClock) -> None:
+    gateway.send_offer(TOMORROW, _periods(12, -7), "t-1")
+    assert gateway.results(TOMORROW) == []
+    sim_clock.now = day_start(TODAY) + timedelta(hours=14)
+    found = gateway.results(TOMORROW)
+    assert [row.period for row in found] == list(range(1, 25))
+    assert [row.lots for row in found[:3]] == [12, -7, -7]
+    assert all(0 < row.price < 3400 for row in found)
+    assert gateway.results(TOMORROW + DAY) == []
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"volume": 1.5},
+        {"period": 25},
+        {"marketTradePrice": None},
+    ],
+)
+def test_a_result_that_cannot_be_read_is_reported(row: dict[str, object]) -> None:
+    good = {"period": 1, "offerType": "HOURLY", "volume": 1, "marketTradePrice": 10}
+    key = "optimizationSummaryByOrganizations"
+    client, _ = _answering(_json(body={key: [good, {"offerType": "BLOCK"}]}))
+    assert len(client.results(TOMORROW)) == 1
+    for rows in ([good | row], [good, good]):
+        client, _ = _answering(_json(body={key: rows}))
+        assert _fails(lambda client=client: client.results(TOMORROW))[0] == "connector_answer"
+
+
 def test_only_a_mode_that_sends_sends(sim_http: TestClient) -> None:
     reader = GopClient(URL, CasClient(TICKETS, "demo", "demo", sim_http), sim_http)
     code, _ = _fails(lambda: reader.send_offer(TOMORROW, _periods(10), "t-1"))

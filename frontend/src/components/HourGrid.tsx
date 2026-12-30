@@ -41,6 +41,13 @@ export const isWhole = (text: string) => /^\d{1,6}$/.test(text.trim());
 
 const WHOLE: CellFormat = { accept: isWhole, read: Number, digits: 0 };
 
+/** Whole numbers, a sale below zero. Only for showing. */
+export const SIGNED: CellFormat = {
+  accept: (text) => /^-?\d+$/.test(text),
+  read: Number,
+  digits: 0,
+};
+
 /** Tenths, with a comma or a point. */
 export const TENTHS: CellFormat = {
   accept: (text) => /^\d{1,5}([.,]\d)?$/.test(text.trim()),

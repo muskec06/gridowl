@@ -140,3 +140,29 @@ class OfferSending(OwnedRecord):
     market_version: Mapped[int | None]
     error: Mapped[str | None] = mapped_column(String(64))
     message: Mapped[str | None] = mapped_column(String(500))  # the market's own words
+
+
+class OfferResult(OwnedRecord):
+    """One version of what the market matched for a participant in an hour. Exactly one version of
+    an hour is current."""
+
+    __tablename__ = "offer_result"
+    __table_args__ = (
+        UniqueConstraint("party_id", "hour", "version"),
+        Index(
+            "ix_offer_result_current",
+            "party_id",
+            "hour",
+            unique=True,
+            sqlite_where=text("current"),
+            postgresql_where=text("current"),
+        ),
+    )
+
+    party_id: Mapped[int] = mapped_column(ForeignKey("party.id"))
+    hour: Mapped[datetime] = mapped_column(UtcDateTime)
+    version: Mapped[int]
+    current: Mapped[bool]
+    lots: Mapped[int]  # purchase positive, sale negative
+    price: Mapped[float]  # TRY/MWh, as the market says it in the result
+    received_at: Mapped[datetime] = mapped_column(UtcDateTime)

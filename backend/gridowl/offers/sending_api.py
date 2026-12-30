@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Endpoints around the offer at the market."""
 
+from dataclasses import asdict
 from datetime import date, datetime
 
 from fastapi import APIRouter, Request
@@ -16,7 +17,7 @@ from gridowl.core.models import User
 from gridowl.core.time import utc_now
 from gridowl.metering import service as metering
 from gridowl.metering.models import Party, SettlementUnit
-from gridowl.offers import sending
+from gridowl.offers import results, sending
 from gridowl.offers.models import OfferSending, SendState
 
 router = APIRouter(prefix="/market-offer", tags=["market offer"])
@@ -189,3 +190,34 @@ def check(data: DayIn, user: OperatorUser, session: SessionDep, request: Request
     party = _party(session, data.settlement_unit_id, data.day, user)
     sending.check(session, party.id, data.day, user, request.app.state.settings)
     return _status(session, party, data.day)
+
+
+class ResultHourOut(BaseModel):
+    hour: datetime
+    offered_lots: int | None
+    forecast_mwh: float | None
+    lots: int | None
+    price: float | None
+    amount: float | None
+    published_price: float | None
+    price_differs: bool
+
+
+class ResultOut(BaseModel):
+    participant: str
+    connected: bool
+    hours: list[ResultHourOut]  # empty while nothing was fetched
+
+
+@router.get("/result")
+def result(settlement_unit_id: int, day: date, user: CurrentUser, session: SessionDep) -> ResultOut:
+    """What the market matched for the participant, as the job fetched it."""
+    party = _party(session, settlement_unit_id, day, user)
+    return ResultOut(
+        participant=party.name,
+        connected=connectors.market_account(session, party.id) is not None,
+        hours=[
+            ResultHourOut(**asdict(row), price_differs=results.price_differs(row))
+            for row in results.of_day(session, party.id, day)
+        ],
+    )

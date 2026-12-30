@@ -22,6 +22,7 @@ import { marketToday, useDeliveryDay } from "@/lib/day";
 import { formatDay } from "@/lib/format";
 import { useConsumptionUnit } from "@/masterData/useConsumptionUnit";
 import { OfferEditor } from "@/offers/OfferEditor";
+import { ResultCard } from "@/offers/ResultCard";
 import { useVersions, Versions } from "@/offers/Versions";
 import { usePreferences } from "@/preferences";
 import { Card, Page } from "@/shell/Page";
@@ -116,20 +117,24 @@ function DayOffers({ unit, day, offers }: { unit: number; day: string; offers: O
   );
   if (!offer) {
     return (
-      <Card>
-        <EmptyState
-          icon={TableProperties}
-          title={t("page.offers.empty")}
-          text={t(canEdit ? "offer.emptyAhead" : "offer.emptyPast")}
-        />
-        {buttons && <div className="flex justify-center pb-8">{buttons}</div>}
-      </Card>
+      <>
+        <Card>
+          <EmptyState
+            icon={TableProperties}
+            title={t("page.offers.empty")}
+            text={t(canEdit ? "offer.emptyAhead" : "offer.emptyPast")}
+          />
+          {buttons && <div className="flex justify-center pb-8">{buttons}</div>}
+        </Card>
+        <ResultCard at={{ settlement_unit_id: unit, day }} />
+      </>
     );
   }
   return (
     <>
       {buttons}
       <OfferEditor key={offer.id} offer={offer} against={against} />
+      <ResultCard at={{ settlement_unit_id: unit, day }} />
       <Versions offers={offers} />
     </>
   );

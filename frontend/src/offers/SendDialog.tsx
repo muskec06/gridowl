@@ -8,7 +8,7 @@ import { Button } from "@/components/Button";
 import { Drawer } from "@/components/Drawer";
 import { ErrorState } from "@/components/ErrorState";
 import { INPUT_CLASS } from "@/components/Field";
-import { type CellFormat, HourGrid } from "@/components/HourGrid";
+import { HourGrid, SIGNED } from "@/components/HourGrid";
 import { explain, explainError } from "@/components/RecordForm";
 import { SkeletonRows } from "@/components/Skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -16,9 +16,6 @@ import { useToast } from "@/components/Toast";
 import { formatDay, formatNumber } from "@/lib/format";
 import { SENDING_LOOK } from "@/offers/sendingLook";
 import { usePreferences } from "@/preferences";
-
-/** A sale is negative. */
-const SIGNED: CellFormat = { accept: (text) => /^-?\d+$/.test(text), read: Number, digits: 0 };
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 

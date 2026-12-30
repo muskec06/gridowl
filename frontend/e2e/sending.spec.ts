@@ -57,3 +57,35 @@ test("an approved offer goes to the market once, after its total was typed", asy
   const step = page.getByRole("listitem").filter({ hasText: "Teklif piyasada" });
   await expect(step.getByText("Tamam", { exact: true })).toBeVisible();
 });
+
+test("the matching result stands beside the offer", async ({ page }) => {
+  await page.request.post("/api/login", { data: DEMO });
+  // the simulated market has results only for days that are closed, so the answer is made here
+  const hours = Array.from({ length: 24 }, (_, i) => {
+    const lots = i === 18 ? 41 : 40 + (i % 5) * 3;
+    const price = 1900 + 45 * i;
+    return {
+      hour: new Date(Date.UTC(2026, 11, 28, 21 + i)).toISOString(),
+      offered_lots: 40 + (i % 5) * 3,
+      forecast_mwh: 4.02 + (i % 5) * 0.29,
+      lots,
+      price,
+      amount: (lots / 10) * price,
+      published_price: i === 7 ? price - 12.5 : price,
+      price_differs: i === 7,
+    };
+  });
+  await page.route("**/api/market-offer/result?*", (route) =>
+    route.fulfill({ json: { participant: "Demo Supply", connected: true, hours } }),
+  );
+  await page.setViewportSize({ width: 1440, height: 1500 });
+  await page.goto("/offers?day=2026-12-29");
+  const heading = page.getByRole("heading", { name: "Eşleşme sonucu" });
+  await expect(heading).toBeVisible();
+  await expect(page.getByText(/Eşleşen miktar tekliften farklı\. Saatler: 18/)).toBeVisible();
+  await expect(page.getByText(/yayımlanandan farklı\. Saatler: 07/)).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/result-dark.png` });
+  await page.getByRole("button", { name: "Açık temaya geç" }).click();
+  await page.waitForTimeout(300); // the colour change is animated
+  await page.screenshot({ path: `${SHOTS}/result-light.png` });
+});

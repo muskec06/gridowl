@@ -4,7 +4,8 @@
 
 Paths, message frame and fields follow the public guide. What it leaves open and this simulator
 assumes is listed in docs/integrations/epias-gop.md: when a day opens and closes, the result codes,
-the status for a refused ticket and that quantities of the trading limit are lots.
+the status for a refused ticket, when results come out and that quantities of the trading
+limit are lots.
 """
 
 from collections.abc import Callable
@@ -13,6 +14,7 @@ from datetime import date, datetime, timedelta
 from itertools import pairwise
 from typing import Annotated, Any
 
+import numpy as np
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
@@ -20,7 +22,8 @@ from pydantic import AwareDatetime, BaseModel, Field
 from gridowl.connectors.gop import CURRENCY, HOURLY, REGION, day_text
 from gridowl.core.time import MARKET_TZ, day_start, market_day_period, utc_now
 from sim.cas.app import USER, CasSimulator
-from sim.demo.market import TOP
+from sim.demo.market import TOP, market
+from sim.transparency.app import FINAL_AT, INTERIM_AT, published
 
 Clock = Callable[[], datetime]
 ServiceTicket = Annotated[str | None, Header(alias="gop-service-ticket")]
@@ -47,6 +50,11 @@ class DeliveryDay(BaseModel):
 
 class EffectiveDate(BaseModel):
     effectiveDate: AwareDatetime
+
+
+class ResultQuery(BaseModel):
+    deliveryDay: AwareDatetime
+    region: str
 
 
 class ListQuery(BaseModel):
@@ -134,6 +142,8 @@ class GopSimulator:
         self._clock = clock
         self.offers: dict[date, list[Kept]] = {}
         self.lose_next_answer = self.drop_next_offer = self.refuse_next_offer = False
+        self.matched_share = 1.0  # less than all, as when supply and demand do not meet
+        self.price_slip = 0.0  # TRY/MWh on top of the published price
         self.app = self._make_app()
 
     def _open(self, day: date) -> bool:
@@ -161,6 +171,25 @@ class GopSimulator:
             "offerDetails": [
                 {**detail.model_dump(), "offerDetailId": kept.version * 100 + detail.startPeriod}
                 for detail in kept.details
+            ],
+        }
+
+    def _matched(self, day: date, detail: Detail) -> dict[str, Any]:
+        """The offer read at the price of the hour, between two points along a straight line."""
+        hour = day_start(day) + timedelta(hours=detail.startPeriod - 1)
+        final = published(hour, FINAL_AT) <= self._clock()
+        known = market(hour, hour + timedelta(hours=1)).iloc[0]
+        price = round(float(known["ptf"] if final else known["first_ptf"]) + self.price_slip, 2)
+        points = sorted(detail.offerPrices, key=lambda point: point.price)
+        amount = np.interp(price, [p.price for p in points], [p.amount for p in points])
+        return {
+            "period": detail.startPeriod,
+            "duration": 1,
+            "offerType": HOURLY,
+            "volume": int(float(amount) * self.matched_share),
+            "marketTradePrice": price,
+            "offerDetailResponses": [
+                {"price": point.price, "amount": point.amount} for point in points
             ],
         }
 
@@ -234,6 +263,17 @@ class GopSimulator:
             self._enter(request, ticket, frame.header)
             day = market_day_period(frame.body.deliveryDay)[0]
             return _ok({"offers": [self._row(day, k) for k in self.offers.get(day, [])]})
+
+        @app.post(f"{REST}/offer/offerresult")
+        def results(  # pyright: ignore[reportUnusedFunction]
+            request: Request, frame: Frame[ResultQuery], ticket: ServiceTicket = None
+        ) -> dict[str, Any]:
+            self._enter(request, ticket, frame.header)
+            day = market_day_period(frame.body.deliveryDay)[0]
+            out = published(day_start(day), INTERIM_AT) <= self._clock()
+            kept = self.offers.get(day) if out else None
+            rows = [self._matched(day, detail) for detail in kept[-1].details] if kept else []
+            return _ok({"optimizationSummaryByOrganizations": rows})
 
         @app.post(f"{REST}/offer/create/hourly")
         def create(  # pyright: ignore[reportUnusedFunction]

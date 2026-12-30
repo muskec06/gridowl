@@ -97,6 +97,17 @@ def save_account(
     return records.update(session, ConnectorAccount, old.id, row, user)
 
 
+def market_accounts(session: Session, organization_id: int) -> list[ConnectorAccount]:
+    """The connections in use to the day-ahead market, one per participant."""
+    query = select(ConnectorAccount).where(
+        ConnectorAccount.organization_id == organization_id,
+        ConnectorAccount.kind == ConnectorKind.GOP,
+        ConnectorAccount.enabled,
+        ConnectorAccount.party_id.is_not(None),
+    )
+    return list(session.scalars(query.order_by(ConnectorAccount.id)))
+
+
 def market_account(session: Session, party_id: int) -> ConnectorAccount | None:
     """The participant's connection to the day-ahead market."""
     query = select(ConnectorAccount).where(

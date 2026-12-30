@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 # Copyright (C) 2026 Mustafa Keceli
-from collections.abc import Callable
 from datetime import date, timedelta
 from threading import Barrier, Thread
-from typing import Any, cast
+from typing import Any
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,147 +14,12 @@ from gridowl.connectors.base import OfferPeriod, OfferPoint, WriteMode
 from gridowl.connectors.cas import CasClient
 from gridowl.connectors.gop import GopClient
 from gridowl.core.models import AuditLog, Organization, OrganizationKind, Role, User
-from gridowl.core.time import day_hours, day_start
-from gridowl.metering.models import Direction, Party, PortfolioMembership, SettlementUnit
+from gridowl.core.time import day_start
+from gridowl.metering.models import Direction, Party, PortfolioMembership
 from gridowl.notify import events
-from gridowl.offers import api, sending, sending_api, service
-from gridowl.offers.models import Offer, OfferHour, OfferSource, OfferState
+from gridowl.offers import sending
+from gridowl.offers.tests.market.conftest import GOP, Approve, Desk, account_body, add_unit
 from sim.gop.app import GopSimulator
-
-GOP = "http://sim/gop-servis/rest"
-CLOCKED = (api, service, sending, sending_api)
-
-
-@pytest.fixture
-def user(sign_in: SignIn) -> User:
-    return sign_in(Role.ADMIN)
-
-
-@pytest.fixture(autouse=True)
-def clock(sim_clock: SimClock, sim_http: TestClient, monkeypatch: pytest.MonkeyPatch) -> SimClock:
-    for module in CLOCKED:
-        monkeypatch.setattr(module, "utc_now", sim_clock)
-    return sim_clock
-
-
-@pytest.fixture
-def simulator(sim_http: TestClient) -> GopSimulator:
-    return cast(FastAPI, sim_http.app).state.gop
-
-
-def _account(**change: Any) -> dict[str, Any]:
-    return {
-        "name": "Demo market",
-        "kind": "gop",
-        "base_url": GOP,
-        "user_name": "demo",
-        "password": "demo",
-        "mode": "approve",
-    } | change
-
-
-@pytest.fixture
-def party(session: Session, user: User) -> Party:
-    row = Party(organization_id=user.organization_id, name="Demo Supply")
-    session.add(row)
-    session.commit()
-    return row
-
-
-@pytest.fixture
-def account(client: TestClient, party: Party) -> int:
-    answer = client.post("/api/connector-accounts", json=_account(party_id=party.id))
-    assert answer.status_code == 201, answer.text
-    return answer.json()["id"]
-
-
-Approve = Callable[..., Offer]
-
-
-def _unit(session: Session, party: Party, name: str, direction: Direction) -> SettlementUnit:
-    row = SettlementUnit(
-        organization_id=party.organization_id, party_id=party.id, name=name, direction=direction
-    )
-    session.add(row)
-    session.commit()
-    return row
-
-
-@pytest.fixture
-def approve(session: Session, user: User, party: Party, sim_clock: SimClock) -> Approve:
-    """An approved offer of tomorrow with the same quantity in every hour."""
-    day = sim_clock.now.date() + timedelta(days=1)
-
-    def make(
-        lots: int, unit: str = "A", direction: Direction = Direction.CONSUMPTION, top: float = 3400
-    ) -> Offer:
-        query = select(SettlementUnit).where(SettlementUnit.name == unit)
-        row = session.scalar(query) or _unit(session, party, unit, direction)
-        older = service.offers_of(session, row, day)
-        for offer in older:
-            offer.state = OfferState.CANCELLED
-        session.flush()
-        offer = Offer(
-            organization_id=user.organization_id,
-            settlement_unit_id=row.id,
-            day=day,
-            version=len(older) + 1,
-            state=OfferState.APPROVED,
-            source=OfferSource.MANUAL,
-            approved_by_id=user.id,
-            approved_at=sim_clock.now,
-            min_price=0.0,
-            max_price=top,
-            hours=[OfferHour(hour=hour, lots=lots) for hour in day_hours(day)],
-        )
-        session.add(offer)
-        session.commit()
-        return offer
-
-    return make
-
-
-class Desk:
-    """The three things a person does on the page."""
-
-    def __init__(self, client: TestClient, unit: SettlementUnit, day: str) -> None:
-        self.client, self.day = client, day
-        self.at = {"settlement_unit_id": unit.id, "day": day}
-
-    def look(self) -> dict[str, Any]:
-        answer = self.client.get("/api/market-offer/preview", params=self.at)
-        assert answer.status_code == 200, answer.text
-        return answer.json()
-
-    def body(self, **change: Any) -> dict[str, Any]:
-        seen = self.look()
-        return (
-            {
-                "offer_ids": [part["offer_id"] for part in seen["parts"]],
-                "market_version": seen["held"]["version"] if seen["held"] else None,
-                "total_lots": sum(seen["lots"]),
-            }
-            | self.at
-            | change
-        )
-
-    def send(self, body: dict[str, Any] | None = None) -> dict[str, Any]:
-        return self.client.post("/api/market-offer/send", json=body or self.body()).json()
-
-    def check(self) -> dict[str, Any]:
-        return self.client.post("/api/market-offer/check", json=self.at).json()
-
-    def last(self) -> dict[str, Any] | None:
-        return self.client.get("/api/market-offer", params=self.at).json()["last"]
-
-
-@pytest.fixture
-def desk(
-    client: TestClient, account: int, party: Party, session: Session, sim_clock: SimClock
-) -> Desk:
-    """At the page of unit A."""
-    unit = _unit(session, party, "A", Direction.CONSUMPTION)
-    return Desk(client, unit, str(sim_clock.now.date() + timedelta(days=1)))
 
 
 def _versions(simulator: GopSimulator) -> int:
@@ -168,7 +31,7 @@ def test_the_units_go_out_as_one_offer(
 ) -> None:
     approve(20)
     approve(5, "B", Direction.GENERATION)
-    _unit(session, party, "C", Direction.CONSUMPTION)
+    add_unit(session, party, "C", Direction.CONSUMPTION)
     seen = desk.look()
     assert [(p["unit"], p["version"], p["lots"]) for p in seen["parts"]] == [
         ("A", 1, 480),
@@ -359,14 +222,14 @@ def test_who_may_send(
     approve(20)
     body = desk.body()
     refused = client.put(
-        f"/api/connector-accounts/{account}", json=_account(party_id=party.id, mode="auto")
+        f"/api/connector-accounts/{account}", json=account_body(party_id=party.id, mode="auto")
     )
     assert refused.status_code == 422
     client.put(
-        f"/api/connector-accounts/{account}", json=_account(party_id=party.id, mode="prepare")
+        f"/api/connector-accounts/{account}", json=account_body(party_id=party.id, mode="prepare")
     )
     assert desk.send(body)["code"] == "connector_prepare_only"
-    client.put(f"/api/connector-accounts/{account}", json=_account(party_id=party.id))
+    client.put(f"/api/connector-accounts/{account}", json=account_body(party_id=party.id))
     sign_in(Role.VIEWER)
     for path, data in (("send", body), ("check", desk.at)):
         assert client.post(f"/api/market-offer/{path}", json=data).status_code == 403
@@ -382,7 +245,7 @@ def test_participants_do_not_mix(
     other = Party(organization_id=party.organization_id, name="Demo Generation")
     session.add(other)
     session.commit()
-    plant = _unit(session, other, "P", Direction.GENERATION)
+    plant = add_unit(session, other, "P", Direction.GENERATION)
     approve(5, "P")
     assert desk.look()["lots"] == [20] * 24
     elsewhere = Desk(client, plant, desk.day)

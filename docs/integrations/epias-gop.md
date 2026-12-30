@@ -44,7 +44,11 @@ the former for the whole day. With several units their quantities must go out as
 
 **ASSUMED — check in the test environment:** status 401 for a refused ticket; trading limits are
 lots per day; the day closes at 12:30 local the day before and opens 14 days ahead; quantities
-may not rise with the price; several units of a participant are netted into one offer.
+may not rise with the price; several units of a participant are netted into one offer; results come
+out at 13:30 the day before, `volume` has the sign of the offer, an empty list means no result yet.
+
+The guide's example of offerresult has whole volumes that lie on the straight line between two price
+points, cut to a whole lot. Rows of block and flexible offers are left out by the client.
 
 Business rules seen on the portal:
 - A supplier's consumption offer is price-independent: the same lot

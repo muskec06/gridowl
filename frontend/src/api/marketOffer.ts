@@ -53,6 +53,23 @@ export interface Preview {
   problems: string[];
 }
 
+export interface MarketResult {
+  participant: string;
+  connected: boolean;
+  /** Empty while nothing was fetched. */
+  hours: {
+    hour: string;
+    offered_lots: number | null;
+    forecast_mwh: number | null;
+    lots: number | null;
+    price: number | null;
+    /** TRY; to pay is positive, to receive negative. */
+    amount: number | null;
+    published_price: number | null;
+    price_differs: boolean;
+  }[];
+}
+
 const KEY = "offers"; // with the offers, so that an approval refreshes both
 const address = ({ settlement_unit_id, day }: UnitDayKey) =>
   `settlement_unit_id=${settlement_unit_id}&day=${day}`;
@@ -91,3 +108,10 @@ export const useSendOffer = () =>
   >("send");
 
 export const useCheckMarket = () => useMarketAction<UnitDayKey>("check");
+
+export const useMarketResult = (at: UnitDayKey) =>
+  useQuery({
+    queryKey: [KEY, "result", at],
+    queryFn: () => api<MarketResult>(`/market-offer/result?${address(at)}`),
+    refetchInterval: 60_000,
+  });

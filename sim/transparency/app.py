@@ -36,7 +36,7 @@ class Start(BaseModel):
     startDate: AwareDatetime
 
 
-def _published(hour: datetime, at: timedelta) -> datetime:
+def published(hour: datetime, at: timedelta) -> datetime:
     """When the day-ahead price of an hour comes out."""
     return day_start(market_day_period(hour)[0] - DAY) + at
 
@@ -71,7 +71,7 @@ def create_transparency(cas: CasSimulator, clock: Clock = utc_now) -> FastAPI:
         check(tgt)
 
         def row(hour: datetime, values: Any) -> dict[str, Any] | None:
-            return {"price": values.ptf} if _published(hour, FINAL_AT) <= clock() else None
+            return {"price": values.ptf} if published(hour, FINAL_AT) <= clock() else None
 
         return answer(body.startDate, body.endDate, row)
 
@@ -80,7 +80,7 @@ def create_transparency(cas: CasSimulator, clock: Clock = utc_now) -> FastAPI:
         check(tgt)
 
         def row(hour: datetime, values: Any) -> dict[str, Any] | None:
-            out = _published(hour, INTERIM_AT) <= clock()
+            out = published(hour, INTERIM_AT) <= clock()
             return {"marketTradePrice": values.first_ptf} if out else None
 
         return answer(body.startDate, body.startDate + 23 * HOUR, row)

@@ -208,6 +208,15 @@ class TradingLimit:
     sell: int
 
 
+@dataclass(frozen=True)
+class MatchedHour:
+    """What the market made of the hourly offer; purchases positive, sales negative."""
+
+    period: int  # 1..24
+    lots: int
+    price: float  # day-ahead price, TRY/MWh
+
+
 class OfferGateway(Protocol):
     """The day-ahead market in the name of one participant."""
 
@@ -225,6 +234,10 @@ class OfferGateway(Protocol):
 
     def history(self, day: date) -> list[MarketOffer]:
         """Every version, newest first."""
+        ...
+
+    def results(self, day: date) -> list[MatchedHour]:
+        """In order of the hours; empty until the market has them."""
         ...
 
     def send_offer(
