@@ -1,12 +1,22 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, download } from "./client";
 
 export interface OfferIssue {
   code: string;
   level: "error" | "warning";
   periods: number[];
+}
+
+export type FileKind = "hourly_offer" | "schedule";
+
+export interface OfferExport {
+  kind: FileKind;
+  file: string;
+  sha256: string;
+  at: string;
+  by: string | null;
 }
 
 export interface Offer {
@@ -34,6 +44,8 @@ export interface Offer {
     last_week_mwh: number | null;
   }[];
   issues: OfferIssue[];
+  /** Newest first. */
+  exports: OfferExport[];
 }
 
 export type OfferChange = Pick<Offer, "min_price" | "max_price" | "note"> & { lots: number[] };
@@ -89,6 +101,12 @@ export const useChangeOffer = () =>
 
 export const useApproveOffer = () =>
   useOfferAction((id: number) => api<Offer>(`/offers/${id}/approve`, send("POST")));
+
+/** Makes and saves a file for a market screen; the backend writes it down. */
+export const useExportOffer = () =>
+  useOfferAction(({ id, kind }: { id: number; kind: FileKind }) =>
+    download(`/offers/${id}/files/${kind}`, kind, send("POST")),
+  );
 
 export const useOfferSettings = () =>
   useQuery({

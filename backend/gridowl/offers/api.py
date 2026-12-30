@@ -5,7 +5,7 @@
 from datetime import date, datetime
 from typing import Annotated, Self
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from gridowl.core import audit, records
@@ -15,6 +15,7 @@ from gridowl.core.models import User
 from gridowl.core.time import utc_now
 from gridowl.metering.models import SettlementUnit
 from gridowl.offers import service
+from gridowl.offers.files import MEDIA_TYPES, FileKind
 from gridowl.offers.lots import to_lots, to_mwh
 from gridowl.offers.models import Offer, OfferSource, OfferState
 
@@ -102,6 +103,14 @@ class IssueOut(BaseModel):
     periods: list[int]
 
 
+class ExportOut(BaseModel):
+    kind: FileKind
+    file: str
+    sha256: str
+    at: datetime
+    by: str | None
+
+
 class OfferOut(BaseModel):
     id: int
     settlement_unit_id: int
@@ -121,6 +130,7 @@ class OfferOut(BaseModel):
     rounding_mwh: float | None  # what rounding to lots adds to the forecast it was made from
     hours: list[HourOut]
     issues: list[IssueOut]
+    exports: list[ExportOut]  # newest first
 
 
 def _name(session: SessionDep, user_id: int | None) -> str | None:
@@ -168,6 +178,12 @@ def _out(session: SessionDep, offer: Offer, against: service.Comparison, user: U
             )
         ],
         issues=[IssueOut.model_validate(issue) for issue in issues],
+        exports=[
+            ExportOut.model_validate(
+                (row.after or {}) | {"at": row.at, "by": _name(session, row.user_id)}
+            )
+            for row in service.exports(session, offer)
+        ],
     )
 
 
@@ -212,3 +228,15 @@ def approve_offer(offer_id: int, user: OperatorUser, session: SessionDep) -> Off
     offer = records.get_own(session, Offer, offer_id, user)
     unit = records.get_own(session, SettlementUnit, offer.settlement_unit_id, user)
     return _one(session, service.approve(session, unit, offer, user), user)
+
+
+@router.post("/offers/{offer_id}/files/{kind}")
+def export_offer(
+    offer_id: int, kind: FileKind, user: OperatorUser, session: SessionDep
+) -> Response:
+    """The approved offer as a file for a market screen. POST, because it is written down."""
+    offer = records.get_own(session, Offer, offer_id, user)
+    unit = records.get_own(session, SettlementUnit, offer.settlement_unit_id, user)
+    name, content = service.export(session, unit, offer, kind, user)
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    return Response(content, media_type=MEDIA_TYPES[kind], headers=headers)

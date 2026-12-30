@@ -32,6 +32,18 @@ test("an offer from the forecast, corrected, approved, and a second version", as
   await expect(page.getByText("Teklif onaylandı")).toBeVisible();
   await expect(page.getByLabel("Lot 03:00–04:00")).toHaveCount(0);
 
+  for (const [button, file] of [
+    ["Saatlik teklif (Excel)", /^GOP_.*_v1\.xlsx$/],
+    ["KGÜP (CSV)", /^KGUP_.*_v1\.csv$/],
+  ] as const) {
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: button }).click();
+    expect((await saved).suggestedFilename()).toMatch(file);
+    await expect(page.getByRole("listitem").filter({ hasText: file.source.slice(1, 5) })).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Kapat" }).first().click();
+  await page.screenshot({ path: `${SHOTS}/offer-files.png` });
+
   await page.getByRole("button", { name: "Kopyala ve düzelt" }).click();
   await expect(page.getByRole("heading", { name: "Sürüm 2" })).toBeVisible();
   await expect(page.getByLabel("En yüksek fiyat")).toHaveValue("100");
@@ -40,7 +52,6 @@ test("an offer from the forecast, corrected, approved, and a second version", as
   await expect(compare).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Lot 03:00–04:00").fill("22");
   await expect(page.getByRole("row", { name: /03:00–04:00/ })).toContainText("-68");
-  await page.getByRole("button", { name: "Kapat" }).first().click();
   await page.getByRole("button", { name: "Açık temaya geç" }).click();
   await page.waitForTimeout(300); // the colour change is animated
   await page.screenshot({ path: `${SHOTS}/offer-light.png` });

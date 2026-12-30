@@ -427,4 +427,12 @@ export const tr: Record<MessageKey, string> = {
   "offer.priceHint": "Gün öncesi piyasasının güncel sınırları; yeni teklifler bunlarla başlar.",
   "offer.warnForecast": "Tahminden bu kadar uzaksa uyar (%)",
   "offer.warnWeek": "Geçen haftadan bu kadar uzaksa uyar (%)",
+  "offer.files": "Piyasa ekranları için dosyalar",
+  "offer.file.hourly_offer": "Saatlik teklif (Excel)",
+  "offer.file.schedule": "KGÜP (CSV)",
+  "offer.filesAssumed": "Dosya düzeni varsayımdır: yüklemeden önce piyasa ekranının kendi şablonuyla karşılaştırın.",
+  "offer.noFiles": "Bu sürümden dosya alınmadı.",
+  "error.not_approved": "Yalnızca onaylı sürümden dosya alınabilir.",
+  "error.unit_code_missing": "Uzlaştırma biriminin EIC kodu yok; Ayarlar'dan ekleyin.",
+  "error.no_schedule": "Bu birimin santralleri için KGÜP bildirilmiyor.",
 };

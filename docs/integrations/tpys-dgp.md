@@ -44,5 +44,11 @@ Validation shown on the entry screen: per hour KGÜP + YAL offer + PFK + SFK
 
 Fallback without web service: the entry screen accepts CSV upload
 (templates EAK.csv, KGUP.csv); gridowl produces these in `prepare` mode.
+KGÜP — **ASSUMED layout**, no template seen yet (`offers/files.py`,
+`schedule`): UTF-8 with byte order mark, `;`, decimal comma, header row, then
+24 rows with date (DD.MM.YYYY), hour (`00:00-01:00`), EIC of the unit, mean
+power in MW; production positive, consumption negative (from the message
+rule above). To confirm: whether consumption units are notified with this
+file at all.
 
 Error codes are not documented; collect them on the test system.

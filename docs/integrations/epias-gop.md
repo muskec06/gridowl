@@ -38,6 +38,12 @@ Business rules seen on the portal:
 - Purchase offers are checked against the user's trading limit.
 - Region TR1, currency TRY.
 
+Excel for the hourly-offer screen — **ASSUMED layout**, no template seen yet
+(`offers/files.py`, `hourly_offer`): one sheet, header row, then 24 rows with
+delivery day (YYYY-MM-DD), hour (`00:00-01:00`), price 1, quantity 1, price 2,
+quantity 2. The quantity in lots is the same at both prices; purchase
+positive, sale negative.
+
 gridowl: `OfferGateway` with modes prepare / approve / auto; validate
 against min/max price and trading limit before sending; store the request,
 the response and the version.

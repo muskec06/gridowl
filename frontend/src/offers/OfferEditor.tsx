@@ -13,6 +13,7 @@ import { TimeSeriesChart } from "@/components/TimeSeriesChart";
 import { useToast } from "@/components/Toast";
 import type { MessageKey } from "@/i18n/en";
 import { formatNumber } from "@/lib/format";
+import { Files } from "@/offers/Files";
 import { usePreferences } from "@/preferences";
 import { Card } from "@/shell/Page";
 
@@ -198,6 +199,7 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
         />
       </Card>
       <div className="flex min-w-0 flex-col gap-4">
+        {offer.state !== "draft" && <Files offer={offer} />}
         {offer.state === "draft" && (
           <Card>
             <h2 className="border-b border-line px-4 py-3 text-base font-semibold">

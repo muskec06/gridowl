@@ -100,6 +100,14 @@ def acting_party_id(session: Session, unit: SettlementUnit, day: date) -> int:
     return found if found is not None else unit.party_id
 
 
+def notifies(session: Session, unit: SettlementUnit) -> bool:
+    """Whether a schedule is notified for the unit: plants say so themselves (D-015)."""
+    if unit.direction is Direction.CONSUMPTION:
+        return True
+    query = select(Plant.id).where(Plant.settlement_unit_id == unit.id, Plant.schedule_notification)
+    return session.scalars(query).first() is not None
+
+
 def sync_meter(
     session: Session,
     meter: Meter,

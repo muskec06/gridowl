@@ -65,7 +65,10 @@ def seed_master_data(session: Session, user: User, settings: Settings) -> bool:
         session,
         SettlementUnit,
         SettlementUnitIn(
-            name="Demo Portfolio", direction=Direction.CONSUMPTION, party_id=supplier.id
+            name="Demo Portfolio",
+            code="DEMO-UNIT-1",
+            direction=Direction.CONSUMPTION,
+            party_id=supplier.id,
         ),
         user,
     )

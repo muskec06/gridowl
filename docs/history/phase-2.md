@@ -52,3 +52,10 @@
 - Decision: D-039.
 - Open/problem: the bias correction starts after three settled days with forecasts of the model.
 
+### phase-2/07-forecast-page-gate — done (6373e11)
+- What exists: forecast/accuracy.py (`day_hours_of`, `accuracy`, `backtests`), GET /api/forecast/{days/{day},accuracy,backtests}, pages/ForecastPage.tsx, forecast/{DayForecast,Quality}.tsx, BarStrip, TimeSeriesChart `comparison`/`low`, sim/demo/forecasting.py (second demo organization `forecast@example.com` in page checks).
+- Next step will use: `forecast.service.latest(session, unit, day)` with `values[].mwh`.
+- Run: bash scripts/demo.sh, then Tahmin / Forecast
+- Decision: D-040.
+- Open/problem: a backtest is started on the server only, not from the page.
+

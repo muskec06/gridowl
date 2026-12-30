@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Offers of a delivery day: make, change, check, approve. Nothing here leaves the system."""
 
+import hashlib
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -15,12 +16,14 @@ from sqlalchemy.orm import Session, selectinload
 
 from gridowl.core import audit, records
 from gridowl.core.errors import Problem
-from gridowl.core.models import User
+from gridowl.core.models import AuditLog, User
 from gridowl.core.time import day_hours, day_start, market_day_period, utc_now
 from gridowl.forecast import service as forecast
 from gridowl.forecast.models import ForecastRun, Method
 from gridowl.metering import service as metering
 from gridowl.metering.models import SettlementUnit
+from gridowl.offers import files
+from gridowl.offers.files import FileKind
 from gridowl.offers.lots import to_lots, to_mwh
 from gridowl.offers.models import Offer, OfferHour, OfferSettings, OfferSource, OfferState
 
@@ -258,3 +261,45 @@ def approve(session: Session, unit: SettlementUnit, offer: Offer, user: User) ->
     _record(session, "approve", offer, user, before)
     session.commit()
     return offer
+
+
+def export(
+    session: Session, unit: SettlementUnit, offer: Offer, kind: FileKind, user: User
+) -> tuple[str, bytes]:
+    """Name and content of a file for a market screen. A person uploads it; that it was made is
+    written down before it is handed over."""
+    if offer.state is not OfferState.APPROVED:
+        raise Problem("not_approved", "only the approved version becomes a file")
+    if kind is FileKind.SCHEDULE:
+        if not unit.code:
+            raise Problem("unit_code_missing", "the settlement unit has no EIC code")
+        if not metering.notifies(session, unit):
+            raise Problem("no_schedule", "no schedule is notified for the plants of this unit")
+        content = files.schedule(offer, unit)
+    else:
+        content = files.hourly_offer(offer, unit)
+    name = files.file_name(kind, offer, unit)
+    after = {
+        "kind": kind.value,
+        "file": name,
+        "version": offer.version,
+        "sha256": hashlib.sha256(content).hexdigest(),
+    }
+    audit.record(session, "export", "offer", offer.id, user=user, after=after)
+    session.commit()
+    return name, content
+
+
+def exports(session: Session, offer: Offer) -> list[AuditLog]:
+    """The files made of a version, newest first; `after` has kind, file, version and sha256."""
+    query = (
+        select(AuditLog)
+        .where(
+            AuditLog.organization_id == offer.organization_id,
+            AuditLog.object_type == "offer",
+            AuditLog.object_id == str(offer.id),
+            AuditLog.action == "export",
+        )
+        .order_by(AuditLog.id.desc())
+    )
+    return list(session.scalars(query))

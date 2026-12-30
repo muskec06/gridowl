@@ -425,6 +425,14 @@ export const en = {
   "offer.priceHint": "The day-ahead market's current limits; new offers start with them.",
   "offer.warnForecast": "Warn when this far from the forecast (%)",
   "offer.warnWeek": "Warn when this far from last week (%)",
+  "offer.files": "Files for the market screens",
+  "offer.file.hourly_offer": "Hourly offer (Excel)",
+  "offer.file.schedule": "KGÜP (CSV)",
+  "offer.filesAssumed": "The layout is assumed: compare the file with the market screen's own template before uploading it.",
+  "offer.noFiles": "No file has been made of this version.",
+  "error.not_approved": "Only the approved version can be made into a file.",
+  "error.unit_code_missing": "The settlement unit has no EIC code; add it under Settings.",
+  "error.no_schedule": "No schedule is notified for the plants of this unit.",
 } as const;
 
 export type MessageKey = keyof typeof en;

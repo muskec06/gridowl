@@ -56,12 +56,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-/** Calls the backend and saves the answer as a file. */
+/** Calls the backend and saves the answer as a file, under the answer's own name if it has one. */
 export async function download(path: string, fileName: string, init: RequestInit = {}) {
-  const blob = await (await send(path, init)).blob();
+  const response = await send(path, init);
+  const given = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1];
+  const blob = await response.blob();
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = fileName;
+  link.download = given ?? fileName;
   link.click();
   URL.revokeObjectURL(link.href);
 }
