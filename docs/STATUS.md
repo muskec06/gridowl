@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-2/01-weather.md
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-2/02-holidays.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-1-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md)
 
@@ -12,7 +12,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 Weather | docs/steps/phase-2/01-weather.md | pending |
+| 01 Weather | docs/steps/phase-2/01-weather.md | done |
 | 02 Holiday calendar | docs/steps/phase-2/02-holidays.md | pending |
 | 03 Feature builder | docs/steps/phase-2/03-features.md | pending |
 | 04 Training and model registry | docs/steps/phase-2/04-training.md | pending |
@@ -21,13 +21,6 @@ Rules: CLAUDE.md → "Session routine".
 | 07 Forecast page (gate) | docs/steps/phase-2/07-forecast-page-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### 05-jobs — done (6b3a12a)
-- What exists: jobs/ (`Scheduler`, `JobRun`, schedule.py), jobs/registry.py (`JobKind`, `JobContext.log/.fail`), gridowl/job_kinds.py, metering/jobs.py `METER_SYNC`, core/jobs.py `SESSION_CLEANUP`, /api/jobs, pages/JobsPage.tsx.
-- Next step will use: a new kind = function(JobContext) → counts, listed in job_kinds.py, plus the strings `job.<kind>` and `count.<name>`.
-- Run: bash scripts/demo.sh → Jobs → Run now
-- Decision: D-031 (schedule text, database queue).
-- Open/problem: one app process is assumed; two would share the queue safely but have not been tested.
 
 ### 06-gap-handling — done (8095334)
 - What exists: metering/gaps.py (`fill_gaps(session, meter, first, last, now)` → `Gaps`, `status(...)`), `Meter.arrival_hours`, job `fill-gaps` (*:25), GET /api/meters/status; TimeSeriesChart (ECharts, lazy), DateRangePicker + lib/range.ts, meters/{MeterReadings,LateMeters,quality}.
@@ -42,6 +35,14 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `ConnectorAccount`-style clients in connectors/, `JobKind`, `Site.latitude/longitude`; sim/demo/weather.py has `archive` and `forecast(issued_at, …)`.
 - Run: bash scripts/demo.sh → Meters
 - Open/problem: Open-Meteo's free service is for non-commercial use; the owner decides before it is switched on.
+
+### phase-2/01-weather — done (6ed78e4)
+- What exists: connectors/openmeteo.py (`OpenMeteoClient`), connectors/http.py `send` (retries), sim/openmeteo, sim/app.py (all simulators in one process), weather/service.py (`fetch_forecast`, `fetch_archive`, `actual(session, site_id, start, end)`, `known_at(…, moment)`), jobs `weather-forecast` and `weather-archive`, Settings → Sites.
+- Next step will use: nothing of it; step 03 uses `known_at` for the issue and `actual` for training.
+- Run: bash scripts/demo.sh → Settings → Sites
+- Decision: D-033 (issues are kept, known at T, one weather service per installation).
+- Fixed on the way: DataTable kept old values when names or states arrived after the rows (now tested).
+- Open/problem: the first archive run fetches three years per site; the real service is off until the owner decides.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
