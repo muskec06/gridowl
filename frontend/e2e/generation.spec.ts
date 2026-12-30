@@ -43,11 +43,11 @@ test("what the plants made, and hours above the installed power", async ({ page 
   const add = page.getByRole("button", { name: "Kesinti ekle" });
   await add.click();
   await page.getByLabel("Başlangıç").fill(`${day(2)}T08:00`);
-  await page.getByLabel(/Emre amade/).fill("99");
+  await page.getByRole("spinbutton", { name: /Emre amade/ }).fill("99");
   await page.getByLabel("Neden").selectOption("Arıza");
   await page.getByRole("button", { name: "Kaydet" }).click();
   await expect(page.getByText("Santralin kurulu gücünden fazla.")).toBeVisible();
-  await page.getByLabel(/Emre amade/).fill("1.5");
+  await page.getByRole("spinbutton", { name: /Emre amade/ }).fill("1.5");
   await page.getByRole("button", { name: "Kaydet" }).click();
   await expect(page.getByRole("cell", { name: "Sürüyor" })).toBeVisible();
   await add.click();

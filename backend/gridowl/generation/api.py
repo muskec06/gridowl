@@ -15,10 +15,12 @@ from gridowl.core.models import User
 from gridowl.core.time import day_hours, utc_now
 from gridowl.generation import outages as outage_records
 from gridowl.generation import plans as plan_versions
+from gridowl.generation.income import income as day_income
 from gridowl.generation.models import Outage, Plan, PlanState
 from gridowl.generation.schemas import (
     AvailableOut,
     ExportOut,
+    IncomeOut,
     IssueOut,
     OutageIn,
     OutageOut,
@@ -68,6 +70,13 @@ def availability(
     hours = [hour for n in range(days) for hour in day_hours(first + timedelta(days=n))]
     values = outage_records.available(session, plant, hours)
     return [AvailableOut(start=hour, mw=mw) for hour, mw in zip(hours, values, strict=True)]
+
+
+@router.get("/plants/{row_id}/income")
+def income(row_id: int, day: date, user: CurrentUser, session: SessionDep) -> IncomeOut:
+    """An estimate: the energy of a market day at the day-ahead price."""
+    plant = records.get_own(session, Plant, row_id, user)
+    return IncomeOut.model_validate(day_income(session, plant, day))
 
 
 def _name(session: SessionDep, user_id: int | None) -> str | None:

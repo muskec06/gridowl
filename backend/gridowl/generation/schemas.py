@@ -36,6 +36,16 @@ class OutageOut(OutageIn):
     id: int
 
 
+class IncomeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    income: float | None
+    mwh: float | None
+    mean_ptf: float | None
+    hours: int
+    stand_ins: bool
+
+
 class AvailableOut(BaseModel):
     start: datetime
     mw: float

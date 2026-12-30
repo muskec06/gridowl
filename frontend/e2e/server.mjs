@@ -18,6 +18,8 @@ const env = {
   GRIDOWL_CONNECTOR_HOSTS: '["127.0.0.1:4174"]',
   GRIDOWL_WEATHER_FORECAST_URL: "http://127.0.0.1:4174/weather/v1/forecast",
   GRIDOWL_WEATHER_ARCHIVE_URL: "http://127.0.0.1:4174/weather/v1/archive",
+  GRIDOWL_TRANSPARENCY_URL: "http://127.0.0.1:4174/transparency/electricity-service",
+  GRIDOWL_TRANSPARENCY_TICKET_URL: "http://127.0.0.1:4174/transparency/cas/v1/tickets",
   SIM_MAIL_PORT: "4175",
   GRIDOWL_SMTP_PORT: "4175",
   GRIDOWL_ADMIN_EMAIL: "demo@example.com",

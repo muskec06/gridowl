@@ -11,6 +11,7 @@ import { SkeletonRows } from "@/components/Skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { lowestNow } from "@/generation/outages";
 import { PlantFigures } from "@/generation/PlantFigures";
+import { useDayLink } from "@/lib/day";
 import { formatMoment, formatNumber } from "@/lib/format";
 import { usePreferences } from "@/preferences";
 import { Card, Page } from "@/shell/Page";
@@ -26,13 +27,14 @@ interface PlantCardProps {
 
 function PlantCard({ plant, status, outage }: PlantCardProps) {
   const { t, locale } = usePreferences();
+  const dayLink = useDayLink();
   const Icon = ICON[plant.technology];
   return (
     <Card>
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
         <Icon size={18} aria-hidden className="text-muted" />
         <h2 className="text-base font-semibold">
-          <Link to={`/generation/${plant.id}`} className="hover:underline">
+          <Link to={dayLink(`/generation/${plant.id}`)} className="hover:underline">
             {plant.name}
           </Link>
         </h2>

@@ -20,6 +20,7 @@ from gridowl.generation import api as generation_api
 from gridowl.job_kinds import JOB_KINDS
 from gridowl.jobs import api as jobs_api
 from gridowl.jobs.scheduler import Scheduler
+from gridowl.market import api as market_api
 from gridowl.metering import api as metering_api
 from gridowl.notify import api as notify_api
 from gridowl.notify.watcher import Watcher
@@ -75,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         forecast_api.router,
         offers_api.router,
         generation_api.router,
+        market_api.router,
         notify_api.router,
         jobs_api.router,
     ):

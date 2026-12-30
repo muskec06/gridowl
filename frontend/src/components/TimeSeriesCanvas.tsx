@@ -56,6 +56,14 @@ function split(points: Point[]) {
   return { firm, provisional };
 }
 
+const HOUR = 3_600_000;
+type Datum = (number | null | undefined)[];
+/** A stepped line also covers the last hour, which ends where no further point begins. */
+const hold = (data: Datum[]): Datum[] => {
+  const last = data.at(-1);
+  return last ? [...data, [last[0]! + HOUR, last[1]]] : data;
+};
+
 const line = (type: string) => (type === "dashed" || type === "limit" ? "dashed" : "solid");
 
 export default function TimeSeriesCanvas(props: TimeSeriesChartProps) {
@@ -112,7 +120,7 @@ export default function TimeSeriesCanvas(props: TimeSeriesChartProps) {
           },
         ].map(({ data, color, type }) => ({
           type: "line" as const,
-          data,
+          data: props.stepped && type !== "dots" ? hold(data) : data,
           step: props.stepped || type === "limit" ? ("end" as const) : undefined,
           showSymbol: type === "dots",
           showAllSymbol: true,
@@ -172,8 +180,9 @@ export default function TimeSeriesCanvas(props: TimeSeriesChartProps) {
           borderColor: token("line"),
           textStyle: { fontSize: 12, fontFamily },
           formatter: (hovered: unknown) => {
-            const index = (hovered as { dataIndex: number }[])[0]?.dataIndex;
-            return index === undefined || !points[index] ? "" : tooltip(props, index, locale);
+            const first = (hovered as { dataIndex: number }[])[0];
+            if (!first || !points.length) return "";
+            return tooltip(props, Math.min(first.dataIndex, points.length - 1), locale);
           },
         },
         series,

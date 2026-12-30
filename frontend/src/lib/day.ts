@@ -52,3 +52,9 @@ export function useDeliveryDay(): [string, (day: string) => void] {
   };
   return [day, setDay];
 }
+
+/** Addresses of other pages that keep a delivery day chosen in this one. */
+export function useDayLink(): (path: string) => string {
+  const day = useSearchParams()[0].get("day");
+  return (path) => (isDay(day) ? `${path}?day=${day}` : path);
+}

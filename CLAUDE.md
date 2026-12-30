@@ -145,4 +145,4 @@ Before stopping because context is nearly full or a problem cannot be solved:
 - Reply to the user in Turkish.
 
 ## Current phase
-Phase 4 — Generation and market data (docs/STATUS.md).
+Phase 5 — GÖP automation (docs/STATUS.md).

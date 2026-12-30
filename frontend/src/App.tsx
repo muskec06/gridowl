@@ -9,11 +9,11 @@ import { ForecastPage } from "@/pages/ForecastPage";
 import { GenerationPage } from "@/pages/GenerationPage";
 import { JobsPage } from "@/pages/JobsPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { MarketPage } from "@/pages/MarketPage";
 import { MeterPage } from "@/pages/MeterPage";
 import { MetersPage } from "@/pages/MetersPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { OffersPage } from "@/pages/OffersPage";
-import { PlaceholderPage, type PlannedKey } from "@/pages/PlaceholderPage";
 import { PlanPage } from "@/pages/PlanPage";
 import { PlantPage } from "@/pages/PlantPage";
 import { SettingsPage } from "@/pages/SettingsPage";
@@ -22,10 +22,11 @@ import { HAD_STORED_LOCALE, usePreferences } from "@/preferences";
 import { PAGES, type PageKey } from "@/shell/nav";
 import { Shell } from "@/shell/Shell";
 
-const BUILT: Partial<Record<PageKey, ReactNode>> = {
+const CONTENT: Record<PageKey, ReactNode> = {
   forecast: <ForecastPage />,
   generation: <GenerationPage />,
   jobs: <JobsPage />,
+  market: <MarketPage />,
   meters: <MetersPage />,
   offers: <OffersPage />,
   settings: <SettingsPage />,
@@ -52,11 +53,7 @@ export function App() {
       <Routes>
         <Route element={<Shell />}>
           {PAGES.map((page) => (
-            <Route
-              key={page.key}
-              path={page.path}
-              element={BUILT[page.key] ?? <PlaceholderPage page={{ ...page, key: page.key as PlannedKey }} />}
-            />
+            <Route key={page.key} path={page.path} element={CONTENT[page.key]} />
           ))}
           <Route path="/generation/:id/plan" element={<PlanPage />} />
           <Route path="/generation/:id" element={<PlantPage />} />

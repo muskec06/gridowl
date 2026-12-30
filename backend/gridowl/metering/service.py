@@ -22,12 +22,13 @@ from gridowl.metering.models import (
     Quality,
     SettlementUnit,
 )
+from gridowl.metering.plants import generation as plant_generation
 from gridowl.metering.portfolio import Portfolio, first_reading, portfolio
 from gridowl.metering.readings import HourValue, StoreResult
 from gridowl.metering.schemas import MembershipIn, MeterIn, PlantIn
 from gridowl.settings import Settings
 
-__all__ = ["Portfolio", "first_reading", "portfolio"]  # implemented in portfolio.py
+__all__ = ["Portfolio", "first_reading", "plant_generation", "portfolio"]  # implemented elsewhere
 
 
 def _check_unit(session: Session, unit_id: int | None, direction: Direction, user: User) -> None:

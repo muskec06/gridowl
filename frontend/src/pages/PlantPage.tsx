@@ -13,6 +13,8 @@ import { SkeletonRows } from "@/components/Skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Outages } from "@/generation/Outages";
 import { PlantFigures } from "@/generation/PlantFigures";
+import { PlantIncome } from "@/generation/PlantIncome";
+import { useDayLink } from "@/lib/day";
 import { formatNumber } from "@/lib/format";
 import { daysIn, stepFor, useDayRange } from "@/lib/range";
 import { RecordDrawer } from "@/masterData/RecordDrawer";
@@ -49,6 +51,7 @@ function PlantReadings({ plant }: { plant: Plant }) {
 export function PlantPage() {
   const { t, locale } = usePreferences();
   const id = Number(useParams().id);
+  const dayLink = useDayLink();
   const plants = useCollection("plants");
   const status = usePlantStatus();
   const canEdit = useMe().data?.role !== "viewer";
@@ -64,14 +67,14 @@ export function PlantPage() {
       title={plant.name}
       subtitle={`${t(`md.${plant.technology}`)} · ${formatNumber(plant.installed_mw, locale, 2)} MW`}
       back={
-        <Link to="/generation" className="inline-flex items-center gap-1 text-muted hover:text-ink">
+        <Link to={dayLink("/generation")} className="inline-flex items-center gap-1 text-muted hover:text-ink">
           <ArrowLeft size={14} aria-hidden />
           {t("nav.generation")}
         </Link>
       }
       actions={
         <>
-          <LinkButton icon={CalendarClock} to={`/generation/${id}/plan`}>
+          <LinkButton icon={CalendarClock} to={dayLink(`/generation/${id}/plan`)}>
             {t("plan.plan")}
           </LinkButton>
           {canEdit && (
@@ -85,6 +88,7 @@ export function PlantPage() {
       {status.isError && <ErrorState onRetry={() => void status.refetch()} />}
       {figures?.metered && <PlantFigures plant={plant} status={figures} />}
       {figures && !figures.metered && <p className="text-muted">{t("plant.noMeter")}</p>}
+      {figures?.metered && <PlantIncome plant={plant} />}
       <Outages plant={plant} />
       <PlantReadings plant={plant} />
       {editing && (

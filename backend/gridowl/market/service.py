@@ -4,12 +4,13 @@
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.orm import Session
 
 from gridowl.connectors.base import MarketData, MarketPrice, SystemDirection
+from gridowl.core.time import day_hours, day_start
 from gridowl.market.models import MarketValue, Series
 
 _CHUNK = 500
@@ -132,6 +133,42 @@ def hours(session: Session, times: Sequence[datetime]) -> list[MarketHour]:
             )
         )
     return answer
+
+
+@dataclass(frozen=True)
+class Mean:
+    """Plain mean over the hours whose value is out."""
+
+    value: float | None
+    hours: int
+
+
+def month_mean(session: Session, series: Series, day: date) -> Mean:
+    """Of the calendar month that holds the day, as far as it is published."""
+    first = day.replace(day=1)
+    end = day_start((first + timedelta(days=32)).replace(day=1))
+    m = MarketValue
+    value, hours = session.execute(
+        select(func.avg(m.value), func.count()).where(
+            m.series == series, m.current, m.hour >= day_start(first), m.hour < end
+        )
+    ).one()
+    return Mean(value, hours)
+
+
+@dataclass(frozen=True)
+class MarketDay:
+    hours: list[MarketHour]
+    ptf_month: Mean
+    smf_month: Mean
+
+
+def market_day(session: Session, day: date) -> MarketDay:
+    return MarketDay(
+        hours(session, day_hours(day)),
+        month_mean(session, Series.PTF, day),
+        month_mean(session, Series.SMF, day),
+    )
 
 
 def is_empty(session: Session, series: Series) -> bool:

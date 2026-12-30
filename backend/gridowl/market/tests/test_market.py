@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from gridowl.conftest import SimClock
+from gridowl.conftest import SignIn, SimClock
 from gridowl.connectors.base import MarketPrice, SystemDirection
-from gridowl.core.models import Organization
+from gridowl.core.models import Organization, Role
 from gridowl.core.time import day_hours, day_start, market_day_period
 from gridowl.job_kinds import JOB_KINDS
 from gridowl.jobs.registry import JobContext
@@ -148,3 +148,31 @@ def test_a_refused_login_is_reported(
     wrong = settings.model_copy(update={"transparency_password": "no"})
     counts, context = _run("market-day-ahead", session, organization, wrong, NOW)
     assert (counts, context.error) == ({"new": 0, "changed": 0}, "connector_login")
+
+
+def test_a_day_with_the_means_of_its_month(
+    client: TestClient, session: Session, sign_in: SignIn
+) -> None:
+    assert client.get("/api/market", params={"day": "2026-04-10"}).status_code == 401
+    sign_in(Role.VIEWER)
+    other = [
+        MarketPrice(day_start(day), 1000)
+        for day in (date(2026, 3, 31), date(2026, 4, 1), date(2026, 5, 1))
+    ]
+    service.store(session, Series.PTF, other, NOW)
+    service.store(session, Series.PTF, _prices([10, 20], final=False), NOW)
+    service.store(session, Series.PTF, _prices([30]), NOW)  # the old version must not count
+    service.store(session, Series.DIRECTION, _prices([-1]), NOW)
+    session.commit()
+    answer = client.get("/api/market", params={"day": "2026-04-10"}).json()
+    assert len(answer["hours"]) == 24
+    assert answer["hours"][0] == {
+        "hour": "2026-04-09T21:00:00Z",
+        "ptf": 30,
+        "ptf_final": True,
+        "smf": None,
+        "direction": "deficit",
+    }
+    assert answer["hours"][1]["ptf_final"] is False
+    assert answer["ptf_month"] == {"value": 350, "hours": 3}
+    assert answer["smf_month"] == {"value": None, "hours": 0}

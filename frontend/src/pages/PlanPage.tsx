@@ -13,7 +13,7 @@ import { SkeletonRows } from "@/components/Skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useToast } from "@/components/Toast";
 import { PlanEditor } from "@/generation/PlanEditor";
-import { marketToday, useDeliveryDay } from "@/lib/day";
+import { marketToday, useDayLink, useDeliveryDay } from "@/lib/day";
 import { formatDateTime, formatDay, formatNumber } from "@/lib/format";
 import { STATE } from "@/offers/OfferEditor";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -155,6 +155,7 @@ export function PlanPage() {
   const { t, locale } = usePreferences();
   const id = Number(useParams().id);
   const [day] = useDeliveryDay();
+  const dayLink = useDayLink();
   const plants = useCollection("plants");
   const query = usePlans(id, day);
   if (plants.isPending) return <SkeletonRows />;
@@ -182,7 +183,7 @@ export function PlanPage() {
       subtitle={`${plant.name} · ${formatDay(day, locale)}`}
       back={
         <Link
-          to={`/generation/${id}`}
+          to={dayLink(`/generation/${id}`)}
           className="inline-flex items-center gap-1 text-muted hover:text-ink"
         >
           <ArrowLeft size={14} aria-hidden />

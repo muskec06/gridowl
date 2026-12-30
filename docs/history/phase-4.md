@@ -1,4 +1,14 @@
-# phase-4 — history
+# Phase 4 — history
+
+## Steps
+
+| Step | File | State |
+| --- | --- | --- |
+| 01 Plant pages | docs/steps/phase-4/01-plant-pages.md | done |
+| 02 Availability and maintenance | docs/steps/phase-4/02-availability.md | done |
+| 03 Schedules and the KGÜP step | docs/steps/phase-4/03-schedules.md | done |
+| 04 Market data | docs/steps/phase-4/04-market-data.md | done |
+| 05 Market page (gate) | docs/steps/phase-4/05-market-page-gate.md | done |
 
 ## Older handoff notes
 
@@ -8,4 +18,11 @@
 - Run: `npx playwright test --trace off e2e/generation.spec.ts`
 - Decision: D-047 (own meter instead of the unit's `portfolio`, what "normal" is).
 - Open/problem: generation history of a plant comes only from its portal or workbooks; without a year of it the card says so.
+
+### phase-4/02-availability — done (caeadd6)
+- What exists: module `generation` (`Outage`, `save_outage`, `available`, `availability(session, plant, day)` → 24 MW), migration 0017, `/api/outages`, `/api/plants/{id}/availability`; frontend `generation/{Outages.tsx,outages.ts}`, `api/generation.ts`; form field type `datetime` (Türkiye clock, `lib/day` `toClock`/`fromClock`); chart `limit` takes one value per point.
+- Next step will use: `generation.service.availability` as the upper limit of a schedule, offer versions as the pattern.
+- Run: `npx playwright test --trace off e2e/generation.spec.ts`
+- Decision: D-048.
+- Open/problem: outages of a plant are not told to anybody yet (EAK is phase 6).
 
