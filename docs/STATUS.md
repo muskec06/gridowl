@@ -3,9 +3,9 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-3/04-today.md
-**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-2-phase-end.md
+**Next step:** docs/steps/phase-3/05-notifications.md
+**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-3-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md)
 
 ## Phase 3 — Offer preparation
@@ -15,18 +15,11 @@ Rules: CLAUDE.md → "Session routine".
 | 01 Offer model | docs/steps/phase-3/01-offer-model.md | done |
 | 02 Offer grid page | docs/steps/phase-3/02-offer-grid.md | done |
 | 03 Export files | docs/steps/phase-3/03-exports.md | done |
-| 04 Today | docs/steps/phase-3/04-today.md | pending |
+| 04 Today | docs/steps/phase-3/04-today.md | done |
 | 05 Notifications | docs/steps/phase-3/05-notifications.md | pending |
 | 06 Supplier loop (gate) | docs/steps/phase-3/06-supplier-loop-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-3/01-offer-model — done (8a2db59)
-- What exists: offers/lots.py (`to_lots`, `to_mwh`), offers/models.py (`Offer`, `OfferHour`, `OfferSettings`), offers/service.py (`create`, `change`, `check`, `approve`, `approved(session, unit, day)`, `compare`), API /api/offers (GET, POST, PUT /{id}, POST /{id}/approve), /api/offer-settings.
-- Next step will use: `OfferOut` (hours with lots, forecast and last week; issues with code, level, periods).
-- Run: cd backend && uv run pytest -q gridowl/offers
-- Decision: D-041.
-- Open/problem: price levels have no page yet; until they are set nothing can be approved. Sale offers of plants can be made by hand, their sign is decided at export.
 
 ### phase-3/02-offer-grid — done (1e69914)
 - What exists: components/HourGrid.tsx (`values`, `onChange`, `changed`, `marked`, `columns`; `readPaste`), offers/{OfferEditor,Versions}.tsx, pages/OffersPage.tsx (prices and warnings in a drawer), masterData/useConsumptionUnit.tsx, `created_by` and `copy_of` in the offers API.
@@ -41,6 +34,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cd backend && uv run pytest -q gridowl/offers
 - Decision: D-043.
 - Open/problem: both layouts are ASSUMED until the owner's empty templates are seen; also whether a consumption unit is notified by the KGÜP file.
+
+### phase-3/04-today — done (8ecce2d)
+- What exists: offers/today.py (`steps(session, unit, day, deadlines, now)`, `Step`, `Deadlines`, `deadlines_of`), GET /api/today, GET/PUT /api/deadlines, pages/TodayPage.tsx, components/DeadlineChip.tsx (`countdown`, `useNow`).
+- Next step will use: `today.steps` for "deadline near without an approved offer"; `forecast.units(session, organization_id)`.
+- Run: bash scripts/demo.sh, then Bugün / Today
+- Decision: D-044.
+- Open/problem: plants have no loop yet (phase 4). Step 05 can be built on the simulator; which mail server is used is the owner's decision.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
