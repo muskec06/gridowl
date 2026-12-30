@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 import { useSearchParams } from "react-router";
 import type { Offer } from "@/api/offers";
+import { Button } from "@/components/Button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { STATE } from "@/offers/OfferEditor";
@@ -77,13 +78,14 @@ export function Versions({ offers }: { offers: Offer[] }) {
               </td>
               <td className="px-4 py-2">
                 {offer !== shown && (
-                  <input
-                    type="checkbox"
-                    className="accent-accent"
+                  <Button
                     aria-label={t("offer.compareWith", { version: offer.version })}
-                    checked={offer === against}
-                    onChange={(event) => set("against", event.target.checked ? offer.version : null)}
-                  />
+                    aria-pressed={offer === against}
+                    className={offer === against ? "border-accent text-accent" : ""}
+                    onClick={() => set("against", offer === against ? null : offer.version)}
+                  >
+                    {t("offer.compare")}
+                  </Button>
                 )}
               </td>
             </tr>

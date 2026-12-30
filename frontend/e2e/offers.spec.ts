@@ -35,7 +35,9 @@ test("an offer from the forecast, corrected, approved, and a second version", as
   await page.getByRole("button", { name: "Kopyala ve düzelt" }).click();
   await expect(page.getByRole("heading", { name: "Sürüm 2" })).toBeVisible();
   await expect(page.getByLabel("En yüksek fiyat")).toHaveValue("100");
-  await page.getByLabel("Sürüm 1 ile karşılaştır").check();
+  const compare = page.getByRole("button", { name: "Sürüm 1 ile karşılaştır" });
+  await compare.click();
+  await expect(compare).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Lot 03:00–04:00").fill("22");
   await expect(page.getByRole("row", { name: /03:00–04:00/ })).toContainText("-68");
   await page.getByRole("button", { name: "Kapat" }).first().click();
