@@ -3,20 +3,23 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-5/05-test-environment-gate.md
+**Next step:** docs/steps/phase-6/01-tpys-gateway.md
 **Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-5-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
-## Phase 5 — GÖP automation
+## Phase 6 — TPYS automation
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 CAS sign-in | docs/steps/phase-5/01-cas-sign-in.md | done |
-| 02 GÖP gateway and simulator | docs/steps/phase-5/02-gop-gateway.md | done |
-| 03 Send an approved offer | docs/steps/phase-5/03-send-offer.md | done |
-| 04 Matching results | docs/steps/phase-5/04-results.md | done |
-| 05 EPİAŞ test environment (gate) | docs/steps/phase-5/05-test-environment-gate.md | pending |
+| 01 TPYS gateway and simulator | docs/steps/phase-6/01-tpys-gateway.md | pending |
+| 02 Send an approved schedule | docs/steps/phase-6/02-send-schedule.md | pending |
+| 03 Availability that changes | docs/steps/phase-6/03-eak-during-the-day.md | pending |
+| 04 Instructions and system state | docs/steps/phase-6/04-instructions.md | pending |
+| 05 TPYS test system (gate) | docs/steps/phase-6/05-tpys-test-system-gate.md | pending |
+
+**Open from phase 5:** docs/steps/phase-5/05-test-environment-gate.md is partial and waits for the
+owner: EPİAŞ test account, permission to call the test hosts, a server IP. Table: docs/history/phase-5.md.
 
 ## Handoff notes (last 3)
 
