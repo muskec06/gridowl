@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-7/02-osos-epys-comparison.md
-**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-7/03-imbalance.md
+**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-6-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
@@ -13,7 +13,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | State |
 | --- | --- | --- |
 | 01 EPYS gateway and approved data | docs/steps/phase-7/01-epys-gateway.md | done |
-| 02 OSOS against EPYS | docs/steps/phase-7/02-osos-epys-comparison.md | pending |
+| 02 OSOS against EPYS | docs/steps/phase-7/02-osos-epys-comparison.md | done |
 | 03 Imbalance | docs/steps/phase-7/03-imbalance.md | pending |
 | 04 Monthly report | docs/steps/phase-7/04-monthly-report.md | pending |
 | 05 Invoice items and collateral (gate) | docs/steps/phase-7/05-invoice-collateral-gate.md | pending |
@@ -23,13 +23,6 @@ docs/steps/phase-6/05-tpys-test-system-gate.md are partial and wait for the owne
 permission to call the test hosts, a server whose IP both accept. Tables: docs/history.
 
 ## Handoff notes (last 3)
-
-### phase-6/03-eak-during-the-day — done (d7ce1e6)
-- What exists: `send_availability(…, explanation)` (setGerekceliEak), in schedules/service.py `_justified`, `_keeping`, `_covers`, `outdated`, columns `reason`, `explanation`; notification `eak_outdated`; frontend `notices/OutdatedAvailability` on the plant page.
-- Next step will use: `ScheduleGateway`, `connectors/tpys_xml.py`, `connectors.service.schedule_gateway`, `market_accounts` (GÖP only so far), job pattern in offers/jobs.py, `PlanEditor`.
-- Run: `cd backend && uv run pytest -q gridowl/schedules`
-- Decision: D-062, D-063.
-- Open/problem: when setGerekceliEak is open, and whether hours that have begun may change, is assumed.
 
 ### phase-6/04-instructions — done (6ecd9a8)
 - What exists: `ScheduleGateway.instructions/system_hours`, `schedules/instructions.py` (`store`, `of_day`, `mean_change`), table `unit_instruction`, job `operator-data` (hourly), `/api/system-notice/instructions`, `market.service.store_operator`, `MarketHour.operator_differs`, frontend `notices/InstructionsCard`; the demo's parties and units have codes, roles and TPYS numbers.
@@ -44,6 +37,13 @@ permission to call the test hosts, a server whose IP both accept. Tables: docs/h
 - Run: `cd backend && uv run pytest -q gridowl/settlement gridowl/connectors`
 - Decision: D-066, D-067.
 - Open/problem: the EPYS documentation page answers 404; paths and fields are assumed. The demo has no EPYS connection yet (step 02).
+
+### phase-7/02-osos-epys-comparison — done (1697fb9)
+- What exists: `settlement/comparison.py` (`of_month`, `hours`, `history`, `changed_since`), `/api/settlement/{months,comparison,comparison/{meter}}`, notification `settlement_changed`, page `/settlement` (`pages/SettlementPage`, `settlement/{MeterTable,MeterHours}`), demo connection `sim.demo.seed.connect_epys`.
+- Next step will use: `metering.readings`, `offers.results` (matched volume), `market.service.hours` (PTF, SMF), `settlement.service.latest`.
+- Run: `cd backend && uv run pytest -q gridowl/settlement`
+- Decision: D-068, D-069.
+- Open/problem: the simulated EPYS shows every demo meter to one participant.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
