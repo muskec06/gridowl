@@ -14,6 +14,7 @@ import { useToast } from "@/components/Toast";
 import type { MessageKey } from "@/i18n/en";
 import { formatNumber } from "@/lib/format";
 import { Files } from "@/offers/Files";
+import { unsavedOf, useKeepUnsaved } from "@/offers/unsaved";
 import { usePreferences } from "@/preferences";
 import { Card } from "@/shell/Page";
 
@@ -68,10 +69,11 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
   const approve = useApproveOffer();
   const canEdit = useMe().data?.role !== "viewer" && offer.state === "draft";
   const stored = offer.hours.map((hour) => String(hour.lots));
-  const [lots, setLots] = useState(stored);
-  const [min, setMin] = useState(shown(offer.min_price));
-  const [max, setMax] = useState(shown(offer.max_price));
-  const [note, setNote] = useState(offer.note ?? "");
+  const before = canEdit ? unsavedOf(offer.id) : undefined;
+  const [lots, setLots] = useState(before?.lots ?? stored);
+  const [min, setMin] = useState(before?.min ?? shown(offer.min_price));
+  const [max, setMax] = useState(before?.max ?? shown(offer.max_price));
+  const [note, setNote] = useState(before?.note ?? offer.note ?? "");
 
   const changed = lots.map((value, i) => value.trim() !== stored[i]);
   const prices = [decimal(min), decimal(max)] as const;
@@ -80,6 +82,7 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
     prices[0] !== offer.min_price ||
     prices[1] !== offer.max_price ||
     note.trim() !== (offer.note ?? "");
+  useKeepUnsaved(offer.id, { lots, min, max, note }, canEdit && dirty);
   const valid = lots.every(isWhole) && !prices.some((price) => Number.isNaN(price));
   const blocked = offer.issues.some((issue) => issue.level === "error");
   const mwh = lots.map((value) => (isWhole(value) ? Number(value) * MWH_PER_LOT : null));

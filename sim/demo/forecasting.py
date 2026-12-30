@@ -2,8 +2,9 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Models and forecasts for the demo, as if the jobs had run on the days before.
 
-python -m sim.demo.forecasting adds a second organization that has everything a forecast needs,
-readings included, straight from the generators; the page checks use it.
+python -m sim.demo.forecasting adds two organizations for the page checks, with readings straight
+from the generators: one has everything a forecast needs, the other has a model but lacks the
+readings of the last days, so that a check can walk the whole daily loop.
 """
 
 import os
@@ -33,6 +34,7 @@ from sim.demo.seed import seed_master_data
 DAY = timedelta(days=1)
 PAST_ISSUES = 14  # days with a forecast from before the demo was started
 HISTORY = 150 * DAY  # of the second organization
+LACKING = 3  # days without readings in the organization of the daily loop
 ISSUE = timedelta(hours=10, minutes=30)
 
 
@@ -97,14 +99,13 @@ def prepare(session: Session, admin: User, now: datetime, settings: Settings) ->
             print(f"demo forecast: model error {model.metrics['mape']} % on its test days")
 
 
-def _history(session: Session, admin: User, now: datetime) -> None:
+def _history(session: Session, admin: User, now: datetime, readings_until: datetime) -> None:
     today = market_day_period(now)[0]
     start = day_start(today) - HISTORY
-    until = now.replace(minute=0, second=0, microsecond=0) - consumption.USUAL_DELAY
     for meter in records.list_own(session, Meter, admin):
         if meter.external_id not in {demo.meter_id for demo in consumption.METERS}:
             continue
-        frame = consumption.consumption(meter.external_id, start, until)
+        frame = consumption.consumption(meter.external_id, start, readings_until)
         values = [
             readings.HourValue(stamp.to_pydatetime(), kwh / 1000, 0.0, Quality.MEASURED)
             for stamp, kwh in zip(
@@ -122,24 +123,37 @@ def _history(session: Session, admin: User, now: datetime) -> None:
     session.commit()
 
 
+def _organization(session: Session, name: str, login: str, settings: Settings) -> User:
+    owner = Organization(name=name, kind=OrganizationKind.SUPPLIER)
+    session.add(owner)
+    session.flush()
+    admin = User(
+        organization_id=owner.id,
+        email=f"{login}@example.com",
+        name=login,
+        password_hash=hash_password(os.environ["GRIDOWL_ADMIN_PASSWORD"]),
+        role=Role.ADMIN,
+    )
+    session.add(admin)
+    session.commit()
+    seed_master_data(session, admin, settings)
+    return admin
+
+
 def main() -> None:
     settings, now = get_settings(), utc_now()
     with make_session_factory(make_engine(settings.database_url))() as session:
-        owner = Organization(name="Demo Forecast", kind=OrganizationKind.SUPPLIER)
-        session.add(owner)
-        session.flush()
-        admin = User(
-            organization_id=owner.id,
-            email="forecast@example.com",
-            name="forecast",
-            password_hash=hash_password(os.environ["GRIDOWL_ADMIN_PASSWORD"]),
-            role=Role.ADMIN,
-        )
-        session.add(admin)
-        session.commit()
-        seed_master_data(session, admin, settings)
-        _history(session, admin, now)
+        admin = _organization(session, "Demo Forecast", "forecast", settings)
+        hour = now.replace(minute=0, second=0, microsecond=0)
+        _history(session, admin, now, hour - consumption.USUAL_DELAY)
         prepare(session, admin, now, settings)
+
+        admin = _organization(session, "Demo Loop", "loop", settings)
+        lacking = day_start(market_day_period(now)[0] - LACKING * DAY)
+        _history(session, admin, now, lacking)
+        for unit in forecast.units(session, admin.organization_id):
+            train_unit(session, unit, lacking, settings)
+        session.commit()
 
 
 if __name__ == "__main__":
