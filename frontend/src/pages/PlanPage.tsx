@@ -15,6 +15,7 @@ import { useToast } from "@/components/Toast";
 import { PlanEditor } from "@/generation/PlanEditor";
 import { marketToday, useDayLink, useDeliveryDay } from "@/lib/day";
 import { formatDateTime, formatDay, formatNumber } from "@/lib/format";
+import { SystemNotices } from "@/notices/SystemNotices";
 import { STATE } from "@/offers/OfferEditor";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { usePreferences } from "@/preferences";
@@ -175,7 +176,18 @@ export function PlanPage() {
       </Card>
     );
   } else if (query.data) {
-    content = <DayPlans plant={plant} day={day} plans={query.data} />;
+    const approved = query.data.find((plan) => plan.state === "approved");
+    content = (
+      <>
+        <DayPlans plant={plant} day={day} plans={query.data} />
+        {plant.settlement_unit_id !== null && plant.schedule_notification && (
+          <SystemNotices
+            at={{ settlement_unit_id: plant.settlement_unit_id, day }}
+            basis={String(approved?.id)}
+          />
+        )}
+      </>
+    );
   }
   return (
     <Page

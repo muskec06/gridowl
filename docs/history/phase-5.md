@@ -32,3 +32,10 @@ Left in 05: contract tests and one day on the test environment, phase-end report
 - Decision: D-055, D-056.
 - Open/problem: only the simulator was used; whether the real market nets units the same way is assumed (epias-gop.md).
 
+### phase-5/04-results — done (19e658f)
+- What exists: `offers/results.py` (`fetch`, `store`, `of_day`), table `offer_result`, job `offer-results`, `/api/market-offer/result`, `OfferGateway.results(day)`, frontend `offers/ResultCard`, `offers/result.ts`, simulator switches `matched_share`, `price_slip`.
+- Next step will use: `connectors.service.market_accounts(session, organization_id)`, contract tests in connectors/tests/test_offer_gateway.py, `sim/gop`.
+- Run: `cd backend && uv run pytest -q gridowl/offers/tests/market`
+- Decision: D-057, D-058 (migrations on SQLite with data; test in core/tests/test_db.py).
+- Open/problem: step 05 needs the owner: test account, permission for the test hosts, a server IP.
+

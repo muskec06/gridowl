@@ -61,8 +61,9 @@ export interface OfferSettings {
 export const MWH_PER_LOT = 0.1;
 
 type DeadlineName = "readings" | "forecast" | "prepared" | "approved" | "exported" | "scheduled";
-/** `sent` stands in the place of `exported` where the connection may send. */
-export type StepName = DeadlineName | "sent";
+/** `sent` stands in the place of `exported` where the connection may send, `notified` in that of
+ * `scheduled`. */
+export type StepName = DeadlineName | "sent" | "notified";
 
 export interface LoopStep {
   step: StepName;

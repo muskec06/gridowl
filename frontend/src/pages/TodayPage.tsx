@@ -89,6 +89,7 @@ const PLACE: Record<StepName, string> = {
   exported: "/offers",
   sent: "/offers",
   scheduled: "/offers",
+  notified: "/offers",
 };
 
 function StepRow({ step, to, next }: { step: LoopStep; to: string; next: boolean }) {

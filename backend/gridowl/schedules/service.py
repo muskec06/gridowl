@@ -25,7 +25,7 @@ from gridowl.connectors.base import (
     WriteMode,
 )
 from gridowl.connectors.models import ConnectorAccount, ConnectorKind
-from gridowl.connectors.outbox import OPEN, SendState, state_of
+from gridowl.connectors.outbox import GOOD, OPEN, SendState, state_of
 from gridowl.core.errors import Problem
 from gridowl.core.models import User
 from gridowl.core.time import day_start, utc_now
@@ -353,3 +353,35 @@ def at_tpys(session: Session, unit: SettlementUnit, day: date, kind: NoticeKind)
     if row is None or want is None or row.state is not SendState.CONFIRMED:
         return None
     return row.checked_at if row.megawatts == _floats(want.megawatts) else None
+
+
+def sends(session: Session, unit: SettlementUnit, day: date) -> bool:
+    """Whether a person can send the unit's notices; otherwise files are the way."""
+    party_id = metering.acting_party_id(session, unit, day)
+    account = connectors.market_account(session, party_id, ConnectorKind.TPYS)
+    return account is not None and account.enabled and account.mode is not WriteMode.PREPARE
+
+
+def complete_at(session: Session, unit: SettlementUnit, day: date) -> datetime | None:
+    """When TPYS was seen to hold everything that is notified for the unit; None if it does not."""
+    seen = [at_tpys(session, unit, day, kind) for kind in kinds(session, unit)]
+    moments = [moment for moment in seen if moment]
+    return max(moments) if moments and len(moments) == len(seen) else None
+
+
+def trouble(
+    session: Session, organization_id: int, first: date, now: datetime
+) -> list[tuple[SettlementUnit, date]]:
+    """Units and days from the first on whose last sending did not end well."""
+    query = (
+        select(ScheduleSending.settlement_unit_id, ScheduleSending.day, ScheduleSending.kind)
+        .where(ScheduleSending.organization_id == organization_id, ScheduleSending.day >= first)
+        .distinct()
+    )
+    found: dict[tuple[int, date], SettlementUnit] = {}
+    for unit_id, day, kind in session.execute(query):
+        unit = session.get_one(SettlementUnit, unit_id)
+        row = latest(session, unit, day, kind)
+        if row and state_of(row, now) not in GOOD:
+            found[unit_id, day] = unit
+    return [(unit, day) for (_, day), unit in sorted(found.items(), key=lambda item: item[0])]

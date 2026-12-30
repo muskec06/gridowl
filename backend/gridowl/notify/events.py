@@ -13,12 +13,14 @@ from sqlalchemy.orm import Session
 from gridowl.core.time import day_start, market_day_period
 from gridowl.forecast import service as forecast
 from gridowl.forecast.models import Method
+from gridowl.generation import service as generation
 from gridowl.jobs import service as jobs
 from gridowl.metering import service as metering
 from gridowl.notify.models import Kind
 from gridowl.offers import sending
 from gridowl.offers import service as offers
 from gridowl.offers import today as loop
+from gridowl.schedules import service as schedules
 
 NEAR = timedelta(hours=1)  # before a target time, as the page "Today" shows it
 
@@ -51,6 +53,13 @@ def current(session: Session, organization_id: int, now: datetime) -> list[Event
     for row in sending.trouble(session, organization_id, tomorrow, now):
         about = {"day": row.day.isoformat()}
         found.append(Event(Kind.SEND_TROUBLE, f"sending {row.id}", about))
+
+    for unit, day in schedules.trouble(session, organization_id, tomorrow, now):
+        about = {"unit": unit.name, "unit_id": unit.id, "day": day.isoformat()}
+        plants = generation.notifying(session, unit.id)
+        if plants:
+            about["plant_id"] = plants[0].id
+        found.append(Event(Kind.NOTICE_TROUBLE, f"notice {unit.id} {day}", about))
 
     # before that hour a late reading is normal and helps nobody to know
     if now >= loop.due_at(tomorrow, targets.readings) - NEAR:

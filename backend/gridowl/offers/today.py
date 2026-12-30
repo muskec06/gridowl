@@ -24,6 +24,7 @@ from gridowl.metering.models import SettlementUnit
 from gridowl.offers import sending, service
 from gridowl.offers.files import FileKind
 from gridowl.offers.models import LoopDeadlines, OfferState
+from gridowl.schedules import service as schedules
 
 DAY = timedelta(days=1)
 READINGS_WINDOW = 7 * DAY  # the hours a forecast leans on most
@@ -38,7 +39,8 @@ class Step(StrEnum):
     APPROVED = "approved"
     EXPORTED = "exported"
     SENT = "sent"  # in place of the file, where the connection may send
-    SCHEDULED = "scheduled"  # KGÜP
+    SCHEDULED = "scheduled"  # the KGÜP file
+    NOTIFIED = "notified"  # KGÜP, and EAK of a plant, at TPYS: where the connection may send
 
 
 class Deadlines(BaseModel):
@@ -153,13 +155,22 @@ def steps(
             at=(sent.checked_at if sent else None) if sends else exported,
             due_at=due_at(day, deadlines.exported),
         ),
-        _scheduled(day, deadlines, scheduled),
+        _scheduled(session, unit, day, deadlines, scheduled),
     ]
 
 
-def _scheduled(day: date, deadlines: Deadlines, at: datetime | None) -> StepState:
+def _scheduled(
+    session: Session,
+    unit: SettlementUnit,
+    day: date,
+    deadlines: Deadlines,
+    file_at: datetime | None,
+) -> StepState:
     due = due_at(day, deadlines.scheduled)
-    return StepState(Step.SCHEDULED, done=at is not None, at=at, due_at=due)
+    if schedules.sends(session, unit, day):
+        at = schedules.complete_at(session, unit, day)
+        return StepState(Step.NOTIFIED, done=at is not None, at=at, due_at=due)
+    return StepState(Step.SCHEDULED, done=file_at is not None, at=file_at, due_at=due)
 
 
 def plant_steps(
@@ -167,6 +178,6 @@ def plant_steps(
 ) -> list[tuple[generation.UnitSchedule, StepState]]:
     """The one step of a generation unit whose plants notify a schedule."""
     return [
-        (found, _scheduled(day, deadlines, found.made_at))
+        (found, _scheduled(session, found.unit, day, deadlines, found.made_at))
         for found in generation.schedules(session, organization_id, day)
     ]

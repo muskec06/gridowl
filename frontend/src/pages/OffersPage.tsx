@@ -22,6 +22,7 @@ import { marketToday, useDeliveryDay } from "@/lib/day";
 import { formatDay } from "@/lib/format";
 import { useConsumptionUnit } from "@/masterData/useConsumptionUnit";
 import { OfferEditor } from "@/offers/OfferEditor";
+import { SystemNotices } from "@/notices/SystemNotices";
 import { ResultCard } from "@/offers/ResultCard";
 import { useVersions, Versions } from "@/offers/Versions";
 import { usePreferences } from "@/preferences";
@@ -134,6 +135,10 @@ function DayOffers({ unit, day, offers }: { unit: number; day: string; offers: O
     <>
       {buttons}
       <OfferEditor key={offer.id} offer={offer} against={against} />
+      <SystemNotices
+        at={{ settlement_unit_id: unit, day }}
+        basis={String(offers.find((row) => row.state === "approved")?.id)}
+      />
       <ResultCard at={{ settlement_unit_id: unit, day }} />
       <Versions offers={offers} />
     </>

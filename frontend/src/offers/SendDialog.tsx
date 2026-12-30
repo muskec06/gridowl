@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import { Send } from "lucide-react";
-import { useState } from "react";
 import { type Preview, type UnitDayKey, usePreview, useSendOffer } from "@/api/marketOffer";
 import { MWH_PER_LOT } from "@/api/offers";
-import { Button } from "@/components/Button";
 import { Drawer } from "@/components/Drawer";
 import { ErrorState } from "@/components/ErrorState";
-import { INPUT_CLASS } from "@/components/Field";
 import { HourGrid, SIGNED } from "@/components/HourGrid";
-import { explain, explainError } from "@/components/RecordForm";
+import { explainError } from "@/components/RecordForm";
+import { Obstacles, TypeToSend } from "@/components/SendConfirm";
 import { SkeletonRows } from "@/components/Skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useToast } from "@/components/Toast";
 import { formatDay, formatNumber } from "@/lib/format";
-import { SENDING_LOOK } from "@/offers/sendingLook";
 import { usePreferences } from "@/preferences";
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
@@ -57,46 +53,32 @@ function Confirm({ at, seen, onDone }: { at: UnitDayKey; seen: Preview; onDone: 
   const { t, locale } = usePreferences();
   const toast = useToast();
   const send = useSendOffer();
-  const [typed, setTyped] = useState("");
   const total = sum(seen.lots);
-  const agreed = typed.trim() === String(total);
   const price = (value: number | null) => formatNumber(value, locale, 2);
 
+  const go = () =>
+    send.mutate(
+      {
+        ...at,
+        offer_ids: seen.parts.map((part) => part.offer_id),
+        market_version: seen.held?.version ?? null,
+        total_lots: total,
+      },
+      {
+        onSuccess: ({ last }) => {
+          if (last) toast(last.state === "confirmed" ? "ok" : "fail", t(`send.${last.state}`));
+          onDone();
+        },
+        onError: (error) => {
+          toast("fail", explainError(error, t));
+          onDone();
+        },
+      },
+    );
+
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!agreed || send.isPending) return;
-        send.mutate(
-          {
-            ...at,
-            offer_ids: seen.parts.map((part) => part.offer_id),
-            market_version: seen.held?.version ?? null,
-            total_lots: total,
-          },
-          {
-            onSuccess: ({ last }) => {
-              if (last) toast(last.state === "confirmed" ? "ok" : "fail", t(`send.${last.state}`));
-              onDone();
-            },
-            onError: (error) => {
-              toast("fail", explainError(error, t));
-              onDone();
-            },
-          },
-        );
-      }}
-    >
-      {seen.problems.length > 0 && (
-        <ul className="space-y-2 border-b border-line p-4">
-          {seen.problems.map((code) => (
-            <li key={code} className="flex items-start gap-2">
-              <StatusBadge status="fail">{t("offer.error")}</StatusBadge>
-              <span>{explain({ field: null, code }, t)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+    <>
+      <Obstacles codes={seen.problems} />
       {seen.lacking.length > 0 && (
         <p className="flex items-start gap-2 border-b border-line p-4">
           <StatusBadge status="wait">{t("offer.warning")}</StatusBadge>
@@ -136,23 +118,9 @@ function Confirm({ at, seen, onDone }: { at: UnitDayKey; seen: Preview; onDone: 
         ]}
       />
       {seen.problems.length === 0 && (
-        <div className="sticky bottom-0 flex flex-wrap items-end gap-3 border-t border-line bg-surface p-4">
-          <label className="min-w-56 flex-1 text-xs text-muted">
-            {t("send.type", { total })}
-            <input
-              className={`${INPUT_CLASS} mt-1 text-ink`}
-              inputMode="numeric"
-              autoComplete="off"
-              value={typed}
-              onChange={(event) => setTyped(event.target.value)}
-            />
-          </label>
-          <Button variant="primary" icon={Send} type="submit" disabled={!agreed || send.isPending}>
-            {t(send.isPending ? SENDING_LOOK.sending.label : "send.now")}
-          </Button>
-        </div>
+        <TypeToSend label="send.type" total={total} pending={send.isPending} onSend={go} />
       )}
-    </form>
+    </>
   );
 }
 

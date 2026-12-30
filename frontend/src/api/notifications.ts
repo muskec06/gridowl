@@ -10,6 +10,7 @@ export const KINDS = [
   "job_failed",
   "offer_due",
   "send_trouble",
+  "notice_trouble",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -21,6 +22,7 @@ export interface Notification {
   data: {
     unit?: string;
     unit_id?: number;
+    plant_id?: number;
     /** Delivery day. */
     day?: string;
     due_at?: string;

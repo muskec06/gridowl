@@ -18,6 +18,7 @@ class Kind(StrEnum):
     READINGS_LATE = "readings_late"
     JOB_FAILED = "job_failed"
     OFFER_DUE = "offer_due"  # the target time is near and no offer is approved
+    NOTICE_TROUBLE = "notice_trouble"  # KGÜP or EAK is not, or not surely, at TPYS
     SEND_TROUBLE = "send_trouble"  # the offer is not, or not surely, at the market
 
 

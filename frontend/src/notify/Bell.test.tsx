@@ -17,6 +17,10 @@ it("leads to the page that solves it, for the unit and the delivery day", () => 
   const about = { unit: "Demo", unit_id: 7, day: "2026-03-11" };
   expect(placeOf(item("offer_due", about))).toBe("/offers?day=2026-03-11&unit=7");
   expect(placeOf(item("forecast_fallback", about))).toBe("/forecast?day=2026-03-11&unit=7");
+  expect(placeOf(item("notice_trouble", about))).toBe("/offers?day=2026-03-11&unit=7");
+  expect(placeOf(item("notice_trouble", { ...about, plant_id: 3 }))).toBe(
+    "/generation/3/plan?day=2026-03-11",
+  );
   expect(placeOf(item("readings_late", { count: 2 }))).toBe("/meters");
   expect(placeOf(item("job_failed", { job: "meter-sync" }))).toBe("/jobs");
 });

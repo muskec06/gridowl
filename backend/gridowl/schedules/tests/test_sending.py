@@ -32,6 +32,7 @@ from gridowl.metering.models import (
     SettlementUnit,
     Technology,
 )
+from gridowl.notify import events
 from gridowl.offers.models import Offer, OfferHour, OfferSource, OfferState
 from gridowl.schedules import api, service
 from sim.tpys.app import TpysSimulator
@@ -256,6 +257,44 @@ def test_a_lost_answer(
 
     simulator.lose_next_answer = True  # this one arrives, and reading back shows it
     assert kgup.send()["last"]["state"] == "confirmed"
+
+
+def test_the_step_of_the_day_and_the_notification(
+    client: TestClient,
+    eak: Desk,
+    kgup: Desk,
+    plant: Plant,
+    session: Session,
+    simulator: TpysSimulator,
+    clock: SimClock,
+) -> None:
+    def step() -> tuple[str, bool]:
+        [unit] = client.get("/api/today", params={"day": str(DAY)}).json()
+        [only] = unit["steps"]
+        return only["step"], only["done"]
+
+    def events_now() -> list[dict[str, Any]]:
+        found = events.current(session, plant.organization_id, clock.now)
+        return [event.data for event in found if event.kind == "notice_trouble"]
+
+    _approve(session, plant, 12)
+    kgup.send()
+    assert step() == ("notified", False)  # the EAK is still to come
+    simulator.drop_next_message = True
+    eak.send()
+    assert (step(), len(events_now())) == (("notified", False), 1)
+    assert events_now()[0] == {
+        "unit": "DEMO-HYDRO-1",
+        "unit_id": plant.settlement_unit_id,
+        "day": str(DAY),
+        "plant_id": plant.id,
+    }
+    clock.now += timedelta(minutes=2)
+    eak.check()
+    assert eak.send()["last"]["state"] == "confirmed"
+    assert (step(), events_now()) == (("notified", True), [])
+    _approve(session, plant, 11)
+    assert step() == ("notified", False)
 
 
 def test_what_somebody_uploaded_by_hand_is_found(
