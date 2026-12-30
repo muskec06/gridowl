@@ -18,7 +18,7 @@ to a market system. The file layouts are assumed until the owner's empty templat
 | --- | --- | --- | --- |
 | Backend tests | 209 / green | 193 | green |
 | Frontend tests | 54 / green | 43 | green |
-| Page checks | 20 / green | 17 | green |
+| Page checks | 20 / green | 18 | green |
 
 ## New decisions
 - D-041 offers and rounding; D-042 corrections are new versions
