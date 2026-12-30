@@ -44,6 +44,7 @@ export interface Meter {
   multiplier: number;
   site_id: number | null;
   settlement_unit_id: number | null;
+  connector_account_id: number | null;
   active: boolean;
 }
 
@@ -58,6 +59,18 @@ export interface Plant {
   schedule_notification: boolean;
 }
 
+export interface ConnectorAccount {
+  id: number;
+  name: string;
+  kind: "aril";
+  base_url: string;
+  user_name: string;
+  enabled: boolean;
+  last_ok_at: string | null;
+  last_error_at: string | null;
+  last_error: string | null;
+}
+
 /** Record type of every master data collection, by its address. */
 export interface Collections {
   parties: Party;
@@ -66,6 +79,7 @@ export interface Collections {
   memberships: Membership;
   meters: Meter;
   plants: Plant;
+  "connector-accounts": ConnectorAccount;
 }
 
 export type CollectionName = keyof Collections;
@@ -84,3 +98,29 @@ export function useSave<N extends CollectionName>(name: N) {
     onSuccess: () => client.invalidateQueries({ queryKey: [name] }),
   });
 }
+
+export const useTestConnection = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (account: ConnectorAccount) =>
+      api<unknown[]>(`/connector-accounts/${account.id}/test`, { method: "POST" }),
+    onSettled: () => client.invalidateQueries({ queryKey: ["connector-accounts"] }),
+  });
+};
+
+/** Fetch readings of a meter from its portal for market days first..last. */
+export const useSyncMeter = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, first, last }: { id: number; first: string; last: string }) =>
+      api<{ new: number; changed: number }>(`/meters/${id}/sync`, {
+        method: "POST",
+        body: JSON.stringify({ first, last }),
+      }),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["connector-accounts"] }),
+        client.invalidateQueries({ queryKey: ["readings"] }),
+      ]),
+  });
+};

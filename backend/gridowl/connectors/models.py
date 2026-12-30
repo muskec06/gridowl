@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""Accounts of external systems."""
+
+from datetime import datetime
+from enum import StrEnum
+from typing import ClassVar
+
+from sqlalchemy import String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+
+from gridowl.core.db import UtcDateTime, str_enum
+from gridowl.core.records import OwnedRecord
+
+
+class ConnectorKind(StrEnum):
+    ARIL = "aril"
+
+
+class ConnectorAccount(OwnedRecord):
+    __tablename__ = "connector_account"
+    __table_args__ = (UniqueConstraint("organization_id", "name"),)
+    audit_hidden: ClassVar[frozenset[str]] = frozenset(
+        {"secret", "last_ok_at", "last_error_at", "last_error"}
+    )
+
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[ConnectorKind] = mapped_column(str_enum(ConnectorKind))
+    base_url: Mapped[str] = mapped_column(String(300))
+    user_name: Mapped[str] = mapped_column(String(200))
+    secret: Mapped[str] = mapped_column(String(1000))  # encrypted, see core/secrets.py
+    enabled: Mapped[bool] = mapped_column(default=True)
+    last_ok_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    last_error_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    last_error: Mapped[str | None] = mapped_column(String(64))  # ConnectorError.code

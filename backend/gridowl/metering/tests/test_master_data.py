@@ -15,6 +15,7 @@ from gridowl.core import records
 from gridowl.core.models import AuditLog, Organization, OrganizationKind, Role
 from gridowl.metering import service
 from gridowl.metering.models import Meter, Party, Plant, SettlementUnit, Site
+from gridowl.settings import Settings
 from sim.demo.seed import seed_master_data
 
 METER = {"name": " Mall ", "external_id": "9001", "kind": "consumption", "source": "excel"}
@@ -134,10 +135,10 @@ def test_membership_periods(client: TestClient, session: Session, sign_in: SignI
     assert acting == [owner["id"], aggregator["id"], owner["id"], aggregator["id"]]
 
 
-def test_demo_master_data(session: Session, sign_in: SignIn) -> None:
+def test_demo_master_data(session: Session, sign_in: SignIn, settings: Settings) -> None:
     user = sign_in()
-    assert seed_master_data(session, user)
-    assert not seed_master_data(session, user)
+    assert seed_master_data(session, user, settings)
+    assert not seed_master_data(session, user, settings)
     assert len(records.list_own(session, Meter, user)) == 7
     assert len(records.list_own(session, Party, user)) == 3
     plants = records.list_own(session, Plant, user)

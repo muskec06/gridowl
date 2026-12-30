@@ -100,6 +100,8 @@ class Meter(OwnedRecord):
     multiplier: Mapped[float] = mapped_column(default=1.0)
     site_id: Mapped[int | None] = mapped_column(ForeignKey("site.id"))
     settlement_unit_id: Mapped[int | None] = mapped_column(ForeignKey("settlement_unit.id"))
+    # portal account that delivers the readings; None for file imports
+    connector_account_id: Mapped[int | None] = mapped_column(ForeignKey("connector_account.id"))
     active: Mapped[bool] = mapped_column(default=True)
 
 

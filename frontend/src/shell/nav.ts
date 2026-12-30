@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 import {
   Building,
+  Cable,
   Factory,
   Layers,
   MapPin,
@@ -47,4 +48,5 @@ export const PAGE_ICON: Record<CollectionName, LucideIcon> = {
   memberships: Users,
   meters: Gauge,
   plants: Factory,
+  "connector-accounts": Cable,
 };

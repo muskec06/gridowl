@@ -4,20 +4,23 @@
 
 import shutil
 from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from argon2 import PasswordHasher
+from cryptography.fernet import Fernet
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from gridowl.app import create_app
-from gridowl.core.auth import hash_password
 from gridowl.core.db import make_engine, make_session_factory
 from gridowl.core.models import Organization, OrganizationKind, Role, User
 from gridowl.migrate import upgrade
 from gridowl.settings import Settings
+from sim.aril.app import create_app as create_simulator
 
 
 @pytest.fixture(scope="session")
@@ -49,8 +52,41 @@ def session(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def app(database_url: str) -> FastAPI:
-    return create_app(Settings(database_url=database_url, frontend_dir=Path("/nonexistent")))
+def settings(database_url: str) -> Settings:
+    return Settings(
+        database_url=database_url,
+        frontend_dir=Path("/nonexistent"),
+        secret_key=Fernet.generate_key().decode(),
+        connector_hosts=["sim"],
+    )
+
+
+@pytest.fixture
+def app(settings: Settings) -> FastAPI:
+    return create_app(settings)
+
+
+class SimClock:
+    """Time inside the simulators; tests move it."""
+
+    def __init__(self) -> None:
+        self.now = datetime(2026, 4, 10, 6, tzinfo=UTC)
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+@pytest.fixture
+def sim_clock() -> SimClock:
+    return SimClock()
+
+
+@pytest.fixture
+def sim_http(sim_clock: SimClock, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    """The Aril simulator in memory; every connector of the test talks to it."""
+    client = TestClient(create_simulator(sim_clock), base_url="http://sim")
+    monkeypatch.setattr("gridowl.connectors.service.make_http", lambda: client)
+    return client
 
 
 @pytest.fixture
@@ -64,8 +100,8 @@ PASSWORD = "correct horse battery"
 
 @pytest.fixture(scope="session")
 def password_hash() -> str:
-    """Hashing is slow on purpose; tests share one hash."""
-    return hash_password(PASSWORD)
+    """A cheap hash: the real one is slow on purpose, and every signed-in test verifies it."""
+    return PasswordHasher(time_cost=1, memory_cost=8, parallelism=1).hash(PASSWORD)
 
 
 @pytest.fixture

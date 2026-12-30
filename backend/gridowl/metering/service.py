@@ -2,22 +2,29 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Master data rules. Other modules use metering only through this file."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from gridowl.core import records
+from gridowl.connectors import service as connectors
+from gridowl.connectors.models import ConnectorAccount
+from gridowl.core import audit, records
 from gridowl.core.errors import Problem
 from gridowl.core.models import User
+from gridowl.core.time import day_start
+from gridowl.metering import readings
 from gridowl.metering.models import (
     Direction,
     Meter,
     Plant,
     PortfolioMembership,
+    Quality,
     SettlementUnit,
 )
+from gridowl.metering.readings import HourValue, StoreResult
 from gridowl.metering.schemas import MembershipIn, MeterIn, PlantIn
+from gridowl.settings import Settings
 
 
 def _check_unit(session: Session, unit_id: int | None, direction: Direction, user: User) -> None:
@@ -88,3 +95,44 @@ def acting_party_id(session: Session, unit: SettlementUnit, day: date) -> int:
         )
     )
     return found if found is not None else unit.party_id
+
+
+def sync_meter(
+    session: Session,
+    meter: Meter,
+    first: date,
+    last: date,
+    settings: Settings,
+    user: User | None = None,
+) -> StoreResult:
+    """Fetch the market days first..last from the meter's portal and store what has arrived."""
+    account = session.get(ConnectorAccount, meter.connector_account_id or 0)
+    if account is None or account.organization_id != meter.organization_id:
+        raise Problem("no_connection", "the meter has no portal connection")
+    start, end = day_start(first), day_start(last + timedelta(days=1))
+    try:
+        with connectors.meter_source(account, settings) as source:
+            fetched = source.readings(meter.external_id, start, end)
+        values = [
+            HourValue(r.start, r.consumption_mwh, r.generation_mwh, Quality(r.quality))
+            for r in fetched
+        ]
+        result = readings.store(session, meter, values, account.kind)
+        if result.new or result.changed:
+            audit.record(
+                session,
+                "sync",
+                "meter",
+                meter.id,
+                user=user,
+                organization_id=meter.organization_id,
+                after={
+                    "from": first.isoformat(),
+                    "to": last.isoformat(),
+                    "new": result.new,
+                    "changed": result.changed,
+                },
+            )
+        return result
+    finally:
+        session.commit()  # keeps the account's health note, after an error too

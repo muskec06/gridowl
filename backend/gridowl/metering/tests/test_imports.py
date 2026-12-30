@@ -15,6 +15,7 @@ from gridowl.metering import readings
 from gridowl.metering.imports import import_workbooks
 from gridowl.metering.models import Meter
 from gridowl.metering.readings import Step
+from gridowl.settings import Settings
 from sim.demo import consumption, excel
 from sim.demo.seed import seed_master_data
 
@@ -29,9 +30,11 @@ def _files(folder: Path, now: datetime, language: str = "en") -> list[tuple[str,
     return [(path.name, path.read_bytes()) for path in paths]
 
 
-def test_preview_confirm_and_repeat(session: Session, sign_in: SignIn, tmp_path: Path) -> None:
+def test_preview_confirm_and_repeat(
+    session: Session, sign_in: SignIn, settings: Settings, tmp_path: Path
+) -> None:
     user = sign_in()
-    seed_master_data(session, user)
+    seed_master_data(session, user, settings)
     files = _files(tmp_path, NOW, "tr")
     preview = import_workbooks(session, files, user, NOW, confirm=False)
     assert [r.problem for r in preview] == [None] * 5
@@ -58,10 +61,10 @@ def test_preview_confirm_and_repeat(session: Session, sign_in: SignIn, tmp_path:
 
 
 def test_a_later_file_brings_the_late_hours(
-    session: Session, sign_in: SignIn, tmp_path: Path
+    session: Session, sign_in: SignIn, settings: Settings, tmp_path: Path
 ) -> None:
     user = sign_in()
-    seed_master_data(session, user)
+    seed_master_data(session, user, settings)
     first = import_workbooks(session, _files(tmp_path, NOW), user, NOW, confirm=True)
     later = datetime(2025, 5, 14, 6, tzinfo=UTC)
     second = import_workbooks(session, _files(tmp_path, later), user, later, confirm=True)
@@ -69,10 +72,10 @@ def test_a_later_file_brings_the_late_hours(
 
 
 def test_problems_do_not_stop_the_other_files(
-    client: TestClient, session: Session, sign_in: SignIn, tmp_path: Path
+    client: TestClient, session: Session, sign_in: SignIn, settings: Settings, tmp_path: Path
 ) -> None:
     user = sign_in(Role.OPERATOR)
-    seed_master_data(session, user)
+    seed_master_data(session, user, settings)
     good = _files(tmp_path, NOW)[0]
     uploads = [
         good,

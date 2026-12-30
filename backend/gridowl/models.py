@@ -2,8 +2,9 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Imports the models of every module, so that Base.metadata is complete."""
 
+from gridowl.connectors import models as connectors
 from gridowl.core import models as core
 from gridowl.core.db import Base
 from gridowl.metering import models as metering
 
-__all__ = ["Base", "core", "metering"]
+__all__ = ["Base", "connectors", "core", "metering"]

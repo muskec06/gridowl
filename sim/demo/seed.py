@@ -7,6 +7,9 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from gridowl.connectors.models import ConnectorAccount, ConnectorKind
+from gridowl.connectors.schemas import AccountIn
+from gridowl.connectors.service import save_account
 from gridowl.core import records
 from gridowl.core.db import make_engine, make_session_factory
 from gridowl.core.models import Role, User
@@ -29,13 +32,27 @@ from gridowl.metering.schemas import (
     SettlementUnitIn,
     SiteIn,
 )
-from gridowl.settings import get_settings
+from gridowl.settings import Settings, get_settings
+from sim.aril.app import PASSWORD, USER
 from sim.demo.consumption import METERS
 from sim.demo.generation import PLANTS
 from sim.demo.weather import LATITUDE, LONGITUDE
 
 
-def seed_master_data(session: Session, user: User) -> bool:
+def _portal(
+    session: Session, user: User, settings: Settings, name: str, path: str
+) -> ConnectorAccount:
+    account = AccountIn(
+        name=name,
+        kind=ConnectorKind.ARIL,
+        base_url=f"http://{settings.connector_hosts[0]}/{path}",
+        user_name=USER,
+        password=PASSWORD,
+    )
+    return save_account(session, account, user, settings)
+
+
+def seed_master_data(session: Session, user: User, settings: Settings) -> bool:
     """Five consumption meters and two plants; False when the organization has meters already."""
     if records.list_own(session, Meter, user):
         return False
@@ -66,6 +83,10 @@ def seed_master_data(session: Session, user: User) -> bool:
             ),
             user,
         )
+    portals = {
+        "hydro": _portal(session, user, settings, "Demo Portal A", "portal-a"),
+        "solar": _portal(session, user, settings, "Demo Portal B", "portal-b"),
+    }
     for plant in PLANTS:
         unit = records.create(
             session,
@@ -83,6 +104,7 @@ def seed_master_data(session: Session, user: User) -> bool:
                 source=ReadingSource.ARIL,
                 site_id=site.id,
                 settlement_unit_id=unit.id,
+                connector_account_id=portals[plant.kind].id,
             ),
             user,
         )
@@ -114,7 +136,7 @@ def seed_master_data(session: Session, user: User) -> bool:
 def main() -> None:
     with make_session_factory(make_engine(get_settings().database_url))() as session:
         admin = session.scalars(select(User).where(User.role == Role.ADMIN).limit(1)).one()
-        done = seed_master_data(session, admin)
+        done = seed_master_data(session, admin, get_settings())
     print("demo master data: " + ("created" if done else "skipped, meters exist"))
 
 

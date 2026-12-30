@@ -10,7 +10,7 @@ import { INPUT_CLASS } from "./Field";
 export interface FormField {
   name: string;
   label: string;
-  type: "text" | "number" | "date" | "select" | "check";
+  type: "text" | "number" | "date" | "select" | "check" | "password";
   required?: boolean;
   hint?: string;
   options?: { value: string | number; label: string }[];
@@ -30,6 +30,12 @@ export function readForm(form: HTMLFormElement, fields: FormField[]): Values {
       return [name, numeric ? Number(raw) : raw];
     }),
   );
+}
+
+/** One sentence for an error of any request. */
+export function explainError(error: Error, t: Translate): string {
+  const problem = error instanceof ApiError ? error.problems[0] : undefined;
+  return problem ? explain(problem, t) : t("state.errorText");
 }
 
 export function explain(problem: FieldProblem, t: Translate): string {
@@ -107,6 +113,7 @@ export function RecordForm(props: RecordFormProps) {
             control = (
               <input
                 type={field.type}
+                autoComplete={field.type === "password" ? "new-password" : undefined}
                 step={field.type === "number" ? "any" : undefined}
                 className={INPUT_CLASS}
                 defaultValue={value == null ? "" : String(value)}

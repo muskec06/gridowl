@@ -172,7 +172,9 @@ def create_portal(
 
     @router.put("/generate-token", status_code=201)
     def generate_token(body: Credentials) -> str:
-        if body.UserCode != user or not secrets.compare_digest(body.Password, password):
+        if body.UserCode != user or not secrets.compare_digest(
+            body.Password.encode(), password.encode()
+        ):
             raise HTTPException(400, "login failed")
         token = secrets.token_urlsafe(24)
         tokens[token] = clock()

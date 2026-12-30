@@ -5,7 +5,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query, UploadFile, status
+from fastapi import APIRouter, Query, Request, UploadFile, status
 
 from gridowl.core import records
 from gridowl.core.auth import CurrentUser, OperatorUser
@@ -175,6 +175,23 @@ def meter_readings(
     row = records.get_own(session, Meter, row_id, user)
     buckets = readings.total(session, [row.id], first, last, step)
     return [schemas.BucketOut.model_validate(b) for b in buckets]
+
+
+@router.post("/meters/{row_id}/sync")
+def sync_meter(
+    row_id: int,
+    data: schemas.SyncIn,
+    user: OperatorUser,
+    session: SessionDep,
+    request: Request,
+) -> schemas.StoreOut:
+    """Fetch readings from the meter's portal now."""
+    _check_range(data.first, data.last, readings.Step.HOUR)
+    row = records.get_own(session, Meter, row_id, user)
+    result = service.sync_meter(
+        session, row, data.first, data.last, request.app.state.settings, user
+    )
+    return schemas.StoreOut.model_validate(result)
 
 
 @router.get("/readings/total")

@@ -13,11 +13,18 @@ from typing import Protocol
 
 
 class ConnectorError(Exception):
-    """The external system could not be used; the message is safe to show to an operator."""
+    """The external system could not be used. The user interface explains the code."""
+
+    def __init__(self, code: str, detail: str = ""):
+        super().__init__(detail or code)
+        self.code = code
 
 
-class AuthenticationError(ConnectorError):
-    """The system refused the credentials."""
+UNREACHABLE = "connector_unreachable"  # no answer, or a server error after retries
+LOGIN_REFUSED = "connector_login"
+REFUSED = "connector_refused"  # the system understood the request and said no
+BAD_ANSWER = "connector_answer"  # an answer that does not follow the documented format
+HOST_NOT_ALLOWED = "connector_host"
 
 
 class WriteMode(StrEnum):

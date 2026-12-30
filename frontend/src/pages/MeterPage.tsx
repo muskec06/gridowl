@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, CloudDownload, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useMe } from "@/api/auth";
-import { type Meter, useCollection } from "@/api/masterData";
+import { type Meter, useCollection, useSyncMeter } from "@/api/masterData";
 import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
+import { explainError } from "@/components/RecordForm";
 import { SkeletonRows } from "@/components/Skeleton";
+import { useToast } from "@/components/Toast";
+import { addDays, marketToday } from "@/lib/day";
 import { useColumns } from "@/masterData/collections";
 import { RecordDrawer } from "@/masterData/RecordDrawer";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -28,6 +31,27 @@ function Details({ meter }: { meter: Meter }) {
         );
       })}
     </dl>
+  );
+}
+
+function FetchButton({ meter }: { meter: Meter }) {
+  const { t } = usePreferences();
+  const toast = useToast();
+  const sync = useSyncMeter();
+  const today = marketToday();
+  const fetchNow = () =>
+    sync.mutate(
+      { id: meter.id, first: addDays(today, -7), last: today },
+      {
+        onSuccess: (result) =>
+          toast("ok", t("conn.fetched", { hours: result.new + result.changed })),
+        onError: (error) => toast("fail", explainError(error, t)),
+      },
+    );
+  return (
+    <Button icon={CloudDownload} disabled={sync.isPending} onClick={fetchNow}>
+      {t("conn.fetch")}
+    </Button>
   );
 }
 
@@ -53,9 +77,12 @@ export function MeterPage() {
       }
       actions={
         canEdit && (
-          <Button icon={Pencil} onClick={() => setEditing(true)}>
+          <>
+            {meter.connector_account_id && <FetchButton meter={meter} />}
+            <Button icon={Pencil} onClick={() => setEditing(true)}>
             {t("form.edit")}
           </Button>
+          </>
         )
       }
     >

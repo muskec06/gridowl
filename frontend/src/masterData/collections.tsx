@@ -11,8 +11,7 @@ import type { MessageKey } from "@/i18n/en";
 import { formatDate, formatNumber } from "@/lib/format";
 import { usePreferences } from "@/preferences";
 
-const REFERENCES = ["parties", "sites", "settlement-units", "meters"] as const;
-type Reference = (typeof REFERENCES)[number];
+type Reference = "parties" | "sites" | "settlement-units" | "meters" | "connector-accounts";
 
 interface FieldSpec {
   name: string;
@@ -121,7 +120,28 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
         label: "md.multiplier", type: "number", required: true, digits: 0, hidden: true },
       { name: "site_id", label: "md.site", type: "select", reference: "sites" },
       { name: "settlement_unit_id", label: "md.unit", type: "select", reference: "settlement-units" },
+      {
+        name: "connector_account_id",
+        label: "md.connection",
+        hint: "md.connectionHint",
+        type: "select",
+        reference: "connector-accounts",
+        hidden: true,
+      },
       { name: "active", label: "users.active", type: "check" },
+    ],
+  },
+  "connector-accounts": {
+    title: "conn.title",
+    add: "conn.add",
+    defaults: { kind: "aril", enabled: true },
+    fields: [
+      { name: "name", label: "md.name", type: "text", required: true },
+      { name: "kind", label: "conn.kind", type: "select", required: true, choices: { aril: "conn.aril" } },
+      { name: "base_url", label: "conn.url", type: "text", required: true },
+      { name: "user_name", label: "conn.user", type: "text", required: true, hidden: true },
+      { name: "password", label: "conn.password", type: "password", hint: "conn.passwordHint" },
+      { name: "enabled", label: "conn.enabled", type: "check" },
     ],
   },
   plants: {
@@ -201,7 +221,8 @@ export function useColumns<N extends CollectionName>(
 ): ColumnDef<Collections[N], unknown>[] {
   const { t, locale } = usePreferences();
   const references = useReferences(name);
-  return COLLECTIONS[name].fields.map((field, position): ColumnDef<Collections[N], unknown> => {
+  const shown = COLLECTIONS[name].fields.filter((field) => field.type !== "password");
+  return shown.map((field, position): ColumnDef<Collections[N], unknown> => {
     const raw = (row: Collections[N]) => row[field.name as keyof Collections[N]] as unknown;
     const column: ColumnDef<Collections[N], unknown> = {
       id: field.name,

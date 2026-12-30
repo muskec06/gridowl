@@ -18,6 +18,9 @@ GRIDOWL_ADMIN_PASSWORD=$(cat "$demo/password")
 export GRIDOWL_ADMIN_PASSWORD
 run="uv run --quiet --frozen --no-sync --project backend"
 
+[ -f "$demo/secret_key" ] || (umask 077; $run python -m gridowl.core.secrets >"$demo/secret_key")
+GRIDOWL_SECRET_KEY=$(cat "$demo/secret_key")
+export GRIDOWL_SECRET_KEY
 $run python -m gridowl.migrate
 $run python -m gridowl.seed
 $run python -m sim.demo.seed

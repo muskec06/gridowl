@@ -3,7 +3,7 @@
 """Create, read and update rows that belong to an organization, with audit entries."""
 
 from datetime import date, datetime
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel
 from sqlalchemy import ForeignKey, select
@@ -20,17 +20,19 @@ class OwnedRecord(RecordMixin, Base):
     """Base of every table whose rows belong to one organization."""
 
     __abstract__ = True
+    # columns that never appear in the audit log
+    audit_hidden: ClassVar[frozenset[str]] = frozenset()
 
     organization_id: Mapped[int] = mapped_column(ForeignKey("organization.id"), index=True)
 
 
-def snapshot(row: Base) -> dict[str, Any]:
+def snapshot(row: OwnedRecord) -> dict[str, Any]:
     """Column values of a row as JSON, for the audit log."""
 
     def plain(value: Any) -> Any:
         return value.isoformat() if isinstance(value, date | datetime) else value
 
-    skip = {"id", "organization_id", "created_at", "updated_at"}
+    skip = {"id", "organization_id", "created_at", "updated_at"} | row.audit_hidden
     return {c.key: plain(getattr(row, c.key)) for c in row.__table__.columns if c.key not in skip}
 
 

@@ -5,6 +5,7 @@
 from fastapi import APIRouter, Depends, FastAPI
 
 from gridowl import __version__
+from gridowl.connectors import api as connectors_api
 from gridowl.core import api as core_api
 from gridowl.core import errors, export
 from gridowl.core.auth import LoginThrottle, current_user
@@ -33,7 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(core_api.public_router, prefix="/api")
     # everything registered here needs a signed-in user
     protected = APIRouter(prefix="/api", dependencies=[Depends(current_user)])
-    for router in (core_api.router, export.router, metering_api.router):
+    for router in (core_api.router, export.router, metering_api.router, connectors_api.router):
         protected.include_router(router)
     app.include_router(protected)
 

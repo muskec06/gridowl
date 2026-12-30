@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
+import type { ColumnDef } from "@tanstack/react-table";
 import { Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { useMe } from "@/api/auth";
@@ -18,15 +19,20 @@ import { RecordDrawer } from "./RecordDrawer";
 interface CollectionCardProps<N extends CollectionName> {
   collection: N;
   linkTo?: (id: number) => string;
+  /** Who may add and edit; operators by default. */
+  canEdit?: boolean;
+  /** Columns after the fields of the record. */
+  extra?: ColumnDef<Collections[N], unknown>[];
 }
 
 /** Table of one master data collection with add and edit for operators. */
 export function CollectionCard<N extends CollectionName>(props: CollectionCardProps<N>) {
-  const { collection, linkTo } = props;
+  const { collection, linkTo, extra = [] } = props;
   const { t } = usePreferences();
-  const canEdit = useMe().data?.role !== "viewer";
+  const operator = useMe().data?.role !== "viewer";
+  const canEdit = props.canEdit ?? operator;
   const records = useCollection(collection);
-  const columns = useColumns(collection, linkTo);
+  const columns = [...useColumns(collection, linkTo), ...extra];
   const [open, setOpen] = useState<Collections[N] | "new" | null>(null);
   const spec = COLLECTIONS[collection];
 

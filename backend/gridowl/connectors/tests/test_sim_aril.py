@@ -51,7 +51,7 @@ def _query(**changes: Any) -> dict[str, Any]:
 
 
 def test_wrong_login(portal: TestClient) -> None:
-    body = {"UserCode": USER, "Password": "x"}
+    body = {"UserCode": USER, "Password": "şifre"}
     assert portal.put(f"/portal-a{PREFIX}/generate-token", json=body).status_code == 400
 
 

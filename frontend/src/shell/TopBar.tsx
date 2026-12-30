@@ -7,6 +7,7 @@ import { Button, IconButton } from "@/components/Button";
 import { Menu } from "@/components/Menu";
 import { ROLE_LABEL } from "@/i18n/labels";
 import { usePreferences } from "@/preferences";
+import { HealthDots } from "@/masterData/Connections";
 import { DayPicker } from "./DayPicker";
 
 export function TopBar() {
@@ -22,13 +23,7 @@ export function TopBar() {
       </div>
       <DayPicker />
       <div className="flex-1" />
-      <div
-        className="flex items-center gap-2 text-xs text-muted"
-        title={t("top.connectorsNone")}
-      >
-        <span aria-hidden className="h-2 w-2 rounded-full border border-muted" />
-        {t("top.connectors")}
-      </div>
+      <HealthDots />
       <div className="flex items-center gap-1">
         <IconButton
           icon={Languages}

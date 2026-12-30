@@ -86,6 +86,7 @@ class MeterIn(BaseModel):
     multiplier: float = Field(default=1.0, gt=0, le=1_000_000)
     site_id: int | None = None
     settlement_unit_id: int | None = None
+    connector_account_id: int | None = None
     active: bool = True
 
 
@@ -148,3 +149,16 @@ class FileReportOut(BaseModel):
 class ImportOut(BaseModel):
     stored: bool
     files: list[FileReportOut]
+
+
+class SyncIn(BaseModel):
+    first: date
+    last: date
+
+
+class StoreOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    new: int
+    changed: int
+    unchanged: int

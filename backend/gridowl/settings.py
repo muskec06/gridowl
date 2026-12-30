@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{REPO_ROOT / 'out' / 'gridowl.db'}"
     # built user interface; served by the backend when the directory exists
     frontend_dir: Path = REPO_ROOT / "frontend" / "dist"
+    # encrypts the passwords of external systems; make one with python -m gridowl.core.secrets
+    secret_key: str = ""
+    # host:port values a connector may call; only the simulators for now (D-003)
+    connector_hosts: list[str] = ["127.0.0.1:8100", "localhost:8100"]
     session_idle_hours: int = 12
     session_max_days: int = 7
 
