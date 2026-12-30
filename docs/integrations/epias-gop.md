@@ -21,10 +21,30 @@ differences before going live.
 | /offer/advance, /operationhistory/list | advance payments, operation history |
 | /contract/*, /tradeIncrease/*, /objection/*, /collateral/organization | later phases |
 
-Hourly offer request: `OfferRequest{deliveryDay, regionCode, currencyCode,
-offerType: HOURLY|BLOCK|FLEXIBLE, offerDetails[]}`,
-`OfferDetail{startPeriod, endPeriod, duration, offerPrices[]}`,
-`OfferPrice{index, price, amount}`.
+Frame of every call (guide section 6.3): `{"header": [{"key", "value"}…], "body": {…}}` with
+`transactionId` (UUID; EPİAŞ asks for it when something went wrong), `application`, `language`.
+Answer: `resultCode` ("0" is success), `resultDescription`, `resultType` SUCCESS, BUSINESSERROR
+(a rule said no), SYSTEMERROR or SECURITYERROR, and `body`. Dates `2018-10-29T00:00:00.000+0300`.
+
+| Call | Body | Answer body |
+| --- | --- | --- |
+| offer/validatedeliveryday | deliveryDay | true or false |
+| minmaxprice/list/effective | effectiveDate | minimumPrice, maximumPrice, startDate, endDate |
+| tradinglimits/list | deliveryDay, regionCode, eic (optional) | tradingLimits[]: also of days before; validTotalBuyAmount, validTotalSellAmount |
+| offer/list/hourly | start, end, offerType, regionCode, version (null: the active one) | offers[] |
+| offer/list/history/hourly | deliveryDay, offerType, regionCode | offers[] |
+| offer/create/hourly | deliveryDay, regionCode, currencyCode, offerType HOURLY, offerDetails[] | offers[] with the new offerVersion |
+| offer/offerresult | deliveryDay, region | optimizationSummaryByOrganizations[]: period, duration, offerType, volume, marketTradePrice, offerDetailResponses[] |
+
+`offerDetails[]`: startPeriod, duration, endPeriod, `offerPrices[]` (index, price, amount). The
+prices must include the minimum and the maximum of the day.
+
+**An offer belongs to the participant, not to a settlement unit:** a new one takes the place of
+the former for the whole day. With several units their quantities must go out as one offer.
+
+**ASSUMED — check in the test environment:** status 401 for a refused ticket; trading limits are
+lots per day; the day closes at 12:30 local the day before and opens 14 days ahead; quantities
+may not rise with the price; several units of a participant are netted into one offer.
 
 Business rules seen on the portal:
 - A supplier's consumption offer is price-independent: the same lot

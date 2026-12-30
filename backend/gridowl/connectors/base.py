@@ -25,6 +25,9 @@ LOGIN_REFUSED = "connector_login"
 REFUSED = "connector_refused"  # the system understood the request and said no
 BAD_ANSWER = "connector_answer"  # an answer that does not follow the documented format
 HOST_NOT_ALLOWED = "connector_host"
+# a request that changes something got no usable answer: nobody knows whether it was done
+UNKNOWN_OUTCOME = "connector_unknown"
+PREPARE_ONLY = "connector_prepare_only"  # the connection may read, but not send
 
 
 class WriteMode(StrEnum):
@@ -165,12 +168,72 @@ class MarketData(Protocol):
     def system_directions(self, first: date, last: date) -> list[DirectionHour]: ...
 
 
-class OfferGateway(Protocol):
-    def send_offer(
-        self, day: date, hours: Sequence[HourlyVolume], mode: WriteMode
-    ) -> SendResult: ...
+@dataclass(frozen=True)
+class OfferPoint:
+    """The quantity wanted at a price; purchases are positive, sales negative."""
 
-    def matched(self, day: date) -> list[HourlyVolume]: ...
+    price: float  # TRY/MWh
+    lots: int
+
+
+@dataclass(frozen=True)
+class OfferPeriod:
+    """Period 1..24 of the delivery day, points from the lowest price to the highest."""
+
+    period: int
+    points: tuple[OfferPoint, ...]
+
+
+@dataclass(frozen=True)
+class MarketOffer:
+    """An hourly offer as the market holds it."""
+
+    day: date
+    version: int
+    changed_at: datetime | None
+    periods: tuple[OfferPeriod, ...]
+
+
+@dataclass(frozen=True)
+class PriceLimits:
+    minimum: float
+    maximum: float
+
+
+@dataclass(frozen=True)
+class TradingLimit:
+    """The most that may be offered on a day, in lots."""
+
+    buy: int
+    sell: int
+
+
+class OfferGateway(Protocol):
+    """The day-ahead market in the name of one participant."""
+
+    def is_open(self, day: date) -> bool:
+        """Whether an offer for the delivery day is taken now."""
+        ...
+
+    def price_limits(self, day: date) -> PriceLimits: ...
+
+    def trading_limit(self, day: date) -> TradingLimit | None: ...
+
+    def offer(self, day: date) -> MarketOffer | None:
+        """The hourly offer that counts."""
+        ...
+
+    def history(self, day: date) -> list[MarketOffer]:
+        """Every version, newest first."""
+        ...
+
+    def send_offer(
+        self, day: date, periods: Sequence[OfferPeriod], transaction: str
+    ) -> MarketOffer:
+        """Makes a new version, which takes the place of the former one, and returns what the
+        market says it holds. Never tried twice; UNKNOWN_OUTCOME means: look before you do
+        anything. The caller chooses the transaction id and writes it down first."""
+        ...
 
 
 class ScheduleGateway(Protocol):

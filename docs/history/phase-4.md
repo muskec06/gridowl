@@ -33,3 +33,10 @@
 - Decision: D-049, D-050.
 - Open/problem: KGÜP layout assumed (owner's template needed), 0.1 MW steps are coarse below 1 MW; nobody is notified yet when a plan is missing. Fixed: in-memory simulators shared mail port 8125, so parallel tests could collide.
 
+### phase-4/04-market-data — done (8980cd8)
+- What exists: `market/` (`MarketValue` with versions, `service.store/hours/fetch_day_ahead/fetch_balancing`, jobs `market-day-ahead`, `market-balancing`), `connectors/transparency.py` (`TransparencyClient`), `connectors/service.market_data`, `sim/transparency`, `sim/demo/market.py`.
+- Next step will use: `market.service.hours(session, day_hours(day))` → `MarketHour(hour, ptf, ptf_final, smf, direction)`.
+- Run: `cd backend && uv run pytest -q gridowl/market gridowl/connectors/tests/test_market_data.py`
+- Decision: D-051 (market-wide table, provisional price first).
+- Open/problem: words of the direction, publication times and paging are assumed (docs/integrations/epias-transparency.md); the real service needs an account and the owner's word.
+

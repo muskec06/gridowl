@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Mustafa Keceli
 """EPİAŞ's sign-in: tickets for a user (TGT) and for one request (ST).
 
-Paths, fields and status codes follow the public guide. Assumed, because it does not say: a TGT
-lives two hours here too, an ST one minute, and an ST is good only for the service it was made for.
+Paths, fields, status codes and lifetimes follow the public guides. A TGT ends 45 minutes after its
+last use or two hours after it was made, whichever comes first: the stricter of the two guides.
 """
 
 import secrets
@@ -19,7 +19,8 @@ from gridowl.core.time import utc_now
 
 Clock = Callable[[], datetime]
 USER, PASSWORD = "demo", "demo"  # simulator only
-TGT_LIFETIME, ST_LIFETIME = timedelta(hours=2), timedelta(minutes=1)
+TGT_IDLE, TGT_LIFETIME = timedelta(minutes=45), timedelta(hours=2)
+ST_LIFETIME = timedelta(seconds=30)
 
 
 class CasSimulator:
@@ -27,12 +28,17 @@ class CasSimulator:
 
     def __init__(self, clock: Clock = utc_now) -> None:
         self._clock = clock
-        self._tgts: dict[str, datetime] = {}
+        self._tgts: dict[str, tuple[datetime, datetime]] = {}  # made, last used
         self._sts: dict[str, tuple[str, datetime]] = {}
         self.app = self._make_app()
 
     def knows(self, tgt: str | None) -> bool:
-        return tgt is not None and self._tgts.get(tgt, self._clock()) > self._clock()
+        now = self._clock()
+        made, used = self._tgts.get(tgt or "", (now - TGT_LIFETIME, now))
+        if now >= made + TGT_LIFETIME or now >= used + TGT_IDLE:
+            return False
+        self._tgts[tgt or ""] = (made, now)
+        return True
 
     def use(self, st: str | None, service: str) -> bool:
         """Whether the ticket opens the service; it never does so twice."""
@@ -55,7 +61,7 @@ class CasSimulator:
             if (username, password) != (USER, PASSWORD):
                 raise HTTPException(401)
             tgt = f"TGT-{secrets.token_hex(16)}"
-            self._tgts[tgt] = self._clock() + TGT_LIFETIME
+            self._tgts[tgt] = (self._clock(), self._clock())
             return PlainTextResponse(tgt, status_code=201)
 
         @app.post("/v1/tickets/{tgt}")

@@ -558,4 +558,6 @@ export const tr: Record<MessageKey, string> = {
   "conn.gop": "EPİAŞ Gün Öncesi Piyasası (GÖP)",
   "conn.signedIn": "{name}: EPİAŞ girişi yapıldı, hiçbir şey gönderilmedi",
   "error.connector_kind": "Bu bağlantının sayacı yok.",
+  "error.connector_unknown": "İstek gönderildi ama açık bir yanıt gelmedi. Önce piyasadaki teklife bakın; ondan önce yeniden göndermeyin.",
+  "error.connector_prepare_only": "Bu bağlantı yalnızca dosya hazırlar, gönderim yapmaz.",
 };

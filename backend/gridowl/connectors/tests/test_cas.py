@@ -37,14 +37,22 @@ def _refused(ask: Callable[[], object]) -> str:
     return caught.value.code
 
 
-def test_the_ticket_is_kept_for_its_lifetime(http: TestClient) -> None:
+def test_the_ticket_is_kept_while_it_is_used(http: TestClient) -> None:
     now = 0.0
     store = TicketStore(lambda: now)
-    first = CasClient(URL, "demo", "demo", http, store).ticket()
-    now = 110 * 60
-    assert CasClient(URL, "demo", "demo", http, store).ticket() == first
-    now = 120 * 60
-    assert CasClient(URL, "demo", "demo", http, store).ticket() != first
+
+    def ticket() -> str:
+        return CasClient(URL, "demo", "demo", http, store).ticket()
+
+    first = ticket()
+    for minutes in (35, 70, 105):  # every use counts
+        now = minutes * 60
+        assert ticket() == first
+    now = 120 * 60  # but not beyond two hours
+    second = ticket()
+    assert second != first
+    now += 45 * 60  # not used for too long
+    assert ticket() != second
 
 
 def test_a_kept_ticket_does_not_help_a_wrong_password(http: TestClient) -> None:

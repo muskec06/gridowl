@@ -556,6 +556,8 @@ export const en = {
   "conn.gop": "EPİAŞ day-ahead market (GÖP)",
   "conn.signedIn": "{name}: signed in to EPİAŞ, nothing was sent",
   "error.connector_kind": "This connection has no meters.",
+  "error.connector_unknown": "The system was asked, but no clear answer came. Look at the market first; do not send again before that.",
+  "error.connector_prepare_only": "This connection prepares files only; it does not send.",
 } as const;
 
 export type MessageKey = keyof typeof en;

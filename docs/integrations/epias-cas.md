@@ -17,11 +17,13 @@ service has never been called.
 - The Transparency platform takes the TGT itself (header `TGT`), the market services an ST per
   request (GÖP: header `gop-service-ticket`).
 
-**ASSUMED, not in the guide — check with the first real account:**
-- A TGT of the market CAS lives two hours, as the Transparency guide says of its own; the
-  client keeps it 115 minutes and signs in again when it is refused earlier.
-- An ST opens one request, and soon ends; the simulator gives it a minute.
-- What `service` must be for GÖP. The guide's example for the intraday market is the bare
-  address `https://gip.epias.com.tr`.
+From the GÖP guide (epias-gop.md), for the market CAS:
+- A TGT ends 45 minutes after its last use. CAS may block a user who makes one per request, and
+  ends tickets of a user who has many. The Transparency guide gives its TGT two hours.
+  `TicketStore` keeps to the stricter of both: 40 minutes unused, 115 minutes in all.
+- An ST lives 30 seconds and is good for one service only. `service` for GÖP is
+  `https://gop.epias.com.tr` (test `https://testgop.epias.com.tr`): the address without a path.
+- The guides differ on the status of a new TGT (201 in the CAS guide, 200 in the older GÖP
+  guide); the client expects 201.
 
 One installation uses one CAS (`GRIDOWL_CAS_URL`); test and production do not mix.

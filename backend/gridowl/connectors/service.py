@@ -17,10 +17,13 @@ from gridowl.connectors.base import (
     MarketData,
     MeterSource,
     Notifier,
+    OfferGateway,
     RemoteMeter,
     WeatherSource,
+    WriteMode,
 )
 from gridowl.connectors.cas import CasClient, TicketStore
+from gridowl.connectors.gop import GopClient
 from gridowl.connectors.models import ConnectorAccount, ConnectorKind
 from gridowl.connectors.openmeteo import OpenMeteoClient
 from gridowl.connectors.schemas import AccountIn
@@ -110,6 +113,25 @@ def meter_source(account: ConnectorAccount, settings: Settings) -> Generator[Met
         yield ArilClient(account.base_url, account.user_name, password, http)
 
 
+def _market_cas(
+    account: ConnectorAccount, password: str, http: httpx2.Client, settings: Settings
+) -> CasClient:
+    check_host(settings.cas_url, settings)
+    return CasClient(settings.cas_url, account.user_name, password, http, _tickets)
+
+
+@contextmanager
+def offer_gateway(
+    account: ConnectorAccount, settings: Settings, mode: WriteMode = WriteMode.PREPARE
+) -> Generator[OfferGateway]:
+    """The day-ahead market. It only reads, unless the caller hands over a mode that sends."""
+    if account.kind is not ConnectorKind.GOP:
+        raise ConnectorError("connector_kind", "this connection is not the day-ahead market")
+    with _using(account, settings) as (password, http):
+        cas = _market_cas(account, password, http, settings)
+        yield GopClient(account.base_url, cas, http, mode)
+
+
 def test_account(
     session: Session, account: ConnectorAccount, settings: Settings
 ) -> list[RemoteMeter]:
@@ -120,8 +142,7 @@ def test_account(
             with meter_source(account, settings) as source:
                 return source.meters()
         with _using(account, settings) as (password, http):
-            check_host(settings.cas_url, settings)
-            CasClient(settings.cas_url, account.user_name, password, http, _tickets).sign_in()
+            _market_cas(account, password, http, settings).sign_in()
             return []
     finally:
         session.commit()  # keeps the health note, after an error too

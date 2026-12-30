@@ -8,6 +8,7 @@ Both open the account as the password does: they never go into a message or a lo
 
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from hashlib import sha256
 from threading import Lock
 
@@ -17,33 +18,50 @@ from gridowl.connectors import base
 from gridowl.connectors.base import ConnectorError
 from gridowl.connectors.http import Sleep, send
 
-_KEEP = 115 * 60.0  # seconds; a TGT is valid for two hours
+# seconds; at the market services a TGT ends 45 minutes after its last use, at the Transparency
+# platform two hours after it was made
+_IDLE, _KEEP = 40 * 60.0, 115 * 60.0
 _HEADERS = {"Accept": "text/plain"}
 
 
+@dataclass
+class _Kept:
+    ticket: str
+    made: float
+    used: float
+
+
 class TicketStore:
-    """TGTs of this process, so that not every request and job signs in again."""
+    """TGTs of this process. CAS blocks a user who makes a new one for every request."""
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self._clock = clock
         self._lock = Lock()
-        self._kept: dict[str, tuple[str, float]] = {}
+        self._kept: dict[str, _Kept] = {}
+
+    def _alive(self, kept: _Kept) -> bool:
+        now = self._clock()
+        return now < kept.used + _IDLE and now < kept.made + _KEEP
 
     def get(self, key: str) -> str | None:
         with self._lock:
-            ticket, until = self._kept.get(key, ("", 0.0))
-            return ticket if ticket and self._clock() < until else None
+            kept = self._kept.get(key)
+            if kept is None or not self._alive(kept):
+                return None
+            kept.used = self._clock()
+            return kept.ticket
 
     def put(self, key: str, ticket: str) -> None:
         with self._lock:
             now = self._clock()
-            self._kept = {k: kept for k, kept in self._kept.items() if kept[1] > now}
-            self._kept[key] = (ticket, now + _KEEP)
+            self._kept = {k: kept for k, kept in self._kept.items() if self._alive(kept)}
+            self._kept[key] = _Kept(ticket, now, now)
 
     def drop(self, key: str, ticket: str) -> None:
         """Only this ticket: another thread may have a newer one already."""
         with self._lock:
-            if self._kept.get(key, ("", 0.0))[0] == ticket:
+            kept = self._kept.get(key)
+            if kept and kept.ticket == ticket:
                 del self._kept[key]
 
 
