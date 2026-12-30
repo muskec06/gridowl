@@ -56,6 +56,8 @@ function split(points: Point[]) {
   return { firm, provisional };
 }
 
+const line = (type: string) => (type === "dashed" || type === "limit" ? "dashed" : "solid");
+
 export default function TimeSeriesCanvas(props: TimeSeriesChartProps) {
   const { label, unit, points, step } = props;
   const { locale, theme } = usePreferences();
@@ -97,9 +99,9 @@ export default function TimeSeriesCanvas(props: TimeSeriesChartProps) {
           ...(props.limit
             ? [
                 {
-                  data: points.map((p) => [axisTime(p.start), props.limit!.value]),
+                  data: points.map((p, i) => [axisTime(p.start), props.limit!.values[i]]),
                   color: token("muted"),
-                  type: "dashed",
+                  type: "limit",
                 },
               ]
             : []),
@@ -111,12 +113,13 @@ export default function TimeSeriesCanvas(props: TimeSeriesChartProps) {
         ].map(({ data, color, type }) => ({
           type: "line" as const,
           data,
+          step: props.stepped || type === "limit" ? ("end" as const) : undefined,
           showSymbol: type === "dots",
           showAllSymbol: true,
           symbol: "circle",
           symbolSize: 8,
           color,
-          lineStyle: { width: type === "dots" ? 0 : 2, type: type === "dashed" ? type : "solid" },
+          lineStyle: { width: type === "dots" ? 0 : 2, type: line(type) },
         }))
       : [
           {

@@ -4,15 +4,17 @@ import { ArrowLeft, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useMe } from "@/api/auth";
+import { AVAILABILITY_DAYS, useAvailability } from "@/api/generation";
 import { type Plant, useCollection } from "@/api/masterData";
 import { usePlantReadings, usePlantStatus } from "@/api/readings";
 import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
 import { SkeletonRows } from "@/components/Skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Outages } from "@/generation/Outages";
 import { PlantFigures } from "@/generation/PlantFigures";
 import { formatNumber } from "@/lib/format";
-import { stepFor, useDayRange } from "@/lib/range";
+import { daysIn, stepFor, useDayRange } from "@/lib/range";
 import { RecordDrawer } from "@/masterData/RecordDrawer";
 import { Readings } from "@/meters/MeterReadings";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -23,7 +25,8 @@ function PlantReadings({ plant }: { plant: Plant }) {
   const { t } = usePreferences();
   const [range, setRange] = useDayRange();
   const readings = usePlantReadings(plant.id, range, stepFor(range));
-  const above = readings.data?.reduce((hours, bucket) => hours + bucket.above, 0) ?? 0;
+  const hours = useAvailability(plant.id, range, daysIn(range) <= AVAILABILITY_DAYS).data;
+  const above = readings.data?.reduce((sum, bucket) => sum + bucket.above, 0) ?? 0;
   return (
     <>
       <Readings
@@ -31,7 +34,7 @@ function PlantReadings({ plant }: { plant: Plant }) {
         range={range}
         onRange={setRange}
         readings={readings}
-        limit={plant.installed_mw}
+        limit={hours && new Map(hours.map((hour) => [hour.start, hour.mw]))}
       />
       {above > 0 && (
         <p>
@@ -77,6 +80,7 @@ export function PlantPage() {
       {status.isError && <ErrorState onRetry={() => void status.refetch()} />}
       {figures?.metered && <PlantFigures plant={plant} status={figures} />}
       {figures && !figures.metered && <p className="text-muted">{t("plant.noMeter")}</p>}
+      <Outages plant={plant} />
       <PlantReadings plant={plant} />
       {editing && (
         <RecordDrawer collection="plants" record={plant} onClose={() => setEditing(false)} />

@@ -39,9 +39,29 @@ test("what the plants made, and hours above the installed power", async ({ page 
   await page.getByRole("link", { name: "Demo River Plant" }).click();
   await expect(page.getByText(/saatte kurulu gücün üstünde/)).toBeVisible();
   await expect(page.getByRole("img", { name: "Üretim, MWh" })).toBeVisible();
+  // an outage that runs and one that comes
+  const add = page.getByRole("button", { name: "Kesinti ekle" });
+  await add.click();
+  await page.getByLabel("Başlangıç").fill(`${day(2)}T08:00`);
+  await page.getByLabel(/Emre amade/).fill("99");
+  await page.getByLabel("Neden").selectOption("Arıza");
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await expect(page.getByText("Santralin kurulu gücünden fazla.")).toBeVisible();
+  await page.getByLabel(/Emre amade/).fill("1.5");
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await expect(page.getByRole("cell", { name: "Sürüyor" })).toBeVisible();
+  await add.click();
+  await page.getByLabel("Başlangıç").fill(`${day(-3)}T08:30`);
+  await page.getByLabel("Bitiş").fill(`${day(-4)}T17:00`);
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await expect(page.getByRole("cell", { name: "Planlı" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Emre amade güç (MW), MW" })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/plant-dark.png` });
   await page.getByRole("button", { name: "Açık temaya geç" }).click();
   await page.waitForTimeout(300); // the colour change is animated
   await page.screenshot({ path: `${SHOTS}/plant-light.png` });
   await page.request.put(`/api/plants/${river.id}`, { data: river });
+  await page.getByRole("link", { name: "Üretim" }).first().click();
+  await expect(page.getByText("Arıza: 1,50 MW, bitişi belirsiz")).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/generation-light.png` });
 });

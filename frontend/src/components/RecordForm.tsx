@@ -4,13 +4,14 @@ import { type FormEvent, type ReactNode, useId } from "react";
 import { ApiError, type FieldProblem } from "@/api/client";
 import { en, type MessageKey } from "@/i18n/en";
 import { type Translate, usePreferences } from "@/preferences";
+import { fromClock, toClock } from "@/lib/day";
 import { Button } from "./Button";
 import { INPUT_CLASS } from "./Field";
 
 export interface FormField {
   name: string;
   label: string;
-  type: "text" | "number" | "date" | "select" | "check" | "password" | "time";
+  type: "text" | "number" | "date" | "select" | "check" | "password" | "time" | "datetime";
   required?: boolean;
   hint?: string;
   options?: { value: string | number; label: string }[];
@@ -26,6 +27,7 @@ export function readForm(form: HTMLFormElement, fields: FormField[]): Values {
       const raw = String(data.get(name) ?? "").trim();
       if (type === "check") return [name, data.has(name)];
       if (raw === "") return [name, null];
+      if (type === "datetime") return [name, fromClock(raw)];
       const numeric = type === "number" || typeof options?.[0]?.value === "number";
       return [name, numeric ? Number(raw) : raw];
     }),
@@ -41,6 +43,11 @@ export function explainError(error: Error, t: Translate): string {
 export function explain(problem: FieldProblem, t: Translate): string {
   const key = `error.${problem.code}`;
   return t(key in en ? (key as MessageKey) : "error.invalid");
+}
+
+function startValue({ type }: FormField, value: unknown): string {
+  if (value == null) return "";
+  return type === "datetime" ? toClock(String(value)) : String(value);
 }
 
 interface RecordFormProps {
@@ -113,11 +120,11 @@ export function RecordForm(props: RecordFormProps) {
           } else {
             control = (
               <input
-                type={field.type}
+                type={field.type === "datetime" ? "datetime-local" : field.type}
                 autoComplete={field.type === "password" ? "new-password" : undefined}
                 step={field.type === "number" ? "any" : undefined}
                 className={INPUT_CLASS}
-                defaultValue={value == null ? "" : String(value)}
+                defaultValue={startValue(field, value)}
                 {...shared}
               />
             );

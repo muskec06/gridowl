@@ -27,8 +27,10 @@ export interface TimeSeriesChartProps {
   step: "hour" | "day" | "month";
   /** A second line to hold against the first; one value per point. Hours only. */
   comparison?: { label: string; values: (number | null)[] };
-  /** What the values should stay under, drawn as a line. Hours only. */
-  limit?: { label: string; value: number };
+  /** What the values should stay under, drawn as a line; one value per point. Hours only. */
+  limit?: { label: string; values: (number | null)[] };
+  /** Each value holds for its whole hour, not just at its start. */
+  stepped?: boolean;
   /** What a flagged point means. */
   flagLabel?: string;
   digits?: number;

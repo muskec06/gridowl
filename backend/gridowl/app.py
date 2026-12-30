@@ -16,6 +16,7 @@ from gridowl.core.auth import LoginThrottle, current_user
 from gridowl.core.db import make_engine, make_session_factory
 from gridowl.core.spa import mount_frontend
 from gridowl.forecast import api as forecast_api
+from gridowl.generation import api as generation_api
 from gridowl.job_kinds import JOB_KINDS
 from gridowl.jobs import api as jobs_api
 from gridowl.jobs.scheduler import Scheduler
@@ -73,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         weather_api.router,
         forecast_api.router,
         offers_api.router,
+        generation_api.router,
         notify_api.router,
         jobs_api.router,
     ):

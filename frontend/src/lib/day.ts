@@ -20,6 +20,22 @@ export function isDay(value: string | null): value is string {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
+const clock = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: MARKET_TZ,
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
+/** Instant (ISO) → clock time in Türkiye as a date and time input has it: 2026-03-10T08:30. */
+export const toClock = (iso: string) => clock.format(new Date(iso)).replace(" ", "T");
+
+/** The way back: 2026-03-10T08:30 in Türkiye → ISO in UTC. */
+export function fromClock(value: string): string {
+  const asUtc = Date.parse(`${value}Z`);
+  const ahead = Date.parse(`${toClock(new Date(asUtc).toISOString())}Z`) - asUtc;
+  return new Date(asUtc - ahead).toISOString();
+}
+
 /** Delivery day from the address (?day=); tomorrow when absent, so links stay shareable. */
 export function useDeliveryDay(): [string, (day: string) => void] {
   const [params, setParams] = useSearchParams();

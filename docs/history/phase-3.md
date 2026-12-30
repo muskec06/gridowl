@@ -41,3 +41,10 @@
 - Decision: D-044.
 - Open/problem: plants have no loop yet (phase 4). Step 05 can be built on the simulator; which mail server is used is the owner's decision.
 
+### phase-3/05-notifications — done (1fc01fe)
+- What exists: notify/{models,events,texts,service,watcher,api}.py (`events.current`, `service.record`, `deliver`, `Watcher.look`), connectors/smtp.py (`Notifier`, `SmtpNotifier`), sim/mail/server.py, notify/{Bell,Choices}.tsx, /api/notifications, /api/notification-settings.
+- Next step will use: nothing new; the bell shows "no approved offer" until the loop is walked.
+- Run: cd backend && uv run pytest -q gridowl/notify gridowl/connectors
+- Decision: D-045.
+- Open/problem: encrypted connections are untested (docs/integrations/mail.md); old rows are never deleted.
+

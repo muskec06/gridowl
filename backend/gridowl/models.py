@@ -6,6 +6,7 @@ from gridowl.connectors import models as connectors
 from gridowl.core import models as core
 from gridowl.core.db import Base
 from gridowl.forecast import models as forecast
+from gridowl.generation import models as generation
 from gridowl.jobs import models as jobs
 from gridowl.metering import models as metering
 from gridowl.notify import models as notify
@@ -17,6 +18,7 @@ __all__ = [
     "connectors",
     "core",
     "forecast",
+    "generation",
     "jobs",
     "metering",
     "notify",

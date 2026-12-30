@@ -36,8 +36,8 @@ export function EnergyChart(props: {
   buckets: Reading[];
   kind: Direction;
   step: Step;
-  /** What the hours should stay under, in MWh. */
-  limit?: number;
+  /** What the plant can give in an hour, by its start. Hours only. */
+  limit?: Map<string, number>;
 }) {
   const { buckets, kind, step, limit } = props;
   const { t } = usePreferences();
@@ -48,8 +48,11 @@ export function EnergyChart(props: {
       unit="MWh"
       step={step}
       limit={
-        limit !== undefined && step === "hour"
-          ? { label: t("md.installed"), value: limit }
+        limit && step === "hour"
+          ? {
+              label: t("outage.availablePower"),
+              values: buckets.map((bucket) => limit.get(bucket.start) ?? null),
+            }
           : undefined
       }
       flagLabel={t("plant.above")}
@@ -123,7 +126,7 @@ interface ReadingsProps {
   range: DayRange;
   onRange: (range: DayRange) => void;
   readings: UseQueryResult<Reading[]>;
-  limit?: number;
+  limit?: Map<string, number>;
 }
 
 /** Range, chart and table of whatever was asked for the range. */
