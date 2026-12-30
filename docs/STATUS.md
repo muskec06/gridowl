@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/02-readings-store
-**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** phase-1/03-excel-import
+**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-0-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md)
 
@@ -13,7 +13,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | State |
 | --- | --- | --- |
 | 01 Master data | docs/steps/phase-1/01-master-data.md | done |
-| 02 Hourly readings store | docs/steps/phase-1/02-readings-store.md | pending |
+| 02 Hourly readings store | docs/steps/phase-1/02-readings-store.md | done |
 | 03 Meter Excel import | docs/steps/phase-1/03-excel-import.md | pending |
 | 04 Aril connector | docs/steps/phase-1/04-aril-connector.md | pending |
 | 05 Jobs | docs/steps/phase-1/05-jobs.md | pending |
@@ -21,13 +21,6 @@ Rules: CLAUDE.md → "Session routine".
 | 07 Meter status page (gate) | docs/steps/phase-1/07-meter-status-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### 04-auth — done (8a9a86f)
-- What exists: core/auth.py (`CurrentUser`, `AdminUser`, `OperatorUser`, `require_role`, `own()`), core/audit.py (`record`), core/spa.py, gridowl/seed.py (`seed_admin`), LoginPage, SettingsPage (users), api/auth.ts (`useMe`), conftest `sign_in(role)`.
-- Next step will use: register new module routers inside `protected` in app.py (all need a user); every write calls `audit.record(...)` before commit; e2e/server.mjs seeds the demo admin.
-- Run: GRIDOWL_ADMIN_EMAIL=.. GRIDOWL_ADMIN_PASSWORD=.. GRIDOWL_ORGANIZATION=.. python -m gridowl.seed
-- Decision: D-022 (database sessions), D-023 (backend serves the frontend).
-- Open/problem: users can be listed but not yet created or edited in the UI; one organization per user, the switcher comes with the second organization (phase 8).
 
 ### 05-simulators-demo (gate) — done (ea55932)
 - What exists: sim/demo (weather `archive`/`forecast`, consumption `METERS`/`arrived`, generation `PLANTS`, excel `write_months`), sim/aril/app.py (`create_app(clock)`, portals a and b), connectors/base.py (all interfaces), scripts/demo.sh.
@@ -41,6 +34,13 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `Meter`, `get_own(session, Meter, id, user)`; `Problem` codes become `error.<code>` strings in i18n.
 - Run: bash scripts/demo.sh
 - Decision: D-025 (floats), D-026 (aggregator relation), D-027 (no delete, server-side Excel export).
+
+### 02-readings-store — done (056b484)
+- What exists: metering/readings.py (`HourValue`, `compare`, `store(session, meter, values, source)` → `StoreResult`, `total(...)` → `Bucket`, `values(...)`), `MeterReading`, GET /api/meters/{id}/readings and /api/readings/total (`from`, `to`, `step`).
+- Measured, five meters × one year (43 800 rows): store 0.9 s SQLite / 2.9 s PostgreSQL; totals by hour, day or month under 0.2 s on both.
+- Next step will use: `compare` for the import preview, `store` for the confirm; the caller commits and writes one audit row per import.
+- Run: cd backend && uv run pytest -q gridowl/metering
+- Decision: D-028 (versions, newest real reading wins).
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
