@@ -90,6 +90,7 @@ def test_from_forecast_to_approval(
     _forecast(session, unit, 2.03)
     first = client.post("/api/offers", json=body).json()
     assert (first["version"], first["state"], first["total_lots"]) == (1, "draft", 480)
+    assert first["created_by"] == "Demo operator"
     assert first["rounding_mwh"] == pytest.approx(-0.72)
     assert _codes(first) == {"prices_missing": "error"}
     url = f"/api/offers/{first['id']}"
@@ -108,16 +109,18 @@ def test_from_forecast_to_approval(
     assert client.post(f"{url}/approve").json()["code"] == "not_a_draft"
 
     # a second version replaces the first only when it is approved
-    copy = client.post("/api/offers", json=body | {"source": "copy"}).json()
+    copy = client.post("/api/offers", json=body | {"source": "copy", "copy_of": first["id"]}).json()
     assert [hour["lots"] for hour in copy["hours"]] == lots
     assert service.approved(session, unit, DAY) is session.get(service.Offer, first["id"])
-    client.put(f"/api/offers/{copy['id']}", json=_change(copy, min_price=0, max_price=100))
+    assert (copy["min_price"], copy["max_price"]) == (0, 100)
+    # the rest of the rounding is not the person's change
+    assert copy["rounding_mwh"] == pytest.approx(-0.72)
     client.post(f"/api/offers/{copy['id']}/approve")
     versions = client.get("/api/offers", params=body).json()
     assert [(v["version"], v["state"]) for v in versions] == [(2, "approved"), (1, "cancelled")]
     log = select(AuditLog.action).where(AuditLog.object_type == "offer").order_by(AuditLog.id)
     assert session.scalars(log).all() == [
-        "create", "update", "update", "approve", "create", "update", "cancel", "approve"
+        "create", "update", "update", "approve", "create", "cancel", "approve"
     ]  # fmt: skip
 
 
@@ -175,7 +178,8 @@ def test_refusals(client: TestClient, unit: SettlementUnit, sign_in: SignIn) -> 
     assert refused(lots=[1] * 23) == (409, "hours_incomplete")
     assert refused(lots=lots, day=str(TODAY)) == (409, "day_passed")
     assert refused(lots=lots, settlement_unit_id=999) == (404, "not_found")
-    assert refused(source="copy") == (409, "no_offer")
+    assert refused(source="copy", copy_of=999) == (409, "no_offer")
+    assert refused(source="copy")[0] == 422
     for wrong in ([-1] * 24, [1.5] * 24, None):
         assert refused(lots=wrong)[0] == 422
     offer = client.post("/api/offers", json=body | {"lots": lots}).json()

@@ -11,6 +11,7 @@ import { LoginPage } from "@/pages/LoginPage";
 import { MeterPage } from "@/pages/MeterPage";
 import { MetersPage } from "@/pages/MetersPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { OffersPage } from "@/pages/OffersPage";
 import { PlaceholderPage, type PlannedKey } from "@/pages/PlaceholderPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { HAD_STORED_LOCALE, usePreferences } from "@/preferences";
@@ -21,6 +22,7 @@ const BUILT: Partial<Record<PageKey, ReactNode>> = {
   forecast: <ForecastPage />,
   jobs: <JobsPage />,
   meters: <MetersPage />,
+  offers: <OffersPage />,
   settings: <SettingsPage />,
 };
 

@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+// Copyright (C) 2026 Mustafa Keceli
+import { expect, SHOTS, test } from "./fixtures";
+
+test("an offer from the forecast, corrected, approved, and a second version", async ({ page }) => {
+  const login = { email: "forecast@example.com", password: "demo-only-password" };
+  await page.request.post("/api/login", { data: login });
+  await page.goto("/offers");
+  await page.getByRole("button", { name: "Tahminden oluştur" }).click();
+  await expect(page.getByText("Fiyat seviyeleri eksik.")).toBeVisible();
+  const approve = page.getByRole("button", { name: "Onayla" });
+  await expect(approve).toBeDisabled();
+
+  await page.getByLabel("En düşük fiyat").fill("0");
+  await page.getByLabel("En yüksek fiyat").fill("100");
+  // ten hours from a spreadsheet, the first far from the forecast
+  const cell = page.getByLabel("Lot 03:00–04:00");
+  await cell.focus();
+  await cell.evaluate((input) => {
+    const data = new DataTransfer();
+    data.setData("text", "90\r\n23\r\n");
+    input.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
+  });
+  await expect(page.getByLabel("Lot 04:00–05:00")).toHaveValue("23");
+  await expect(approve).toBeDisabled();
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await expect(page.getByText(/Tahminden uzak/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Kapat" }).click();
+  await page.setViewportSize({ width: 1440, height: 1250 });
+  await page.screenshot({ path: `${SHOTS}/offer-dark.png` });
+  await approve.click();
+  await expect(page.getByText("Teklif onaylandı")).toBeVisible();
+  await expect(page.getByLabel("Lot 03:00–04:00")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Kopyala ve düzelt" }).click();
+  await expect(page.getByRole("heading", { name: "Sürüm 2" })).toBeVisible();
+  await expect(page.getByLabel("En yüksek fiyat")).toHaveValue("100");
+  await page.getByLabel("Sürüm 1 ile karşılaştır").check();
+  await page.getByLabel("Lot 03:00–04:00").fill("22");
+  await expect(page.getByRole("row", { name: /03:00–04:00/ })).toContainText("-68");
+  await page.getByRole("button", { name: "Kapat" }).first().click();
+  await page.getByRole("button", { name: "Açık temaya geç" }).click();
+  await page.waitForTimeout(300); // the colour change is animated
+  await page.screenshot({ path: `${SHOTS}/offer-light.png` });
+});

@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+// Copyright (C) 2026 Mustafa Keceli
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./client";
+
+export interface OfferIssue {
+  code: string;
+  level: "error" | "warning";
+  periods: number[];
+}
+
+export interface Offer {
+  id: number;
+  settlement_unit_id: number;
+  day: string;
+  version: number;
+  state: "draft" | "approved" | "cancelled";
+  source: "forecast" | "manual" | "copy";
+  min_price: number | null;
+  max_price: number | null;
+  note: string | null;
+  created_at: string;
+  created_by: string | null;
+  approved_at: string | null;
+  approved_by: string | null;
+  total_lots: number;
+  total_mwh: number;
+  rounding_mwh: number | null;
+  hours: {
+    hour: string;
+    lots: number;
+    mwh: number;
+    forecast_mwh: number | null;
+    last_week_mwh: number | null;
+  }[];
+  issues: OfferIssue[];
+}
+
+export type OfferChange = Pick<Offer, "min_price" | "max_price" | "note"> & { lots: number[] };
+
+export interface OfferSettings {
+  min_price: number | null;
+  max_price: number | null;
+  warn_forecast_percent: number;
+  warn_week_percent: number;
+}
+
+/** Lot size of the day-ahead market. */
+export const MWH_PER_LOT = 0.1;
+
+const KEY = "offers";
+const send = (method: string, body?: unknown) => ({
+  method,
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+/** Every version of a day, newest first. */
+export const useOffers = (unit: number, day: string) =>
+  useQuery({
+    queryKey: [KEY, unit, day],
+    queryFn: () => api<Offer[]>(`/offers?settlement_unit_id=${unit}&day=${day}`),
+    refetchInterval: 60_000,
+  });
+
+function useOfferAction<T, R>(action: (input: T) => Promise<R>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: action,
+    onSuccess: () => client.invalidateQueries({ queryKey: [KEY] }),
+  });
+}
+
+export const useCreateOffer = () =>
+  useOfferAction(
+    (body: {
+      settlement_unit_id: number;
+      day: string;
+      source: Offer["source"];
+      lots?: number[];
+      copy_of?: number;
+    }) =>
+      api<Offer>("/offers", send("POST", body)),
+  );
+
+export const useChangeOffer = () =>
+  useOfferAction(({ id, body }: { id: number; body: OfferChange }) =>
+    api<Offer>(`/offers/${id}`, send("PUT", body)),
+  );
+
+export const useApproveOffer = () =>
+  useOfferAction((id: number) => api<Offer>(`/offers/${id}/approve`, send("POST")));
+
+export const useOfferSettings = () =>
+  useQuery({
+    queryKey: [KEY, "settings"],
+    queryFn: () => api<OfferSettings>("/offer-settings"),
+  });
+
+export const useSaveOfferSettings = () =>
+  useOfferAction((body: OfferSettings) => api<OfferSettings>("/offer-settings", send("PUT", body)));

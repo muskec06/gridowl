@@ -45,3 +45,10 @@
 - Decision: D-038.
 - Open/problem: the demo database holds 3 months only (20 % better, bias −2 %; two years in memory: 1.8 % MAPE for the same days) → a longer demo history in 06.
 
+### phase-2/06-daily-run — done (312578a)
+- What exists: forecast/service.py (`units`, `delivery_days`, `issue(session, unit, moment, days, settings, user)`, `runs_of`, `latest(session, unit, day)`), `ForecastRun`/`ForecastValue`, job `forecast-issue`, GET/POST /api/forecast/runs; the demo has 14 months of readings, a trained model (2.0 % on its test days) and two weeks of forecasts.
+- Next step will use: `runs_of` against metering `portfolio` for errors by day and hour; `Backtest.results`; GET /api/forecast/models.
+- Run: bash scripts/demo.sh --check
+- Decision: D-039.
+- Open/problem: the bias correction starts after three settled days with forecasts of the model.
+

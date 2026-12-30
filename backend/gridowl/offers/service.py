@@ -109,20 +109,27 @@ def create(
     source: OfferSource,
     user: User,
     lots: Sequence[int] | None = None,
+    copy_of: int | None = None,
 ) -> Offer:
     """A new draft; an open draft of the same day is cancelled, an approved version stays."""
     _require_ahead(day, utc_now())
     versions = offers_of(session, unit, day)
-    run: ForecastRun | None = None
+    limits = settings_of(session, unit.organization_id)
+    prices = (limits.min_price, limits.max_price)
+    run_id: int | None = None
     if source is OfferSource.FORECAST:
         run = forecast.latest(session, unit, day)
         if run is None:
             raise Problem("no_forecast", "there is no forecast of the day")
+        run_id = run.id
         lots = [to_lots(value.mwh) for value in run.values]
     elif source is OfferSource.COPY:
-        if not versions:
-            raise Problem("no_offer", "there is no version to copy")
-        lots = [hour.lots for hour in versions[0].hours]
+        original = next((offer for offer in versions if offer.id == copy_of), None)
+        if original is None:
+            raise Problem("no_offer", "there is no such version to copy", field="copy_of")
+        run_id = original.forecast_run_id
+        prices = (original.min_price, original.max_price)
+        lots = [hour.lots for hour in original.hours]
     hours = day_hours(day)
     if lots is None or len(lots) != len(hours):
         raise Problem("hours_incomplete", "an offer has one quantity per hour", field="lots")
@@ -130,7 +137,6 @@ def create(
     for older in versions:
         if older.state is OfferState.DRAFT:
             _cancel(session, older, user)
-    defaults = settings_of(session, unit.organization_id)
     offer = Offer(
         organization_id=unit.organization_id,
         settlement_unit_id=unit.id,
@@ -138,9 +144,10 @@ def create(
         version=versions[0].version + 1 if versions else 1,
         state=OfferState.DRAFT,
         source=source,
-        forecast_run_id=run.id if run else None,
-        min_price=defaults.min_price,
-        max_price=defaults.max_price,
+        forecast_run_id=run_id,
+        created_by_id=user.id,
+        min_price=prices[0],
+        max_price=prices[1],
         hours=[OfferHour(hour=hour, lots=n) for hour, n in zip(hours, lots, strict=True)],
     )
     session.add(offer)

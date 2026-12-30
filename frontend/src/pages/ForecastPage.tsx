@@ -1,23 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import { RefreshCw, TrendingUp } from "lucide-react";
-import { useSearchParams } from "react-router";
+import { RefreshCw } from "lucide-react";
 import { useMe } from "@/api/auth";
 import { useForecastDay, useIssue } from "@/api/forecast";
-import { type SettlementUnit, useCollection } from "@/api/masterData";
 import { Button } from "@/components/Button";
-import { EmptyState } from "@/components/EmptyState";
-import { ErrorState } from "@/components/ErrorState";
-import { INPUT_CLASS } from "@/components/Field";
 import { explainError } from "@/components/RecordForm";
-import { SkeletonRows } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { DayForecast } from "@/forecast/DayForecast";
 import { AccuracyCard, BacktestCard, ModelsCard } from "@/forecast/Quality";
 import { useDeliveryDay } from "@/lib/day";
 import { formatDay } from "@/lib/format";
+import { useConsumptionUnit } from "@/masterData/useConsumptionUnit";
 import { usePreferences } from "@/preferences";
-import { Card, Page } from "@/shell/Page";
+import { Page } from "@/shell/Page";
 
 function IssueButton({ unit, day }: { unit: number; day: string }) {
   const { t } = usePreferences();
@@ -45,64 +40,18 @@ function IssueButton({ unit, day }: { unit: number; day: string }) {
   );
 }
 
-/** One consumption unit at a time; which one is in the address. */
-function useUnit(units: SettlementUnit[]) {
-  const [params, setParams] = useSearchParams();
-  const wanted = Number(params.get("unit"));
-  const unit = units.find((u) => u.id === wanted) ?? units[0];
-  const choose = (id: string) =>
-    setParams(
-      (now) => {
-        now.set("unit", id);
-        return now;
-      },
-      { replace: true },
-    );
-  return { unit, choose };
-}
-
 export function ForecastPage() {
   const { t, locale } = usePreferences();
   const [day] = useDeliveryDay();
-  const query = useCollection("settlement-units");
-  const units = query.data?.filter((u) => u.direction === "consumption") ?? [];
-  const { unit, choose } = useUnit(units);
-
-  if (query.isPending) return <SkeletonRows />;
-  if (query.isError) return <ErrorState onRetry={() => void query.refetch()} />;
-  if (!unit) {
-    return (
-      <Page title={t("nav.forecast")}>
-        <Card>
-          <EmptyState
-            icon={TrendingUp}
-            title={t("forecast.noUnit")}
-            text={t("forecast.noUnitHint")}
-          />
-        </Card>
-      </Page>
-    );
-  }
+  const { unit, picker, instead } = useConsumptionUnit();
+  if (!unit) return <Page title={t("nav.forecast")}>{instead}</Page>;
   return (
     <Page
       title={t("nav.forecast")}
       subtitle={`${unit.name} · ${formatDay(day, locale)}`}
       actions={
         <>
-          {units.length > 1 && (
-            <select
-              aria-label={t("forecast.unit")}
-              className={INPUT_CLASS}
-              value={unit.id}
-              onChange={(event) => choose(event.target.value)}
-            >
-              {units.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
-            </select>
-          )}
+          {picker}
           <IssueButton unit={unit.id} day={day} />
         </>
       }

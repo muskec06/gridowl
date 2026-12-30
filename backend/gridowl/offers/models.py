@@ -21,7 +21,7 @@ class OfferState(StrEnum):
 class OfferSource(StrEnum):
     FORECAST = "forecast"
     MANUAL = "manual"
-    COPY = "copy"  # of the version before
+    COPY = "copy"  # of another version of the day
 
 
 class OfferSettings(OwnedRecord):
@@ -66,6 +66,7 @@ class Offer(OwnedRecord):
     min_price: Mapped[float | None]
     max_price: Mapped[float | None]
     note: Mapped[str | None] = mapped_column(String(500))
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("user_account.id"))
     approved_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     approved_by_id: Mapped[int | None] = mapped_column(ForeignKey("user_account.id"))
     hours: Mapped[list["OfferHour"]] = relationship(

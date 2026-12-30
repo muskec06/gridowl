@@ -15,7 +15,7 @@ from gridowl.core.models import User
 from gridowl.core.time import utc_now
 from gridowl.metering.models import SettlementUnit
 from gridowl.offers import service
-from gridowl.offers.lots import to_mwh
+from gridowl.offers.lots import to_lots, to_mwh
 from gridowl.offers.models import Offer, OfferSource, OfferState
 
 router = APIRouter(tags=["offers"])
@@ -68,11 +68,14 @@ class OfferIn(BaseModel):
     day: date
     source: OfferSource
     lots: list[Lots] | None = None
+    copy_of: int | None = None  # id of the version
 
     @model_validator(mode="after")
-    def _lots_only_by_hand(self) -> Self:
+    def _origin(self) -> Self:
         if (self.lots is not None) != (self.source is OfferSource.MANUAL):
             raise ValueError("lots belong to an offer made by hand, and only to that")
+        if (self.copy_of is not None) != (self.source is OfferSource.COPY):
+            raise ValueError("copy_of belongs to a copy, and only to that")
         return self
 
 
@@ -110,13 +113,19 @@ class OfferOut(BaseModel):
     max_price: float | None
     note: str | None
     created_at: datetime
+    created_by: str | None
     approved_at: datetime | None
     approved_by: str | None
     total_lots: int
     total_mwh: float
-    rounding_mwh: float | None  # the offer minus the forecast it was made from
+    rounding_mwh: float | None  # what rounding to lots adds to the forecast it was made from
     hours: list[HourOut]
     issues: list[IssueOut]
+
+
+def _name(session: SessionDep, user_id: int | None) -> str | None:
+    user = session.get(User, user_id) if user_id else None
+    return user.name if user else None
 
 
 def _out(session: SessionDep, offer: Offer, against: service.Comparison, user: User) -> OfferOut:
@@ -125,8 +134,8 @@ def _out(session: SessionDep, offer: Offer, against: service.Comparison, user: U
     total = to_mwh(sum(hour.lots for hour in offer.hours))
     run = against.run
     same = run is not None and run.id == offer.forecast_run_id
-    said = sum(value for value in against.forecast if value is not None)
-    approver = session.get(User, offer.approved_by_id) if offer.approved_by_id else None
+    said = [value for value in against.forecast if value is not None]
+    rounding = to_mwh(sum(to_lots(value) for value in said)) - sum(said)
     # an old version is history: nothing is to be done about it
     issues = service.check(offer, against, limits, now) if offer.state is OfferState.DRAFT else []
     return OfferOut(
@@ -140,11 +149,12 @@ def _out(session: SessionDep, offer: Offer, against: service.Comparison, user: U
         max_price=offer.max_price,
         note=offer.note,
         created_at=offer.created_at,
+        created_by=_name(session, offer.created_by_id),
         approved_at=offer.approved_at,
-        approved_by=approver.name if approver else None,
+        approved_by=_name(session, offer.approved_by_id),
         total_lots=sum(hour.lots for hour in offer.hours),
         total_mwh=total,
-        rounding_mwh=total - said if same else None,
+        rounding_mwh=rounding if same else None,
         hours=[
             HourOut(
                 hour=hour.hour,
@@ -181,7 +191,9 @@ def create_offer(data: OfferIn, user: OperatorUser, session: SessionDep) -> Offe
     """A new draft from the newest forecast, by hand, or as a copy of the last version."""
     unit = records.get_own(session, SettlementUnit, data.settlement_unit_id, user)
     return _one(
-        session, service.create(session, unit, data.day, data.source, user, data.lots), user
+        session,
+        service.create(session, unit, data.day, data.source, user, data.lots, data.copy_of),
+        user,
     )
 
 
