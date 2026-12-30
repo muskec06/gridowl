@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-0/02-database
-**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** phase-0/03-frontend-skeleton
+**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** none
 **Finished phases:** none
 
@@ -13,7 +13,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | State |
 | --- | --- | --- |
 | 01 Backend skeleton | docs/steps/phase-0/01-backend-skeleton.md | done |
-| 02 Database layer | docs/steps/phase-0/02-database.md | pending |
+| 02 Database layer | docs/steps/phase-0/02-database.md | done |
 | 03 Frontend skeleton | docs/steps/phase-0/03-frontend-skeleton.md | pending |
 | 04 Auth and roles | docs/steps/phase-0/04-auth.md | pending |
 | 05 Simulators and demo data (gate) | docs/steps/phase-0/05-simulators-demo.md | pending |
@@ -31,6 +31,12 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `Settings` for the database URL; tests live in `gridowl/<module>/tests/`; repo root is on the test path, so `import sim` works.
 - Run: bash scripts/setup.sh && bash scripts/check.sh
 - Decision: D-016 (httpx2).
+
+### 02-database — done (acc17ef)
+- What exists: core/db.py (`Base`, `RecordMixin`, `UtcDateTime`, `str_enum`, `SessionDep`), core/time.py (`day_hours`, `market_day_period`, …), core/models.py (Organization, User, AuditLog), gridowl/migrations, conftest.py (`session`, `app`, `client`).
+- Next step will use: `SessionDep`; new models module → import it in gridowl/models.py, then `scripts/migrate.sh new "message"`.
+- Run: bash scripts/migrate.sh
+- Decision: D-017 (pg8000, sync sessions), D-018 (one migration history).
 
 ## Tried and rejected
 - (none)
