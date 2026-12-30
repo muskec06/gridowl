@@ -25,7 +25,7 @@ export GRIDOWL_SECRET_KEY
 $run python -m gridowl.migrate
 $run python -m gridowl.seed
 $run python -m sim.demo.seed
-$run python -m sim.demo "$demo/meters" 3
+$run python -m sim.demo "$demo/meters" 14
 (cd frontend && npm run -s build >"$demo/build.log" 2>&1) || { tail "$demo/build.log"; exit 1; }
 
 pids=()

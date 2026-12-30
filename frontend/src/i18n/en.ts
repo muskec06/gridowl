@@ -303,6 +303,13 @@ export const en = {
   "error.model_outdated": "The model belongs to an older version of the forecast; train a new one.",
   "error.model_missing": "A model file is missing.",
   "error.model_changed": "A model file is damaged or was changed.",
+  "job.forecast-issue": "Issue the forecast",
+  "count.forecasts": "Forecast days",
+  "count.fallbacks": "By the simple method",
+  "error.readings_too_old": "The readings are too old for a forecast.",
+  "error.no_recent_readings": "The last week has no readings.",
+  "error.day_not_ahead": "Only the next three days can be forecast.",
+  "error.not_consumption": "Only consumption units are forecast.",
 } as const;
 
 export type MessageKey = keyof typeof en;

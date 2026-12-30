@@ -9,7 +9,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from gridowl.connectors.base import WEATHER_VARIABLES
-from gridowl.core.time import day_start
+from gridowl.core.time import day_start, market_day_period
 from gridowl.forecast.calendar import day_types
 from gridowl.forecast.features import (
     HISTORY_DAYS,
@@ -73,3 +73,12 @@ def issue_features(
     data = collect(session, unit, first, max(targets), moment)
     anchor, hours = anchor_of(data.known_until)
     return build(data.inputs, targets, [anchor] * len(targets), hours)
+
+
+def daily_sums(load: pd.DataFrame) -> dict[date, float]:
+    """Sums of the complete days without stand-ins."""
+    good = load["mwh"].where(load["filled"] == 0)
+    days = [market_day_period(stamp)[0] for stamp in pd.DatetimeIndex(load.index)]
+    grouped = good.groupby(days)
+    sums = grouped.sum()[grouped.count() == 24]
+    return {day: float(value) for day, value in zip(sums.index, sums, strict=True)}

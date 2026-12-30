@@ -6,10 +6,9 @@ import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import insert, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from gridowl.conftest import SignIn
 from gridowl.core.errors import Problem
 from gridowl.core.models import AuditLog, User
 from gridowl.core.time import day_start
@@ -18,68 +17,25 @@ from gridowl.forecast.data import collect
 from gridowl.forecast.jobs import FORECAST_TRAIN
 from gridowl.forecast.metrics import error
 from gridowl.forecast.models import ForecastModel
+from gridowl.forecast.tests.conftest import DAY, FIRST, NOW, TODAY
 from gridowl.jobs.registry import JobContext
 from gridowl.metering import readings
 from gridowl.metering.models import Meter, Quality, SettlementUnit
 from gridowl.metering.readings import HourValue
 from gridowl.settings import Settings
-from gridowl.weather.models import WeatherActual
-from sim.demo import consumption, weather
-from sim.demo.seed import seed_master_data
 
-DAY = timedelta(days=1)
-FIRST, TODAY = date(2025, 11, 1), date(2026, 3, 15)
-NOW = day_start(TODAY) + timedelta(hours=4)
 ROUNDS = 100
 
 
-@pytest.fixture
-def user(sign_in: SignIn) -> User:
-    return sign_in()
-
-
-@pytest.fixture
-def unit(session: Session, user: User, settings: Settings) -> SettlementUnit:
-    """The demo portfolio, reduced to two meters, with four and a half months of history."""
-    seed_master_data(session, user, settings)
-    start, end = day_start(FIRST), day_start(TODAY)
-    for meter in session.scalars(select(Meter).where(Meter.id <= 5)).all():
-        if meter.id > 2:
-            meter.active = False
-            continue
-        frame = consumption.consumption(meter.external_id, start, end)
-        stamps = pd.DatetimeIndex(frame.index)
-        values = [
-            HourValue(stamp.to_pydatetime(), kwh / 1000, 0.0, Quality.MEASURED)
-            for stamp, kwh in zip(stamps, frame["consumption_kwh"], strict=True)
-        ]
-        readings.store(session, meter, values, "excel")
-    air = weather.archive(start, end)
-    rows = [
-        {
-            "site_id": 1,
-            "hour": stamp.to_pydatetime(),
-            "received_at": NOW,
-            **{str(k): v for k, v in values.items()},
-        }
-        for stamp, values in zip(pd.DatetimeIndex(air.index), air.to_dict("records"), strict=True)
-    ]
-    session.execute(insert(WeatherActual), rows)
-    session.commit()
-    return session.scalars(
-        select(SettlementUnit).where(SettlementUnit.name == "Demo Portfolio")
-    ).one()
-
-
 def test_train_twice_and_go_back(
-    client: TestClient, session: Session, user: User, unit: SettlementUnit, settings: Settings
+    client: TestClient, session: Session, user: User, demo_unit: SettlementUnit, settings: Settings
 ) -> None:
-    model = training.train_unit(session, unit, NOW, settings, user, rounds=ROUNDS)
+    model = training.train_unit(session, demo_unit, NOW, settings, user, rounds=ROUNDS)
     assert (model.version, model.active) == (1, True)
     assert (model.first_day, model.last_day) == (FIRST + DAY, TODAY - DAY)
     assert model.metrics["mape"] < model.metrics["naive_mape"]
 
-    again = training.train_unit(session, unit, NOW, settings, user, rounds=ROUNDS)
+    again = training.train_unit(session, demo_unit, NOW, settings, user, rounds=ROUNDS)
     assert (again.version, again.active) == (2, True)
     assert again.members == model.members  # the same data gives the same trees
     assert again.data_hash == model.data_hash
@@ -101,10 +57,10 @@ def test_train_twice_and_go_back(
 
 
 def test_a_worse_model_is_kept_but_not_used(
-    session: Session, user: User, unit: SettlementUnit, settings: Settings
+    session: Session, user: User, demo_unit: SettlementUnit, settings: Settings
 ) -> None:
-    good = training.train_unit(session, unit, NOW, settings, user, rounds=ROUNDS)
-    weak = training.train_unit(session, unit, NOW, settings, user, rounds=5)
+    good = training.train_unit(session, demo_unit, NOW, settings, user, rounds=ROUNDS)
+    weak = training.train_unit(session, demo_unit, NOW, settings, user, rounds=5)
     assert weak.metrics["mape"] > weak.metrics["naive_mape"]
     session.refresh(good)
     assert (good.active, weak.active) == (True, False)
@@ -113,14 +69,14 @@ def test_a_worse_model_is_kept_but_not_used(
 def test_job_trains_once_a_month(
     session: Session,
     user: User,
-    unit: SettlementUnit,
+    demo_unit: SettlementUnit,
     settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(ensemble, "ROUNDS", 5)
 
     def trained(now: datetime, by: User | None = None) -> int:
-        organization_id = unit.organization_id
+        organization_id = demo_unit.organization_id
         context = JobContext(session, settings, organization_id, now.date(), now, False, {}, by)
         counts = FORECAST_TRAIN.function(context)
         assert context.error is None
@@ -132,9 +88,9 @@ def test_job_trains_once_a_month(
     assert trained(NOW + 20 * DAY) == 1  # the next month
 
 
-def test_stand_ins_are_not_learned(session: Session, unit: SettlementUnit) -> None:
+def test_stand_ins_are_not_learned(session: Session, demo_unit: SettlementUnit) -> None:
     def rows() -> training.TrainingSet:
-        data = collect(session, unit, FIRST, TODAY - DAY, NOW)
+        data = collect(session, demo_unit, FIRST, TODAY - DAY, NOW)
         return training.training_set(data, FIRST + 20 * DAY, TODAY - DAY)
 
     whole = rows()
@@ -151,10 +107,10 @@ def test_stand_ins_are_not_learned(session: Session, unit: SettlementUnit) -> No
 
 
 def test_too_little_history(
-    session: Session, unit: SettlementUnit, settings: Settings, user: User
+    session: Session, demo_unit: SettlementUnit, settings: Settings, user: User
 ) -> None:
     with pytest.raises(Problem) as caught:
-        training.train_unit(session, unit, day_start(FIRST + 60 * DAY), settings, user)
+        training.train_unit(session, demo_unit, day_start(FIRST + 60 * DAY), settings, user)
     assert caught.value.code == "short_history"
     assert session.scalar(select(ForecastModel.id)) is None
 

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from gridowl.core.time import day_start, market_day_period
 from gridowl.forecast import bias, ensemble, features
-from gridowl.forecast.data import UnitData, collect
+from gridowl.forecast.data import UnitData, collect, daily_sums
 from gridowl.forecast.ensemble import Ensemble
 from gridowl.forecast.metrics import Array, error
 from gridowl.forecast.models import Backtest, DayType
@@ -41,15 +41,6 @@ class Result:
 
 def database_source(session: Session, unit: SettlementUnit) -> Source:
     return lambda first, last, moment: collect(session, unit, first, last, moment)
-
-
-def _daily(load: pd.DataFrame) -> dict[date, float]:
-    """Sums of the complete days without stand-ins."""
-    good = load["mwh"].where(load["filled"] == 0)
-    days = [market_day_period(stamp)[0] for stamp in pd.DatetimeIndex(load.index)]
-    grouped = good.groupby(days)
-    sums = grouped.sum()[grouped.count() == 24]
-    return {day: float(value) for day, value in zip(sums.index, sums, strict=True)}
 
 
 def _train(source: Source, begin: date, month: date, rounds: int, threads: int) -> Ensemble:
@@ -94,7 +85,7 @@ def run(
         raw_days[target] = float(raw.sum())
         if target < first:
             continue
-        factor, _ = bias.factor(_daily(known.load), raw_days, anchor)
+        factor, _ = bias.factor(daily_sums(known.load), raw_days, anchor)
         parts.append(
             pd.DataFrame(
                 {

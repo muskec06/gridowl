@@ -8,10 +8,12 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+const folder = mkdtempSync(join(tmpdir(), "gridowl-e2e-"));
 const env = {
   ...process.env,
   PYTHONPATH: "..",
-  GRIDOWL_DATABASE_URL: `sqlite:///${join(mkdtempSync(join(tmpdir(), "gridowl-e2e-")), "e2e.db")}`,
+  GRIDOWL_DATABASE_URL: `sqlite:///${join(folder, "e2e.db")}`,
+  GRIDOWL_MODEL_DIR: join(folder, "models"),
   GRIDOWL_SECRET_KEY: randomBytes(32).toString("base64url") + "=",
   GRIDOWL_CONNECTOR_HOSTS: '["127.0.0.1:4174"]',
   GRIDOWL_WEATHER_FORECAST_URL: "http://127.0.0.1:4174/weather/v1/forecast",

@@ -305,4 +305,11 @@ export const tr: Record<MessageKey, string> = {
   "error.model_outdated": "Model, tahminin eski bir sürümüne ait; yenisini eğitin.",
   "error.model_missing": "Model dosyası bulunamadı.",
   "error.model_changed": "Model dosyası bozulmuş ya da değiştirilmiş.",
+  "job.forecast-issue": "Tahmini üret",
+  "count.forecasts": "Tahmin edilen gün",
+  "count.fallbacks": "Basit yöntemle",
+  "error.readings_too_old": "Okumalar tahmin için çok eski.",
+  "error.no_recent_readings": "Son haftanın okumaları yok.",
+  "error.day_not_ahead": "Yalnızca önümüzdeki üç gün tahmin edilebilir.",
+  "error.not_consumption": "Yalnızca tüketim birimleri tahmin edilir.",
 };
