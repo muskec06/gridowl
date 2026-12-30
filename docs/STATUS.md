@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-5/02-gop-gateway.md
-**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-5/03-send-offer.md
+**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-4-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
@@ -13,19 +13,12 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | State |
 | --- | --- | --- |
 | 01 CAS sign-in | docs/steps/phase-5/01-cas-sign-in.md | done |
-| 02 GÖP gateway and simulator | docs/steps/phase-5/02-gop-gateway.md | pending |
+| 02 GÖP gateway and simulator | docs/steps/phase-5/02-gop-gateway.md | done |
 | 03 Send an approved offer | docs/steps/phase-5/03-send-offer.md | pending |
 | 04 Matching results | docs/steps/phase-5/04-results.md | pending |
 | 05 EPİAŞ test environment (gate) | docs/steps/phase-5/05-test-environment-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-4/04-market-data — done (8980cd8)
-- What exists: `market/` (`MarketValue` with versions, `service.store/hours/fetch_day_ahead/fetch_balancing`, jobs `market-day-ahead`, `market-balancing`), `connectors/transparency.py` (`TransparencyClient`), `connectors/service.market_data`, `sim/transparency`, `sim/demo/market.py`.
-- Next step will use: `market.service.hours(session, day_hours(day))` → `MarketHour(hour, ptf, ptf_final, smf, direction)`.
-- Run: `cd backend && uv run pytest -q gridowl/market gridowl/connectors/tests/test_market_data.py`
-- Decision: D-051 (market-wide table, provisional price first).
-- Open/problem: words of the direction, publication times and paging are assumed (docs/integrations/epias-transparency.md); the real service needs an account and the owner's word.
 
 ### phase-4/05-market-page-gate — done (dedec4b)
 - What exists: `GET /api/market?day=`, `GET /api/plants/{id}/income?day=` (`generation/income.py`), `market.service.market_day/month_mean`, `metering.service.plant_generation`; frontend `MarketPage`, `market/DirectionStrip`, `generation/PlantIncome`, `useDayLink`; `PlaceholderPage` is gone, every menu page exists.
@@ -40,6 +33,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cd backend && uv run pytest -q gridowl/connectors`
 - Decision: D-053.
 - Open/problem: what `service` must be for GÖP is assumed. The HTTP library logged addresses, which hold the TGT: silenced in `connectors/http.py`, guarded by a test.
+
+### phase-5/02-gop-gateway — done (97e01fe)
+- What exists: `OfferGateway` in connectors/base.py (`is_open`, `price_limits`, `trading_limit`, `offer`, `history`, `send_offer(day, periods, transaction)`), `connectors/gop.py`, `connectors.service.offer_gateway(account, settings, mode)`, `http.send_once`, `sim/gop` (`GopSimulator.lose_next_answer`, in tests `sim_http.app.state.gop`).
+- Next step will use: `offer_gateway(account, settings, WriteMode.APPROVE)`, `OfferPeriod(period, (OfferPoint(price, lots), …))`, error `connector_unknown`.
+- Run: `cd backend && uv run pytest -q gridowl/connectors/tests/test_offer_gateway.py`
+- Decision: D-054 (never sent twice).
+- Open/problem: an offer belongs to the participant, not to a unit: step 03 must net the units. Opening hours, limits and the 401 are assumed (epias-gop.md).
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
