@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-4/03-schedules.md
-**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-4/04-market-data.md
+**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-3-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md)
 
@@ -14,18 +14,11 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 Plant pages | docs/steps/phase-4/01-plant-pages.md | done |
 | 02 Availability and maintenance | docs/steps/phase-4/02-availability.md | done |
-| 03 Schedules and the KGÜP step | docs/steps/phase-4/03-schedules.md | pending |
+| 03 Schedules and the KGÜP step | docs/steps/phase-4/03-schedules.md | done |
 | 04 Market data | docs/steps/phase-4/04-market-data.md | pending |
 | 05 Market page (gate) | docs/steps/phase-4/05-market-page-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-3/06-supplier-loop-gate — done (cd1668c)
-- What exists: e2e/loop.spec.ts (the whole day by clicking), third demo organization `loop@example.com` in page checks (sim/demo/forecasting.py: `LACKING` days without readings), offers/unsaved.ts (typed values survive a change of page or day).
-- Next step will use: `metering.service.portfolio(session, unit, start, end, moment)` for a plant's unit; Plant.installed_mw.
-- Run: cd frontend && npx playwright test --trace off e2e/loop.spec.ts
-- Decision: D-046.
-- Open/problem: unsaved edits are lost on a reload, after a question by the browser. The supplier's KGÜP file has no step on Today yet (phase-4/03).
 
 ### phase-4/01-plant-pages — done (ab3428e)
 - What exists: `metering/plants.py` (`meters_of`, `status`, `generation` with hours above the installed power), `GET /api/plants/status`, `GET /api/plants/{id}/readings`; `GenerationPage`, `PlantPage`, `generation/PlantFigures`, `Readings` shared with the meter page; `TimeSeriesChart` has `limit` and flagged points.
@@ -40,6 +33,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `npx playwright test --trace off e2e/generation.spec.ts`
 - Decision: D-048.
 - Open/problem: outages of a plant are not told to anybody yet (EAK is phase 6).
+
+### phase-4/03-schedules — done (d704e7a)
+- What exists: `generation/plans.py` (`create`, `change`, `check`, `approve`, `export`, `schedules`), tables `plan`/`plan_hour`, `/api/plans…`; `connectors/tpys_files.schedule` (KGÜP layout for plans and offers); `offers.today` step `scheduled` and `plant_steps`; `PlanPage`, `generation/PlanEditor`; `HourGrid` with `format={TENTHS}`; `lib/unsaved` for any draft; `LinkButton`.
+- Next step will use: `connectors/base.py` interface + `sim/` pattern for a market data source.
+- Run: `npx playwright test --trace off e2e/plan.spec.ts`
+- Decision: D-049, D-050.
+- Open/problem: KGÜP layout assumed (owner's template needed), 0.1 MW steps are coarse below 1 MW; nobody is notified yet when a plan is missing. Fixed: in-memory simulators shared mail port 8125, so parallel tests could collide.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
