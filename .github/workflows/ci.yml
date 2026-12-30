@@ -49,3 +49,13 @@ jobs:
         working-directory: frontend
       - run: npm run e2e -- --trace off
         working-directory: frontend
+  backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen --project backend
+      - run: bash scripts/backtest.sh --demo --first 2026-03-15 --last 2026-05-31 --require 35

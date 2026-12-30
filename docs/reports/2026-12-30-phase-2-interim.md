@@ -11,7 +11,7 @@ backtest over many issue days (step 05) still has to confirm it.
 | 01-weather | 6ed78e4 | Forecast issues and archive are kept per site; "known at T" query |
 | 02-holidays | 8511909 | Day types with a built-in calendar and changes per organization |
 | 03-features | d6c36a2 | One feature function for training, backtest and issue, with leak tests |
-| 04-training | (HASH) | Three LightGBM members, model registry, monthly job |
+| 04-training | 527ee01 | Three LightGBM members, model registry, monthly job |
 
 ## Measurements
 | Metric | Value | Previous | Target |

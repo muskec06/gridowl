@@ -63,3 +63,17 @@ class ForecastModel(OwnedRecord):
     metrics: Mapped[dict[str, Any]] = mapped_column(JSON)
     members: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
     active: Mapped[bool]
+
+
+class Backtest(OwnedRecord):
+    """Errors of a replay over past days; `results` is what `backtest.summarize` gives."""
+
+    __tablename__ = "backtest"
+
+    settlement_unit_id: Mapped[int] = mapped_column(ForeignKey("settlement_unit.id"))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    first_day: Mapped[date]
+    last_day: Mapped[date]
+    horizon: Mapped[int]
+    features_version: Mapped[str] = mapped_column(String(16))
+    results: Mapped[dict[str, Any]] = mapped_column(JSON)
