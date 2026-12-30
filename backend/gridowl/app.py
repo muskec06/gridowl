@@ -20,6 +20,7 @@ from gridowl.job_kinds import JOB_KINDS
 from gridowl.jobs import api as jobs_api
 from gridowl.jobs.scheduler import Scheduler
 from gridowl.metering import api as metering_api
+from gridowl.offers import api as offers_api
 from gridowl.settings import Settings, get_settings
 from gridowl.weather import api as weather_api
 
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         connectors_api.router,
         weather_api.router,
         forecast_api.router,
+        offers_api.router,
         jobs_api.router,
     ):
         protected.include_router(router)

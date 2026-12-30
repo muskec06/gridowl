@@ -370,4 +370,13 @@ export const tr: Record<MessageKey, string> = {
   "forecast.unit": "Uzlaştırma birimi",
   "forecast.noUnit": "Tüketim birimi yok",
   "forecast.noUnitHint": "Ayarlardan tüketim için bir uzlaştırma birimi ekleyin.",
+  "error.day_passed": "Teslim günü başlamış.",
+  "error.no_forecast": "Bu günün tahmini yok.",
+  "error.no_offer": "Kopyalanacak sürüm yok.",
+  "error.hours_incomplete": "Teklifte her saat için bir miktar olmalı.",
+  "error.not_a_draft": "Yalnızca taslak değiştirilebilir; yeni sürüm oluşturun.",
+  "error.offer_day_passed": "Teslim günü başlamış.",
+  "error.offer_prices_missing": "Fiyat seviyeleri eksik.",
+  "error.offer_prices_order": "En düşük fiyat, en yüksek fiyattan küçük olmalı.",
+  "error.offer_negative": "Negatif miktar var.",
 };

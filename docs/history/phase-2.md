@@ -37,3 +37,11 @@
 - Decision: D-036 (SciPy), D-037 (activation, files by hash; `GRIDOWL_MODEL_DIR` belongs in the backup).
 - Open/problem: past weather in training is the archive, not old forecasts; bias correction is not built yet (05/06).
 
+### phase-2/05-backtest — done (8db902f)
+- What exists: forecast/bias.py (`factor(actual, forecast, before)`), forecast/backtest.py (`run(source, begin, first, last, now)`, `summarize`, `store`, `database_source`), `Backtest` table, scripts/backtest.{sh,py}, sim/demo/backtest.py, CI job `backtest`.
+- Measured (demo, 15 Mar–31 May 2026, D+1): hourly MAPE 2.57 %, without correction 2.78 %, last known day 7.30 %: 65 % less error (gate 35 %); bias −0.6 %; first day of a religious holiday 21 %.
+- Next step will use: `bias.factor`, `data.collect` + `features.build` + `load_ensemble` as in `backtest.run`.
+- Run: bash scripts/backtest.sh --demo --first 2026-03-15 --last 2026-05-31 --require 35
+- Decision: D-038.
+- Open/problem: the demo database holds 3 months only (20 % better, bias −2 %; two years in memory: 1.8 % MAPE for the same days) → a longer demo history in 06.
+

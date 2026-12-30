@@ -1,0 +1,189 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+from datetime import date, datetime, timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from gridowl.conftest import SignIn
+from gridowl.core.models import AuditLog, Role, User
+from gridowl.core.time import day_hours, day_start
+from gridowl.forecast.models import ForecastRun, ForecastValue, Method
+from gridowl.metering import readings
+from gridowl.metering.models import Meter, Quality, SettlementUnit
+from gridowl.offers import api, service
+from gridowl.offers.lots import to_lots, to_mwh
+from gridowl.settings import Settings
+from sim.demo.seed import seed_master_data
+
+TODAY, DAY = date(2026, 3, 10), date(2026, 3, 11)
+NOW = day_start(TODAY) + timedelta(hours=11)
+
+
+@pytest.mark.parametrize(
+    ("mwh", "lots"),
+    [(0, 0), (0.049, 0), (0.05, 1), (0.35, 4), (1.15, 12), (2.249999, 22), (7.1, 71)],
+)
+def test_lots(mwh: float, lots: int) -> None:
+    assert to_lots(mwh) == lots
+    assert to_lots(to_mwh(lots)) == lots
+
+
+@pytest.fixture
+def user(sign_in: SignIn) -> User:
+    return sign_in(Role.OPERATOR)
+
+
+@pytest.fixture
+def unit(
+    session: Session, user: User, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> SettlementUnit:
+    def now() -> datetime:
+        return NOW
+
+    monkeypatch.setattr(api, "utc_now", now)
+    monkeypatch.setattr(service, "utc_now", now)
+    seed_master_data(session, user, settings)
+    return session.scalars(
+        select(SettlementUnit).where(SettlementUnit.name == "Demo Portfolio")
+    ).one()
+
+
+def _forecast(
+    session: Session, unit: SettlementUnit, mwh: float, method: Method = Method.MODEL
+) -> ForecastRun:
+    run = ForecastRun(
+        organization_id=unit.organization_id,
+        settlement_unit_id=unit.id,
+        day=DAY,
+        issued_at=NOW - timedelta(minutes=30) + timedelta(seconds=mwh),
+        method=method,
+        input_hash="0" * 64,
+        known_until=NOW,
+        filled_share=0,
+        correction=1,
+        values=[ForecastValue(hour=h, mwh=mwh, uncorrected_mwh=mwh) for h in day_hours(DAY)],
+    )
+    session.add(run)
+    session.commit()
+    return run
+
+
+def _codes(offer: dict[str, Any]) -> dict[str, str]:
+    return {issue["code"]: issue["level"] for issue in offer["issues"]}
+
+
+def _change(offer: dict[str, Any], **change: Any) -> dict[str, Any]:
+    lots = [hour["lots"] for hour in offer["hours"]]
+    kept = {name: offer[name] for name in ("min_price", "max_price", "note")}
+    return {"lots": lots} | kept | change
+
+
+def test_from_forecast_to_approval(
+    client: TestClient, session: Session, unit: SettlementUnit
+) -> None:
+    body = {"settlement_unit_id": unit.id, "day": str(DAY), "source": "forecast"}
+    assert client.post("/api/offers", json=body).json()["code"] == "no_forecast"
+    _forecast(session, unit, 2.03)
+    first = client.post("/api/offers", json=body).json()
+    assert (first["version"], first["state"], first["total_lots"]) == (1, "draft", 480)
+    assert first["rounding_mwh"] == pytest.approx(-0.72)
+    assert _codes(first) == {"prices_missing": "error"}
+    url = f"/api/offers/{first['id']}"
+    assert client.post(f"{url}/approve").json()["code"] == "offer_prices_missing"
+
+    bad = client.put(url, json=_change(first, min_price=500, max_price=500)).json()
+    assert _codes(bad) == {"prices_order": "error"}
+    lots = [20] * 24
+    lots[4] = 30
+    good = client.put(url, json=_change(first, lots=lots, min_price=0, max_price=100)).json()
+    assert good["issues"] == [{"code": "far_from_forecast", "level": "warning", "periods": [5]}]
+    done = client.post(f"{url}/approve").json()  # a warning does not block
+    assert (done["state"], done["issues"]) == ("approved", [])
+    assert done["approved_at"].startswith(NOW.isoformat()[:16])
+    assert client.put(url, json=_change(done)).json()["code"] == "not_a_draft"
+    assert client.post(f"{url}/approve").json()["code"] == "not_a_draft"
+
+    # a second version replaces the first only when it is approved
+    copy = client.post("/api/offers", json=body | {"source": "copy"}).json()
+    assert [hour["lots"] for hour in copy["hours"]] == lots
+    assert service.approved(session, unit, DAY) is session.get(service.Offer, first["id"])
+    client.put(f"/api/offers/{copy['id']}", json=_change(copy, min_price=0, max_price=100))
+    client.post(f"/api/offers/{copy['id']}/approve")
+    versions = client.get("/api/offers", params=body).json()
+    assert [(v["version"], v["state"]) for v in versions] == [(2, "approved"), (1, "cancelled")]
+    log = select(AuditLog.action).where(AuditLog.object_type == "offer").order_by(AuditLog.id)
+    assert session.scalars(log).all() == [
+        "create", "update", "update", "approve", "create", "update", "cancel", "approve"
+    ]  # fmt: skip
+
+
+def test_a_new_draft_cancels_the_open_one(
+    client: TestClient, session: Session, unit: SettlementUnit
+) -> None:
+    limits = {
+        "min_price": 0,
+        "max_price": 100,
+        "warn_forecast_percent": 10,
+        "warn_week_percent": 20,
+    }
+    assert client.put("/api/offer-settings", json=limits).json() == limits
+    assert client.get("/api/offer-settings").json() == limits
+    _forecast(session, unit, 2.0, Method.WEEK_MEAN)
+    body = {"settlement_unit_id": unit.id, "day": str(DAY), "source": "forecast"}
+    assert _codes(client.post("/api/offers", json=body).json()) == {"forecast_simple": "warning"}
+    _forecast(session, unit, 4.0)
+    [offer] = client.get("/api/offers", params=body).json()
+    assert _codes(offer) == {"forecast_newer": "warning", "far_from_forecast": "warning"}
+    assert offer["rounding_mwh"] is None
+    by_hand = body | {"source": "manual", "lots": [0] * 24}
+    assert "empty" in _codes(client.post("/api/offers", json=by_hand).json())
+    states = [offer["state"] for offer in client.get("/api/offers", params=body).json()]
+    assert states == ["draft", "cancelled"]
+
+
+def test_last_week_is_compared(client: TestClient, session: Session, unit: SettlementUnit) -> None:
+    meters = session.scalars(select(Meter).where(Meter.settlement_unit_id == unit.id)).all()
+    for meter in meters:
+        values = [
+            readings.HourValue(hour, 0.4, 0.0, Quality.MEASURED)
+            for hour in day_hours(DAY - timedelta(days=7))
+        ]
+        readings.store(session, meter, values, "excel")
+    session.commit()
+    body = {"settlement_unit_id": unit.id, "day": str(DAY), "source": "manual"}
+    offer = client.post("/api/offers", json=body | {"lots": [20] * 23 + [27]}).json()
+    assert {hour["last_week_mwh"] for hour in offer["hours"]} == {2.0}
+    assert offer["issues"][-1] == {
+        "code": "far_from_last_week",
+        "level": "warning",
+        "periods": [24],
+    }
+
+
+def test_refusals(client: TestClient, unit: SettlementUnit, sign_in: SignIn) -> None:
+    body = {"settlement_unit_id": unit.id, "day": str(DAY), "source": "manual"}
+
+    def refused(**change: Any) -> tuple[int, str]:
+        answer = client.post("/api/offers", json=body | change)
+        return answer.status_code, answer.json().get("code", "")
+
+    lots = [1] * 24
+    assert refused(lots=[1] * 23) == (409, "hours_incomplete")
+    assert refused(lots=lots, day=str(TODAY)) == (409, "day_passed")
+    assert refused(lots=lots, settlement_unit_id=999) == (404, "not_found")
+    assert refused(source="copy") == (409, "no_offer")
+    for wrong in ([-1] * 24, [1.5] * 24, None):
+        assert refused(lots=wrong)[0] == 422
+    offer = client.post("/api/offers", json=body | {"lots": lots}).json()
+    url = f"/api/offers/{offer['id']}"
+
+    sign_in(Role.VIEWER)
+    assert client.get("/api/offers", params=body).status_code == 200
+    assert client.post("/api/offers", json=body | {"lots": lots}).status_code == 403
+    assert client.put(url, json=_change(offer)).status_code == 403
+    assert client.post(f"{url}/approve").status_code == 403
+    assert client.put("/api/offer-settings", json={}).status_code == 403

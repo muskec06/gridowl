@@ -1,0 +1,253 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""Offers of a delivery day: make, change, check, approve. Nothing here leaves the system."""
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from enum import StrEnum
+from typing import Any
+
+import pandas as pd
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from gridowl.core import audit, records
+from gridowl.core.errors import Problem
+from gridowl.core.models import User
+from gridowl.core.time import day_hours, day_start, market_day_period, utc_now
+from gridowl.forecast import service as forecast
+from gridowl.forecast.models import ForecastRun, Method
+from gridowl.metering import service as metering
+from gridowl.metering.models import SettlementUnit
+from gridowl.offers.lots import to_lots, to_mwh
+from gridowl.offers.models import Offer, OfferHour, OfferSettings, OfferSource, OfferState
+
+DAY = timedelta(days=1)
+WEEK = 7 * DAY
+
+
+class Level(StrEnum):
+    ERROR = "error"  # blocks the approval
+    WARNING = "warning"
+
+
+@dataclass(frozen=True)
+class Issue:
+    code: str
+    level: Level
+    periods: list[int] = field(default_factory=list[int])
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """What the 24 hours are held against, in MWh; None where unknown."""
+
+    run: ForecastRun | None
+    forecast: list[float | None]
+    last_week: list[float | None]
+
+
+def settings_of(session: Session, organization_id: int) -> OfferSettings:
+    """The organization's settings; made on first use."""
+    row = session.scalar(
+        select(OfferSettings).where(OfferSettings.organization_id == organization_id)
+    )
+    if row is None:
+        row = OfferSettings(organization_id=organization_id)
+        session.add(row)
+        session.flush()
+    return row
+
+
+def offers_of(session: Session, unit: SettlementUnit, day: date) -> list[Offer]:
+    """Every version, newest first."""
+    query = (
+        select(Offer)
+        .where(Offer.settlement_unit_id == unit.id, Offer.day == day)
+        .options(selectinload(Offer.hours))
+        .order_by(Offer.version.desc())
+    )
+    return list(session.scalars(query))
+
+
+def approved(session: Session, unit: SettlementUnit, day: date) -> Offer | None:
+    """The version that counts."""
+    versions = offers_of(session, unit, day)
+    return next((offer for offer in versions if offer.state is OfferState.APPROVED), None)
+
+
+def _record(
+    session: Session, action: str, offer: Offer, user: User, before: dict[str, Any] | None
+) -> None:
+    audit.record(
+        session, action, "offer", offer.id, user=user, before=before, after=_snapshot(offer)
+    )
+
+
+def _snapshot(offer: Offer) -> dict[str, Any]:
+    return records.snapshot(offer) | {"lots": [hour.lots for hour in offer.hours]}
+
+
+def _cancel(session: Session, offer: Offer, user: User) -> None:
+    before = _snapshot(offer)
+    offer.state = OfferState.CANCELLED
+    session.flush()
+    _record(session, "cancel", offer, user, before)
+
+
+def _require_ahead(day: date, now: datetime) -> None:
+    if day <= market_day_period(now)[0]:
+        raise Problem("day_passed", "the delivery day has begun", field="day")
+
+
+def create(
+    session: Session,
+    unit: SettlementUnit,
+    day: date,
+    source: OfferSource,
+    user: User,
+    lots: Sequence[int] | None = None,
+) -> Offer:
+    """A new draft; an open draft of the same day is cancelled, an approved version stays."""
+    _require_ahead(day, utc_now())
+    versions = offers_of(session, unit, day)
+    run: ForecastRun | None = None
+    if source is OfferSource.FORECAST:
+        run = forecast.latest(session, unit, day)
+        if run is None:
+            raise Problem("no_forecast", "there is no forecast of the day")
+        lots = [to_lots(value.mwh) for value in run.values]
+    elif source is OfferSource.COPY:
+        if not versions:
+            raise Problem("no_offer", "there is no version to copy")
+        lots = [hour.lots for hour in versions[0].hours]
+    hours = day_hours(day)
+    if lots is None or len(lots) != len(hours):
+        raise Problem("hours_incomplete", "an offer has one quantity per hour", field="lots")
+
+    for older in versions:
+        if older.state is OfferState.DRAFT:
+            _cancel(session, older, user)
+    defaults = settings_of(session, unit.organization_id)
+    offer = Offer(
+        organization_id=unit.organization_id,
+        settlement_unit_id=unit.id,
+        day=day,
+        version=versions[0].version + 1 if versions else 1,
+        state=OfferState.DRAFT,
+        source=source,
+        forecast_run_id=run.id if run else None,
+        min_price=defaults.min_price,
+        max_price=defaults.max_price,
+        hours=[OfferHour(hour=hour, lots=n) for hour, n in zip(hours, lots, strict=True)],
+    )
+    session.add(offer)
+    session.flush()
+    _record(session, "create", offer, user, None)
+    session.commit()
+    return offer
+
+
+def _open_draft(offer: Offer) -> None:
+    if offer.state is not OfferState.DRAFT:
+        raise Problem("not_a_draft", "only a draft can change; make a new version")
+
+
+def change(
+    session: Session,
+    offer: Offer,
+    lots: Sequence[int],
+    min_price: float | None,
+    max_price: float | None,
+    note: str | None,
+    user: User,
+) -> Offer:
+    _open_draft(offer)
+    if len(lots) != len(offer.hours):
+        raise Problem("hours_incomplete", "an offer has one quantity per hour", field="lots")
+    before = _snapshot(offer)
+    for hour, quantity in zip(offer.hours, lots, strict=True):
+        hour.lots = quantity
+    offer.min_price, offer.max_price, offer.note = min_price, max_price, note
+    session.flush()
+    if _snapshot(offer) != before:
+        _record(session, "update", offer, user, before)
+    session.commit()
+    return offer
+
+
+def compare(session: Session, unit: SettlementUnit, day: date, now: datetime) -> Comparison:
+    run = forecast.latest(session, unit, day)
+    said = {value.hour: value.mwh for value in run.values} if run else {}
+    start = day_start(day) - WEEK
+    seen = metering.portfolio(session, unit, start, start + DAY, now).hours["mwh"]
+    before: list[float | None] = []
+    for hour in day_hours(day):
+        value = float(seen.get(pd.Timestamp(hour - WEEK), math.nan))
+        before.append(None if math.isnan(value) else value)
+    return Comparison(run, [said.get(hour) for hour in day_hours(day)], before)
+
+
+def _far(offer: Offer, reference: Sequence[float | None], percent: float) -> list[int]:
+    """Periods that differ from the reference by more than the percentage and more than a lot."""
+    periods: list[int] = []
+    for period, (hour, other) in enumerate(zip(offer.hours, reference, strict=True), start=1):
+        if other is None:
+            continue
+        difference = abs(to_mwh(hour.lots) - other)
+        if difference > to_mwh(1) and difference > other * percent / 100:
+            periods.append(period)
+    return periods
+
+
+def check(offer: Offer, against: Comparison, limits: OfferSettings, now: datetime) -> list[Issue]:
+    """What stands against the offer, or should be looked at. Errors come first."""
+    issues: list[Issue] = []
+
+    def add(code: str, level: Level, periods: list[int] | None = None) -> None:
+        issues.append(Issue(code, level, periods or []))
+
+    if offer.day <= market_day_period(now)[0]:
+        add("day_passed", Level.ERROR)
+    if offer.min_price is None or offer.max_price is None:
+        add("prices_missing", Level.ERROR)
+    elif offer.min_price >= offer.max_price:
+        add("prices_order", Level.ERROR)
+    if negative := [n for n, hour in enumerate(offer.hours, start=1) if hour.lots < 0]:
+        add("negative", Level.ERROR, negative)
+    if not any(hour.lots for hour in offer.hours):
+        add("empty", Level.WARNING)
+    run = against.run
+    if run:
+        if run.method is not Method.MODEL:
+            add("forecast_simple", Level.WARNING)
+        if offer.forecast_run_id is not None and offer.forecast_run_id != run.id:
+            add("forecast_newer", Level.WARNING)
+        if far := _far(offer, against.forecast, limits.warn_forecast_percent):
+            add("far_from_forecast", Level.WARNING, far)
+    if far := _far(offer, against.last_week, limits.warn_week_percent):
+        add("far_from_last_week", Level.WARNING, far)
+    return issues
+
+
+def approve(session: Session, unit: SettlementUnit, offer: Offer, user: User) -> Offer:
+    """The draft becomes the version that counts. A person does this, never a job."""
+    _open_draft(offer)
+    now = utc_now()
+    limits = settings_of(session, unit.organization_id)
+    issues = check(offer, compare(session, unit, offer.day, now), limits, now)
+    blocking = next((issue for issue in issues if issue.level is Level.ERROR), None)
+    if blocking:
+        raise Problem(f"offer_{blocking.code}", "the offer has errors")
+    former = approved(session, unit, offer.day)
+    if former:
+        _cancel(session, former, user)
+    before = _snapshot(offer)
+    offer.state = OfferState.APPROVED
+    offer.approved_at, offer.approved_by_id = now, user.id
+    session.flush()
+    _record(session, "approve", offer, user, before)
+    session.commit()
+    return offer

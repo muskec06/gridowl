@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""Day-ahead offers, in versions."""
+
+from datetime import date, datetime
+from enum import StrEnum
+
+from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from gridowl.core.db import Base, UtcDateTime, str_enum
+from gridowl.core.records import OwnedRecord
+
+
+class OfferState(StrEnum):
+    DRAFT = "draft"
+    APPROVED = "approved"
+    CANCELLED = "cancelled"  # a newer version has taken its place
+
+
+class OfferSource(StrEnum):
+    FORECAST = "forecast"
+    MANUAL = "manual"
+    COPY = "copy"  # of the version before
+
+
+class OfferSettings(OwnedRecord):
+    """What new offers of an organization start with, and when a person is warned."""
+
+    __tablename__ = "offer_settings"
+    __table_args__ = (UniqueConstraint("organization_id"),)
+
+    # TRY/MWh; empty until somebody enters the day-ahead market's current limits
+    min_price: Mapped[float | None]
+    max_price: Mapped[float | None]
+    warn_forecast_percent: Mapped[float] = mapped_column(default=15.0)
+    warn_week_percent: Mapped[float] = mapped_column(default=30.0)
+
+
+class Offer(OwnedRecord):
+    """A price-independent hourly offer: the same quantity at both price levels. Only a draft can
+    change; after that a new version follows."""
+
+    __tablename__ = "offer"
+    __table_args__ = (
+        UniqueConstraint("settlement_unit_id", "day", "version"),
+        *(
+            Index(
+                f"ix_offer_one_{state}",
+                "settlement_unit_id",
+                "day",
+                unique=True,
+                sqlite_where=text(f"state = '{state}'"),
+                postgresql_where=text(f"state = '{state}'"),
+            )
+            for state in ("draft", "approved")
+        ),
+    )
+
+    settlement_unit_id: Mapped[int] = mapped_column(ForeignKey("settlement_unit.id"))
+    day: Mapped[date]
+    version: Mapped[int]
+    state: Mapped[OfferState] = mapped_column(str_enum(OfferState), default=OfferState.DRAFT)
+    source: Mapped[OfferSource] = mapped_column(str_enum(OfferSource))
+    forecast_run_id: Mapped[int | None] = mapped_column(ForeignKey("forecast_run.id"))
+    min_price: Mapped[float | None]
+    max_price: Mapped[float | None]
+    note: Mapped[str | None] = mapped_column(String(500))
+    approved_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    approved_by_id: Mapped[int | None] = mapped_column(ForeignKey("user_account.id"))
+    hours: Mapped[list["OfferHour"]] = relationship(
+        order_by="OfferHour.hour", cascade="all, delete-orphan"
+    )
+
+
+class OfferHour(Base):
+    __tablename__ = "offer_hour"
+
+    offer_id: Mapped[int] = mapped_column(ForeignKey("offer.id"), primary_key=True)
+    hour: Mapped[datetime] = mapped_column(UtcDateTime, primary_key=True)
+    lots: Mapped[int]

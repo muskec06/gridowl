@@ -368,6 +368,15 @@ export const en = {
   "forecast.unit": "Settlement unit",
   "forecast.noUnit": "No consumption unit",
   "forecast.noUnitHint": "Add a settlement unit for consumption in the settings.",
+  "error.day_passed": "The delivery day has begun.",
+  "error.no_forecast": "There is no forecast of the day.",
+  "error.no_offer": "There is no version to copy.",
+  "error.hours_incomplete": "An offer has one quantity per hour.",
+  "error.not_a_draft": "Only a draft can change; make a new version.",
+  "error.offer_day_passed": "The delivery day has begun.",
+  "error.offer_prices_missing": "The price levels are missing.",
+  "error.offer_prices_order": "The minimum price must be below the maximum price.",
+  "error.offer_negative": "A quantity is negative.",
 } as const;
 
 export type MessageKey = keyof typeof en;
