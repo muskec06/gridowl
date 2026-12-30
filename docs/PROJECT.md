@@ -13,8 +13,8 @@ Close the daily loop of a small market participant without spreadsheets:
 5. compare what happened with what was offered and with settlement.
 
 First user is the owner (D-001): one supplier organization with five
-consumption meters in one district, one run-of-river hydro plant in an
-aggregator's portfolio and one solar plant. Today the supplier side runs on
+consumption meters in one district, one licensed run-of-river hydro plant in
+an aggregator's portfolio and one unlicensed solar plant. Today the supplier side runs on
 portal downloads, Python scripts and Excel. Later gridowl is sold as a
 product, so nothing owner-specific is hard-coded.
 
@@ -26,7 +26,7 @@ end customers, ancillary services, SCADA.
 | | Supplier (consumption portfolio) | Generation plant |
 | --- | --- | --- |
 | Meter data | consumption meters (OSOS) | plant meter (OSOS), later site data |
-| Day-ahead (GÖP) | forecast → price-independent hourly purchase offer | may be given by an aggregator; gridowl plans and follows results |
+| Day-ahead (GÖP) | forecast → price-independent hourly purchase offer | plan → hourly sale offer entered by the owner (D-012); unlicensed plants have none (D-013) |
 | TPYS | consumption KGÜP (negative), by 15:30 the day before | generation KGÜP and EAK |
 | EPYS | approved withdrawal, supplier settlement | approved supply, generation settlement |
 | Imbalance | matched purchase − actual consumption | actual generation − matched sale |

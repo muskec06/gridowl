@@ -24,7 +24,7 @@ Rules: CLAUDE.md → "Session routine".
 - What exists: docs only (PROJECT, forecasting, ui, integrations/*, DECISIONS D-001…D-011), scripts/check.sh (docs check), CI.
 - Next step will use: nothing yet; step 01 creates `backend/` and replaces the body of scripts/check.sh.
 - Run: bash scripts/check.sh
-- Open: owner to answer — first deployment server (fixed IP), whether the generation side's offers and KGÜP are entered by the aggregator.
+- Decision: owner's answers recorded as D-012 (owner enters generation offers and KGÜP), D-013 (solar plant unlicensed), D-014 (server later).
 
 ## Tried and rejected
 - (none)

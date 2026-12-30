@@ -13,3 +13,6 @@ D-008 | 2026-12-30 | plan | Weather forecast and archive are separate series; fo
 D-009 | 2026-12-30 | plan | Consumption meters enter by monthly Excel import first; their portal's web service is a later connector | owner's choice
 D-010 | 2026-12-30 | plan | Missing meter hours are filled from the previous day's same hour, flagged `filled`, replaced on arrival and excluded from training targets | owner's current rule, made explicit
 D-011 | 2026-12-30 | plan | Repository language English; UI Turkish and English | same as the owner's other repos
+D-012 | 2026-12-30 | plan | The owner enters the generation side's day-ahead offers and KGÜP himself; the generation profile gets the same offer and schedule flow as the supplier profile, the aggregator stays a dated portfolio relation in the data model | owner's answer
+D-013 | 2026-12-30 | plan | The solar plant is unlicensed: model plant license type (licensed | unlicensed) from the start; unlicensed plants notify EAK and KGÜP to TPYS but have no own day-ahead sale offer | owner's answer; TPYS rule since 2025-03
+D-014 | 2026-12-30 | plan | Deployment server and fixed IP are decided later; nothing before phase 5 depends on them | owner's answer
