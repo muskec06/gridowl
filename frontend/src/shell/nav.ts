@@ -12,6 +12,7 @@ import {
   Gauge,
   ListChecks,
   type LucideIcon,
+  Scale,
   Settings,
   TableProperties,
   TrendingUp,
@@ -26,6 +27,7 @@ export type PageKey =
   | "offers"
   | "generation"
   | "market"
+  | "settlement"
   | "jobs"
   | "settings";
 
@@ -36,6 +38,7 @@ export const PAGES: { key: PageKey; path: string; icon: LucideIcon }[] = [
   { key: "offers", path: "/offers", icon: TableProperties },
   { key: "generation", path: "/generation", icon: Zap },
   { key: "market", path: "/market", icon: ChartCandlestick },
+  { key: "settlement", path: "/settlement", icon: Scale },
   { key: "jobs", path: "/jobs", icon: ListChecks },
   { key: "settings", path: "/settings", icon: Settings },
 ];

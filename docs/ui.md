@@ -33,7 +33,7 @@ Grep the section you need.
 ## Shell
 
 - Left sidebar (collapsible): Today, Meters, Forecast, Offers, Generation,
-  Market, Jobs, Settings.
+  Market, Settlement, Jobs, Settings.
 - Top bar: organization switcher, delivery-day picker (today / tomorrow /
   date), connector health dots, notifications, language, theme, user.
 - Command palette (Ctrl+K) for navigation and "go to day".
@@ -58,6 +58,7 @@ ErrorState, Skeleton, DateRangePicker, FileDrop.
 | Offers | HourGrid in lots and MWh, forecast overlay, version list and diff, validation messages, export buttons | 3 |
 | Generation | plant cards (today, month), generation chart, availability and maintenance | 4 |
 | Market | PTF, SMF, system direction strip | 4 |
+| Settlement | approved energy (EPYS) beside the own readings, by month and meter; the hours of one meter | 7 |
 | Jobs | schedules, last runs, logs, manual trigger | 1 |
 | Settings | organizations, users, connectors and secrets, holidays, parameters | 0– |
 

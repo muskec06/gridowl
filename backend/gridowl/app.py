@@ -28,6 +28,7 @@ from gridowl.offers import api as offers_api
 from gridowl.offers import sending_api
 from gridowl.schedules import api as schedules_api
 from gridowl.settings import Settings, get_settings
+from gridowl.settlement import api as settlement_api
 from gridowl.weather import api as weather_api
 
 
@@ -80,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         sending_api.router,
         generation_api.router,
         schedules_api.router,
+        settlement_api.router,
         market_api.router,
         notify_api.router,
         jobs_api.router,

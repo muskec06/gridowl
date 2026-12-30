@@ -12,6 +12,7 @@ export const KINDS = [
   "send_trouble",
   "notice_trouble",
   "eak_outdated",
+  "settlement_changed",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -29,6 +30,9 @@ export interface Notification {
     due_at?: string;
     count?: number;
     job?: string;
+    party_id?: number;
+    /** First day of a settled month. */
+    month?: string;
   };
   created_at: string;
   read_at: string | null;

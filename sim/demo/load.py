@@ -12,7 +12,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from gridowl.connectors.service import market_data, weather_source
+from gridowl.connectors.service import market_data, settlement_source, weather_source
 from gridowl.core import records
 from gridowl.core.db import make_engine, make_session_factory
 from gridowl.core.models import Role, User
@@ -23,8 +23,10 @@ from gridowl.metering.imports import import_workbooks
 from gridowl.metering.models import Meter, Site
 from gridowl.metering.service import sync_meter
 from gridowl.settings import get_settings
+from gridowl.settlement import service as settlement
 from gridowl.weather.service import fetch_archive, fetch_forecast
 from sim.demo.forecasting import prepare
+from sim.demo.seed import connect_epys
 
 
 def main(folder: Path) -> None:
@@ -51,11 +53,19 @@ def main(folder: Path) -> None:
             stored = market.fetch_day_ahead(
                 session, prices, year_ago, today + timedelta(days=1), now
             ) + market.fetch_balancing(session, prices, year_ago, today, now)
+        account = connect_epys(session, admin, settings)
+        settled = 0
+        with settlement_source(account, settings) as source:
+            month = today.replace(day=1)
+            for _ in range(4):
+                settled += settlement.fetch(session, account, source, month, now)[0]
+                month = (month - timedelta(days=1)).replace(day=1)
         session.commit()
         prepare(session, admin, now, settings)
     print(f"demo readings: {sum(r.new for r in reports)} hours imported, {fetched} fetched")
     print(f"demo weather: {hours} hours")
     print(f"demo prices: {stored.new} values")
+    print(f"demo settlements: {settled} versions")
     print(f"demo gaps: {filled} hours filled until their readings arrive")
 
 

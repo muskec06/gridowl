@@ -20,6 +20,7 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.SEND_TROUBLE: "Teklif gönderimi tamamlanmadı",
         Kind.NOTICE_TROUBLE: "TPYS bildirimi tamamlanmadı",
         Kind.EAK_OUTDATED: "TPYS'deki EAK güncel değil",
+        Kind.SETTLEMENT_CHANGED: "Onaylı sayaç verileri değişti",
     },
     Locale.EN: {
         Kind.FORECAST_READY: "Forecast ready",
@@ -30,6 +31,7 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.SEND_TROUBLE: "The offer was not sent properly",
         Kind.NOTICE_TROUBLE: "The TPYS notice was not sent properly",
         Kind.EAK_OUTDATED: "The EAK at TPYS is out of date",
+        Kind.SETTLEMENT_CHANGED: "Approved meter data changed",
     },
 }
 LINES: dict[Locale, dict[Kind, str]] = {
@@ -45,6 +47,7 @@ LINES: dict[Locale, dict[Kind, str]] = {
         "doğrulanamadı.",
         Kind.EAK_OUTDATED: "{unit}, teslim günü {day}: emre amade güç, TPYS'ye bildirilenden "
         "farklı.",
+        Kind.SETTLEMENT_CHANGED: "{unit}, {month}: EPYS'de yeni sürüm yayımlandı.",
     },
     Locale.EN: {
         Kind.FORECAST_READY: "{unit}, delivery day {day}: the forecast is ready.",
@@ -58,6 +61,7 @@ LINES: dict[Locale, dict[Kind, str]] = {
         "confirmed.",
         Kind.EAK_OUTDATED: "{unit}, delivery day {day}: the available power differs from what "
         "TPYS was told.",
+        Kind.SETTLEMENT_CHANGED: "{unit}, {month}: a new version was published at EPYS.",
     },
 }
 JOBS: dict[Locale, dict[str, str]] = {
@@ -101,6 +105,8 @@ def line(row: Notification, locale: Locale) -> str:
     known = {name: str(value) for name, value in row.data.items()}
     if "day" in known:
         known["day"] = f"{date.fromisoformat(known['day']):%d.%m.%Y}"
+    if "month" in known:
+        known["month"] = f"{date.fromisoformat(known['month']):%m.%Y}"
     if "due_at" in known:
         known["time"] = f"{datetime.fromisoformat(known['due_at']).astimezone(MARKET_TZ):%H:%M}"
     if "job" in known:

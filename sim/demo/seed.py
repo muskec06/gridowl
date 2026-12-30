@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from gridowl.connectors.base import ParticipantRole
 from gridowl.connectors.models import ConnectorAccount, ConnectorKind
 from gridowl.connectors.schemas import AccountIn
-from gridowl.connectors.service import save_account
+from gridowl.connectors.service import market_account, save_account
 from gridowl.core import records
 from gridowl.core.db import make_engine, make_session_factory
 from gridowl.core.models import Role, User
@@ -52,6 +52,23 @@ def _portal(
         password=PASSWORD,
     )
     return save_account(session, account, user, settings)
+
+
+def connect_epys(session: Session, user: User, settings: Settings) -> ConnectorAccount:
+    """The supplier's connection to the simulated settlement system; made once."""
+    supplier = next(p for p in records.list_own(session, Party, user) if p.name == "Demo Supply")
+    account = market_account(session, supplier.id, ConnectorKind.EPYS)
+    if account:
+        return account
+    data = AccountIn(
+        name="Demo EPYS",
+        kind=ConnectorKind.EPYS,
+        base_url=f"http://{settings.connector_hosts[0]}/epys",
+        user_name=USER,
+        password=PASSWORD,
+        party_id=supplier.id,
+    )
+    return save_account(session, data, user, settings)
 
 
 def seed_master_data(session: Session, user: User, settings: Settings) -> bool:

@@ -11,14 +11,15 @@ from sqlalchemy.orm import Session
 
 from gridowl.connectors.base import ApprovedMeter, SettlementSource, SettlementVersion
 from gridowl.connectors.models import ConnectorAccount
+from gridowl.settlement.comparison import changed_since, history
 from gridowl.settlement.models import SettledMeter, SettledReading, Settlement
+
+__all__ = ["changed_since", "fetch", "history", "latest"]
 
 
 def latest(session: Session, party_id: int, period: date) -> Settlement | None:
     """The settlement of the month that counts now."""
-    s = Settlement
-    query = select(s).where(s.party_id == party_id, s.period == period)
-    return session.scalars(query.order_by(s.version.desc(), s.published_at.desc())).first()
+    return next(iter(history(session, party_id, period)), None)
 
 
 def _store(

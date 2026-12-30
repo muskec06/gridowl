@@ -34,3 +34,10 @@ Left in 05: contract tests and one schedule on the test system, error codes.
 - Decision: none.
 - Open/problem: the page check uses made answers, because the simulated TPYS keeps its windows of the day; the way through the API is covered by gridowl/schedules/tests.
 
+### phase-6/03-eak-during-the-day — done (d7ce1e6)
+- What exists: `send_availability(…, explanation)` (setGerekceliEak), in schedules/service.py `_justified`, `_keeping`, `_covers`, `outdated`, columns `reason`, `explanation`; notification `eak_outdated`; frontend `notices/OutdatedAvailability` on the plant page.
+- Next step will use: `ScheduleGateway`, `connectors/tpys_xml.py`, `connectors.service.schedule_gateway`, `market_accounts` (GÖP only so far), job pattern in offers/jobs.py, `PlanEditor`.
+- Run: `cd backend && uv run pytest -q gridowl/schedules`
+- Decision: D-062, D-063.
+- Open/problem: when setGerekceliEak is open, and whether hours that have begun may change, is assumed.
+

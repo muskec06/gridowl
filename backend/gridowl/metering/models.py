@@ -93,7 +93,10 @@ class PortfolioMembership(OwnedRecord):
 
 class Meter(OwnedRecord):
     __tablename__ = "meter"
-    __table_args__ = (UniqueConstraint("organization_id", "external_id"),)
+    __table_args__ = (
+        UniqueConstraint("organization_id", "external_id"),
+        UniqueConstraint("organization_id", "code"),
+    )
 
     name: Mapped[str] = mapped_column(String(200))
     external_id: Mapped[str] = mapped_column(String(64))  # id in the metering portal

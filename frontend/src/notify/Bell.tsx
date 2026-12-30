@@ -8,7 +8,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { Menu } from "@/components/Menu";
 import { SkeletonRows } from "@/components/Skeleton";
 import { en, type MessageKey } from "@/i18n/en";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatMonth } from "@/lib/format";
 import { type Translate, usePreferences } from "@/preferences";
 
 const LOOK: Record<Kind, { icon: typeof Clock; colour: string }> = {
@@ -20,6 +20,7 @@ const LOOK: Record<Kind, { icon: typeof Clock; colour: string }> = {
   send_trouble: { icon: CircleAlert, colour: "text-fail" },
   notice_trouble: { icon: CircleAlert, colour: "text-fail" },
   eak_outdated: { icon: Clock, colour: "text-wait" },
+  settlement_changed: { icon: Clock, colour: "text-wait" },
 };
 
 /** Where the matter is dealt with. */
@@ -37,6 +38,8 @@ export function placeOf({ kind, data }: Notification): string {
       return data.plant_id
         ? `/generation/${data.plant_id}/plan?day=${data.day}`
         : `/offers${unitDay}`;
+    case "settlement_changed":
+      return `/settlement?month=${data.month}.${data.party_id}`;
     case "send_trouble":
       return `/offers?day=${data.day}`;
     default:
@@ -49,6 +52,10 @@ function detail({ data }: Notification, t: Translate, locale: "tr" | "en"): stri
   if (data.job) {
     const key = `job.${data.job}`;
     return key in en ? t(key as MessageKey) : data.job;
+  }
+  if (data.month) {
+    const [year, month] = data.month.split("-").map(Number) as [number, number];
+    return `${data.unit} · ${formatMonth(year, month, locale)}`;
   }
   return [data.unit, data.day && formatDate(data.day, locale)].filter(Boolean).join(" · ");
 }

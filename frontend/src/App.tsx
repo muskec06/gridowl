@@ -17,6 +17,7 @@ import { OffersPage } from "@/pages/OffersPage";
 import { PlanPage } from "@/pages/PlanPage";
 import { PlantPage } from "@/pages/PlantPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { SettlementPage } from "@/pages/SettlementPage";
 import { TodayPage } from "@/pages/TodayPage";
 import { HAD_STORED_LOCALE, usePreferences } from "@/preferences";
 import { PAGES, type PageKey } from "@/shell/nav";
@@ -30,6 +31,7 @@ const CONTENT: Record<PageKey, ReactNode> = {
   meters: <MetersPage />,
   offers: <OffersPage />,
   settings: <SettingsPage />,
+  settlement: <SettlementPage />,
   today: <TodayPage />,
 };
 

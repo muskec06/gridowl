@@ -16,12 +16,13 @@ from gridowl.forecast.models import Method
 from gridowl.generation import service as generation
 from gridowl.jobs import service as jobs
 from gridowl.metering import service as metering
-from gridowl.metering.models import SettlementUnit
+from gridowl.metering.models import Party, SettlementUnit
 from gridowl.notify.models import Kind
 from gridowl.offers import sending
 from gridowl.offers import service as offers
 from gridowl.offers import today as loop
 from gridowl.schedules import service as schedules
+from gridowl.settlement import service as settlement
 
 NEAR = timedelta(hours=1)  # before a target time, as the page "Today" shows it
 
@@ -70,6 +71,14 @@ def current(session: Session, organization_id: int, now: datetime) -> list[Event
         for row in schedules.outdated(session, organization_id, day):
             about = _notice(session, session.get_one(SettlementUnit, row.settlement_unit_id), day)
             found.append(Event(Kind.EAK_OUTDATED, f"eak {row.id}", about))
+
+    for row in settlement.changed_since(session, organization_id, day_start(today)):
+        about = {
+            "unit": session.get_one(Party, row.party_id).name,
+            "party_id": row.party_id,
+            "month": row.period.isoformat(),
+        }
+        found.append(Event(Kind.SETTLEMENT_CHANGED, f"settlement {row.id}", about))
 
     # before that hour a late reading is normal and helps nobody to know
     if now >= loop.due_at(tomorrow, targets.readings) - NEAR:

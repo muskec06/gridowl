@@ -29,7 +29,7 @@ from gridowl.metering.models import Meter, Quality, SettlementUnit, Site
 from gridowl.settings import Settings, get_settings
 from gridowl.weather.models import WeatherActual, WeatherForecast
 from sim.demo import consumption, weather
-from sim.demo.seed import seed_master_data
+from sim.demo.seed import connect_epys, seed_master_data
 
 DAY = timedelta(days=1)
 PAST_ISSUES = 14  # days with a forecast from before the demo was started
@@ -146,6 +146,7 @@ def main() -> None:
         admin = _organization(session, "Demo Forecast", "forecast", settings)
         hour = now.replace(minute=0, second=0, microsecond=0)
         _history(session, admin, now, hour - consumption.USUAL_DELAY)
+        connect_epys(session, admin, settings)
         prepare(session, admin, now, settings)
 
         admin = _organization(session, "Demo Loop", "loop", settings)
