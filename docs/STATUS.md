@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-5/01-cas-sign-in.md
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-5/02-gop-gateway.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-4-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
@@ -12,20 +12,13 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 CAS sign-in | docs/steps/phase-5/01-cas-sign-in.md | pending |
+| 01 CAS sign-in | docs/steps/phase-5/01-cas-sign-in.md | done |
 | 02 GÖP gateway and simulator | docs/steps/phase-5/02-gop-gateway.md | pending |
 | 03 Send an approved offer | docs/steps/phase-5/03-send-offer.md | pending |
 | 04 Matching results | docs/steps/phase-5/04-results.md | pending |
 | 05 EPİAŞ test environment (gate) | docs/steps/phase-5/05-test-environment-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-4/03-schedules — done (d704e7a)
-- What exists: `generation/plans.py` (`create`, `change`, `check`, `approve`, `export`, `schedules`), tables `plan`/`plan_hour`, `/api/plans…`; `connectors/tpys_files.schedule` (KGÜP layout for plans and offers); `offers.today` step `scheduled` and `plant_steps`; `PlanPage`, `generation/PlanEditor`; `HourGrid` with `format={TENTHS}`; `lib/unsaved` for any draft; `LinkButton`.
-- Next step will use: `connectors/base.py` interface + `sim/` pattern for a market data source.
-- Run: `npx playwright test --trace off e2e/plan.spec.ts`
-- Decision: D-049, D-050.
-- Open/problem: KGÜP layout assumed (owner's template needed), 0.1 MW steps are coarse below 1 MW; nobody is notified yet when a plan is missing. Fixed: in-memory simulators shared mail port 8125, so parallel tests could collide.
 
 ### phase-4/04-market-data — done (8980cd8)
 - What exists: `market/` (`MarketValue` with versions, `service.store/hours/fetch_day_ahead/fetch_balancing`, jobs `market-day-ahead`, `market-balancing`), `connectors/transparency.py` (`TransparencyClient`), `connectors/service.market_data`, `sim/transparency`, `sim/demo/market.py`.
@@ -40,6 +33,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cd frontend && npx playwright test --trace off e2e/market.spec.ts`
 - Decision: D-052 (income estimate).
 - Open/problem: found by the walk and fixed: plant links lost the chosen day, stepped charts did not draw the last hour. Phase 5 writes to a market system, only in the simulator until the owner allows more.
+
+### phase-5/01-cas-sign-in — done (9dc7abe)
+- What exists: `connectors/cas.py` (`CasClient.ticket/service_ticket/sign_in/forget`, `TicketStore`), account kind `gop`, `connectors.service.test_account`, setting `cas_url`, `sim/cas` (`CasSimulator.knows/use`, one instance for all simulators), docs/integrations/epias-cas.md.
+- Next step will use: `CasClient.service_ticket(service)` per request, `connectors.service._using(account, settings)`, `CasSimulator.use(st, service)`.
+- Run: `cd backend && uv run pytest -q gridowl/connectors`
+- Decision: D-053.
+- Open/problem: what `service` must be for GÖP is assumed. The HTTP library logged addresses, which hold the TGT: silenced in `connectors/http.py`, guarded by a test.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
