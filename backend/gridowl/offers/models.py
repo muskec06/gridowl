@@ -8,6 +8,7 @@ from enum import StrEnum
 from sqlalchemy import JSON, ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from gridowl.connectors.outbox import OPEN_SQL, SendingRecord
 from gridowl.core.db import Base, UtcDateTime, str_enum
 from gridowl.core.records import OwnedRecord
 
@@ -97,15 +98,7 @@ class OfferHour(Base):
     lots: Mapped[int]
 
 
-class SendState(StrEnum):
-    SENDING = "sending"  # on its way, or the program ended meanwhile
-    UNKNOWN = "unknown"  # no clear answer: the market must be read
-    CONFIRMED = "confirmed"  # read back: the market holds these numbers
-    DIFFERENT = "different"  # the market holds something else
-    FAILED = "failed"  # the market does not have it
-
-
-class OfferSending(OwnedRecord):
+class OfferSending(SendingRecord):
     """One attempt to give the approved offers of a day to the market, or the finding that it has
     them already. The market holds one offer per participant, so its units go out as one."""
 
@@ -118,28 +111,21 @@ class OfferSending(OwnedRecord):
             "party_id",
             "day",
             unique=True,
-            sqlite_where=text("state IN ('sending', 'unknown')"),
-            postgresql_where=text("state IN ('sending', 'unknown')"),
+            sqlite_where=text(OPEN_SQL),
+            postgresql_where=text(OPEN_SQL),
         ),
     )
 
     party_id: Mapped[int] = mapped_column(ForeignKey("party.id"))  # the participant
-    connector_account_id: Mapped[int] = mapped_column(ForeignKey("connector_account.id"))
     day: Mapped[date]
-    state: Mapped[SendState] = mapped_column(str_enum(SendState))
     # what the market's support asks for; empty when nothing was sent
     transaction: Mapped[str | None] = mapped_column(String(36))
-    started_at: Mapped[datetime] = mapped_column(UtcDateTime)
-    started_by_id: Mapped[int | None] = mapped_column(ForeignKey("user_account.id"))
-    checked_at: Mapped[datetime | None] = mapped_column(UtcDateTime)  # when the market was read
     offer_ids: Mapped[list[int]] = mapped_column(JSON)
     lots: Mapped[list[int]] = mapped_column(JSON)  # 24; purchase positive, sale negative
     min_price: Mapped[float]
     max_price: Mapped[float]
     version_before: Mapped[int | None]  # what the market held before
     market_version: Mapped[int | None]
-    error: Mapped[str | None] = mapped_column(String(64))
-    message: Mapped[str | None] = mapped_column(String(500))  # the market's own words
 
 
 class OfferResult(OwnedRecord):

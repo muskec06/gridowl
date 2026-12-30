@@ -25,3 +25,10 @@ Left in 05: contract tests and one day on the test environment, phase-end report
 - Decision: D-054 (never sent twice).
 - Open/problem: an offer belongs to the participant, not to a unit: step 03 must net the units. Opening hours, limits and the 401 are assumed (epias-gop.md).
 
+### phase-5/03-send-offer — done (7eb4df6)
+- What exists: `offers/sending.py` (`plan`, `preview`, `send`, `check`, `latest`, `at_market`, `trouble`), table `offer_sending`, `offers/sending_api.py` (`/api/market-offer`, `/preview`, `/send`, `/check`), `ConnectorAccount.party_id` and `.mode`, notification `send_trouble`, frontend `offers/MarketOffer`, `offers/SendDialog`, simulator switches `drop_next_offer`, `refuse_next_offer`.
+- Next step will use: `connectors.service.market_account(session, party_id)`, `offer_gateway`, `sending.latest(session, party_id, day)`, `metering.service.acting_party_id`.
+- Run: `cd backend && uv run pytest -q gridowl/offers/tests/test_sending.py`
+- Decision: D-055, D-056.
+- Open/problem: only the simulator was used; whether the real market nets units the same way is assumed (epias-gop.md).
+

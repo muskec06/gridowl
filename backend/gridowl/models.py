@@ -12,6 +12,7 @@ from gridowl.market import models as market
 from gridowl.metering import models as metering
 from gridowl.notify import models as notify
 from gridowl.offers import models as offers
+from gridowl.schedules import models as schedules
 from gridowl.weather import models as weather
 
 __all__ = [
@@ -25,5 +26,6 @@ __all__ = [
     "metering",
     "notify",
     "offers",
+    "schedules",
     "weather",
 ]

@@ -199,9 +199,29 @@ def approve(session: Session, plant: Plant, plan: Plan, user: User) -> Plan:
     return plan
 
 
-def _notifying(session: Session, unit_id: int) -> list[Plant]:
+def notifying(session: Session, unit_id: int) -> list[Plant]:
     query = select(Plant).where(Plant.settlement_unit_id == unit_id, Plant.schedule_notification)
     return list(session.scalars(query.order_by(Plant.id)))
+
+
+def unit_plans(session: Session, unit: SettlementUnit, day: date) -> list[Plan]:
+    """The approved plan of every plant that counts for the unit's KGÜP; refused if one lacks."""
+    counted: list[Plan] = []
+    for plant in notifying(session, unit.id):
+        plan = approved(session, plant, day)
+        if plan is None:
+            raise Problem("unit_plan_missing", "a plant of the unit has no approved plan")
+        _refuse_blocked(session, plant, plan)
+        counted.append(plan)
+    return counted
+
+
+def total_mw(counted: Sequence[Plan]) -> list[Decimal]:
+    """The unit's schedule: the sum of its plants."""
+    return [
+        Decimal(sum(hour.tenths for hour in hours)) / 10
+        for hours in zip(*(plan.hours for plan in counted), strict=True)
+    ]
 
 
 def export(session: Session, plant: Plant, plan: Plan, user: User) -> tuple[str, bytes]:
@@ -214,18 +234,8 @@ def export(session: Session, plant: Plant, plan: Plan, user: User) -> tuple[str,
     unit = session.get(SettlementUnit, plant.settlement_unit_id or 0)
     if unit is None or not unit.code:
         raise Problem("unit_code_missing", "the settlement unit has no EIC code")
-    counted: list[Plan] = []
-    for other in _notifying(session, unit.id):
-        its_plan = approved(session, other, plan.day)
-        if its_plan is None:
-            raise Problem("unit_plan_missing", "another plant of the unit has no approved plan")
-        _refuse_blocked(session, other, its_plan)
-        counted.append(its_plan)
-    total = [
-        Decimal(sum(hour.tenths for hour in hours)) / 10
-        for hours in zip(*(p.hours for p in counted), strict=True)
-    ]
-    content = tpys_files.schedule(plan.day, unit.code, total)
+    counted = unit_plans(session, unit, plan.day)
+    content = tpys_files.schedule(plan.day, unit.code, total_mw(counted))
     versions = "-".join(f"v{p.version}" for p in counted)
     name = f"KGUP_{plan.day.isoformat()}_{plain_name(unit.name) or unit.id}_{versions}.csv"
     after = {
@@ -277,7 +287,7 @@ def schedules(session: Session, organization_id: int, day: date) -> list[UnitSch
     )
     found: list[UnitSchedule] = []
     for unit in session.scalars(query):
-        plants = _notifying(session, unit.id)
+        plants = notifying(session, unit.id)
         plans = [approved(session, plant, day) for plant in plants]
         lacking = next((p.id for p, plan in zip(plants, plans, strict=True) if plan is None), None)
         made_at = None

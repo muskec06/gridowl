@@ -60,11 +60,14 @@ def hourly_offer(offer: Offer, unit: SettlementUnit) -> bytes:
     )
 
 
-def schedule(offer: Offer, unit: SettlementUnit) -> bytes:
-    """The mean power of each hour; consumption is negative."""
+def mean_power(offer: Offer, unit: SettlementUnit) -> list[Decimal]:
+    """MW of each hour; production is positive, consumption negative."""
     sign = -1 if unit.direction is Direction.CONSUMPTION else 1
-    megawatts = [Decimal(sign * hour.lots) / LOTS_PER_MWH for hour in offer.hours]
-    return tpys_files.schedule(offer.day, unit.code or "", megawatts)
+    return [Decimal(sign * hour.lots) / LOTS_PER_MWH for hour in offer.hours]
+
+
+def schedule(offer: Offer, unit: SettlementUnit) -> bytes:
+    return tpys_files.schedule(offer.day, unit.code or "", mean_power(offer, unit))
 
 
 def file_name(kind: FileKind, offer: Offer, unit: SettlementUnit) -> str:

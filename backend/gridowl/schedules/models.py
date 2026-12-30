@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""What was given to the system operator."""
+
+from datetime import date
+from enum import StrEnum
+
+from sqlalchemy import JSON, ForeignKey, Index, text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from gridowl.connectors.outbox import OPEN_SQL, SendingRecord
+from gridowl.core.db import str_enum
+
+
+class NoticeKind(StrEnum):
+    SCHEDULE = "schedule"  # KGÜP
+    AVAILABILITY = "availability"  # EAK
+
+
+class ScheduleSending(SendingRecord):
+    """One attempt to give the KGÜP or the EAK of a unit's day to TPYS, or the finding that it has
+    it already."""
+
+    __tablename__ = "schedule_sending"
+    __table_args__ = (
+        Index("ix_schedule_sending_day", "settlement_unit_id", "day", "kind"),
+        # the claim that keeps two people, or two clicks, from sending at once
+        Index(
+            "ix_schedule_sending_open",
+            "settlement_unit_id",
+            "day",
+            "kind",
+            unique=True,
+            sqlite_where=text(OPEN_SQL),
+            postgresql_where=text(OPEN_SQL),
+        ),
+    )
+
+    settlement_unit_id: Mapped[int] = mapped_column(ForeignKey("settlement_unit.id"))
+    party_id: Mapped[int] = mapped_column(ForeignKey("party.id"))  # in whose name
+    day: Mapped[date]
+    kind: Mapped[NoticeKind] = mapped_column(str_enum(NoticeKind))
+    found: Mapped[bool]  # it was there already; nothing was sent from here
+    # 24 values; production positive, consumption negative
+    megawatts: Mapped[list[float]] = mapped_column(JSON)
+    before: Mapped[list[float] | None] = mapped_column(JSON)  # what TPYS held before
+    sources: Mapped[list[int]] = mapped_column(JSON)  # approved plans, or the approved offer

@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from gridowl.connectors import service as connectors
 from gridowl.connectors.base import MarketOffer, WriteMode
+from gridowl.connectors.outbox import SendState
 from gridowl.core import records
 from gridowl.core.auth import CurrentUser, OperatorUser
 from gridowl.core.db import SessionDep
@@ -18,7 +19,7 @@ from gridowl.core.time import utc_now
 from gridowl.metering import service as metering
 from gridowl.metering.models import Party, SettlementUnit
 from gridowl.offers import results, sending
-from gridowl.offers.models import OfferSending, SendState
+from gridowl.offers.models import OfferSending
 
 router = APIRouter(prefix="/market-offer", tags=["market offer"])
 

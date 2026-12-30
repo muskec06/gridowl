@@ -51,7 +51,7 @@ test("an approved offer goes to the market once, after its total was typed", asy
   await page.screenshot({ path: `${SHOTS}/send-done.png` });
 
   await page.getByRole("button", { name: "Piyasaya gönder" }).click();
-  await expect(dialog.getByText("Bu teklifin aynısı zaten piyasada.")).toBeVisible();
+  await expect(dialog.getByText("Bu sayıların aynısı zaten sistemde.")).toBeVisible();
   await expect(send).toHaveCount(0);
   await page.goto(`/?day=${day}`);
   const step = page.getByRole("listitem").filter({ hasText: "Teklif piyasada" });

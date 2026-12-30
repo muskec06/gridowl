@@ -1,23 +1,19 @@
 # SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 # Copyright (C) 2026 Mustafa Keceli
-"""Gives the approved offers of a day to the day-ahead market, when a person says so.
-
-Nothing is sent twice: a row claims the day before the market is asked, and stays open while the
-outcome is not known. Then only reading the market closes it."""
+"""Gives the approved offers of a day to the day-ahead market, when a person says so."""
 
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from uuid import uuid4
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from gridowl.connectors import outbox
 from gridowl.connectors import service as connectors
 from gridowl.connectors.base import (
-    UNKNOWN_OUTCOME,
     ConnectorError,
     MarketOffer,
     OfferGateway,
@@ -28,21 +24,17 @@ from gridowl.connectors.base import (
     WriteMode,
 )
 from gridowl.connectors.models import ConnectorAccount
-from gridowl.core import audit, records
+from gridowl.connectors.outbox import GOOD, OPEN, SendState, state_of
 from gridowl.core.errors import Problem
 from gridowl.core.models import User
 from gridowl.core.time import utc_now
 from gridowl.metering import service as metering
 from gridowl.metering.models import Direction, Party, SettlementUnit
 from gridowl.offers import service
-from gridowl.offers.models import Offer, OfferSending, SendState
+from gridowl.offers.models import Offer, OfferSending
 from gridowl.settings import Settings
 
 PERIODS = range(1, 25)
-OPEN = (SendState.SENDING, SendState.UNKNOWN)
-LOOKING = timedelta(minutes=1)  # an answer older than this is too old to send on
-RUNNING = timedelta(minutes=10)  # longer than the requests of one sending can take
-ARRIVING = timedelta(minutes=1)  # until then an offer without an answer may still come in
 
 
 @dataclass(frozen=True)
@@ -121,13 +113,6 @@ def latest(session: Session, party_id: int, day: date) -> OfferSending | None:
     return session.scalars(query.order_by(OfferSending.id.desc())).first()
 
 
-def state_of(row: OfferSending, now: datetime) -> SendState:
-    """A sending that takes too long was cut off: its outcome is not known."""
-    if row.state is SendState.SENDING and now >= row.started_at + RUNNING:
-        return SendState.UNKNOWN
-    return row.state
-
-
 def at_market(row: OfferSending | None, offer: Offer) -> bool:
     return row is not None and row.state is SendState.CONFIRMED and offer.id in row.offer_ids
 
@@ -181,57 +166,18 @@ def preview(session: Session, party_id: int, day: date, settings: Settings) -> P
     return found
 
 
-def _finish(
-    session: Session,
-    row: OfferSending,
-    state: SendState,
-    user: User,
-    error: str | None = None,
-    message: str | None = None,
-) -> None:
-    before = records.snapshot(row)
-    row.state, row.error = state, error
-    row.message = message[:500] if message else None
-    session.flush()
-    after = records.snapshot(row)
-    audit.record(session, "result", "offer_sending", row.id, user=user, before=before, after=after)
-    session.commit()
-
-
 def _compare(row: OfferSending, held: MarketOffer | None) -> bool:
     row.checked_at = utc_now()
     row.market_version = held.version if held else None
     return _same(held, row.lots, (row.min_price, row.max_price))
 
 
-def _transmit(session: Session, gateway: OfferGateway, row: OfferSending, user: User) -> None:
-    """The one request that binds, and the look at what became of it."""
+def _give(gateway: OfferGateway, row: OfferSending) -> None:
     points = [
         (OfferPoint(row.min_price, lots), OfferPoint(row.max_price, lots)) for lots in row.lots
     ]
     periods = [OfferPeriod(n, pair) for n, pair in zip(PERIODS, points, strict=True)]
-    code = message = None
-    try:
-        gateway.send_offer(row.day, periods, row.transaction or "")
-    except ConnectorError as error:
-        code, message = error.code, str(error)
-        if code != UNKNOWN_OUTCOME:
-            _finish(session, row, SendState.FAILED, user, code, message)
-            return
-    except Exception:
-        _finish(session, row, SendState.UNKNOWN, user, UNKNOWN_OUTCOME)
-        raise
-    try:
-        same = _compare(row, gateway.offer(row.day))
-    except ConnectorError as error:
-        _finish(session, row, SendState.UNKNOWN, user, error.code, message or str(error))
-        return
-    if same:
-        _finish(session, row, SendState.CONFIRMED, user)
-    elif code:  # without an answer it may still come in; a person looks again
-        _finish(session, row, SendState.UNKNOWN, user, code, message)
-    else:
-        _finish(session, row, SendState.DIFFERENT, user)
+    gateway.send_offer(row.day, periods, row.transaction or "")
 
 
 def _row(
@@ -279,13 +225,7 @@ def send(
         raise Problem("send_total", "the total does not match", status=422, field="total_lots")
     row = _row(account, day, wanted, user, seen_version)
     row.transaction = str(uuid4())
-    session.add(row)
-    try:
-        session.commit()
-    except IntegrityError:
-        session.rollback()
-        raise Problem("send_open", "an earlier sending is not closed") from None
-
+    outbox.claim(session, row)
     with _market(session, account, settings, WriteMode.APPROVE) as gateway:
         try:
             found = _look(gateway, day, wanted)
@@ -293,16 +233,17 @@ def send(
                 raise Problem(found.problems[0], "the market would not take it")
             if (found.held.version if found.held else None) != seen_version:
                 raise Problem("send_changed", "the offer at the market has changed meanwhile")
-            if utc_now() > row.started_at + LOOKING:
-                raise Problem("send_slow", "the market answers too slowly")
         except (Problem, ConnectorError):
-            session.delete(row)  # nothing was sent
-            session.commit()
+            outbox.withdraw(session, row)
             raise
-        after = records.snapshot(row)
-        audit.record(session, "send", "offer_sending", row.id, user=user, after=after)
-        session.commit()
-        _transmit(session, gateway, row, user)
+        outbox.transmit(
+            session,
+            row,
+            user,
+            utc_now(),
+            give=lambda: _give(gateway, row),
+            compare=lambda: _compare(row, gateway.offer(day)),
+        )
     return row
 
 
@@ -324,21 +265,13 @@ def check(
         row = _row(account, day, wanted, user, held.version if held else None)
         session.add(row)
         _compare(row, held)
-        _finish(session, row, SendState.CONFIRMED, user)
+        outbox.finish(session, row, SendState.CONFIRMED, user)
         return row
     if row is None:
         return None
-    if _compare(row, held):
-        _finish(session, row, SendState.CONFIRMED, user)
-    elif row.state is SendState.FAILED:
-        session.commit()
-    elif row.state in OPEN and row.market_version == row.version_before:
-        if now < row.started_at + ARRIVING:
-            _finish(session, row, SendState.UNKNOWN, user, UNKNOWN_OUTCOME, row.message)
-        else:
-            _finish(session, row, SendState.FAILED, user, "send_not_arrived")
-    else:
-        _finish(session, row, SendState.DIFFERENT, user)
+    same = _compare(row, held)
+    untouched = row.market_version == row.version_before
+    outbox.settle(session, row, user, now, same=same, untouched=untouched)
     return row
 
 
@@ -352,5 +285,4 @@ def trouble(
         .distinct()
     )
     rows = [latest(session, party_id, day) for party_id, day in session.execute(query)]
-    good = (SendState.CONFIRMED, SendState.SENDING)
-    return [row for row in rows if row and state_of(row, now) not in good]
+    return [row for row in rows if row and state_of(row, now) not in GOOD]

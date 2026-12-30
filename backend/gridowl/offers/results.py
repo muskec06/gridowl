@@ -12,13 +12,14 @@ from sqlalchemy.orm import Session
 
 from gridowl.connectors.base import MatchedHour, OfferGateway
 from gridowl.connectors.models import ConnectorAccount
+from gridowl.connectors.outbox import SendState
 from gridowl.core.time import day_hours
 from gridowl.forecast import service as forecast
 from gridowl.market import service as market
 from gridowl.metering.models import Direction
 from gridowl.offers import sending
 from gridowl.offers.lots import to_mwh
-from gridowl.offers.models import OfferResult, SendState
+from gridowl.offers.models import OfferResult
 
 PRICE_STEP = 0.005  # prices are published with two decimals
 

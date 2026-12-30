@@ -174,11 +174,11 @@ def test_a_program_that_ended_while_sending(
     approve(20)
     body = desk.body()
 
-    def nothing(*_: Any) -> None:
+    def nothing(*_: Any, **__: Any) -> None:
         return None
 
     with monkeypatch.context() as patch:
-        patch.setattr(sending, "_transmit", nothing)
+        patch.setattr(sending.outbox, "transmit", nothing)
         assert desk.send(body)["last"]["state"] == "sending"
     assert desk.check()["code"] == "send_running"
     clock.now += timedelta(minutes=11)
