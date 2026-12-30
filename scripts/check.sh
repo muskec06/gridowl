@@ -18,7 +18,7 @@ step headers . python3 scripts/check_headers.py
 step ruff backend $run ruff check --quiet . ../scripts ../sim
 step format backend $run ruff format --check . ../scripts ../sim
 step pyright backend $run pyright
-step pytest backend $run pytest -q
+step pytest backend $run pytest -q -n 3 --dist loadfile
 step oxlint frontend npm run -s lint
 step tsc frontend npm run -s types
 step vitest frontend npm run -s test

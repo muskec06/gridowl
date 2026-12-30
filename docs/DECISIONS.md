@@ -25,3 +25,4 @@ D-020 | 2026-12-30 | phase-0/03 | Inter is first in the font stack but its file 
 D-021 | 2026-12-30 | phase-0/03 | Own typed message files (src/i18n) instead of an i18n library; the delivery day lives in the address as `?day=` | two languages, no plural rules needed; a missing TR string is a type error
 D-022 | 2026-12-30 | phase-0/04 | Sign-in sessions are database rows (hash of a random cookie value), 12 h idle and 7 days at most, SameSite=Strict cookie; failed sign-ins are throttled per address and e-mail in memory | can be ended at once from the server; one process (D-005)
 D-023 | 2026-12-30 | phase-0/04 | The backend serves the built frontend (frontend/dist) from the same origin | one deployable, no cross-origin rules; page checks run against the real backend
+D-024 | 2026-12-30 | phase-0/05 | Demo series are functions of seed and hour from a fixed start day; clocks are injected into simulators | tests and demos give the same numbers for any range and date

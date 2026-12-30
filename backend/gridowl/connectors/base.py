@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""Interfaces of the external systems. A real client and its simulator twin implement the same one.
+
+Times are aware UTC datetimes and mark the start of an hour; ranges are start <= hour < end.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from decimal import Decimal
+from enum import StrEnum
+from typing import Protocol
+
+
+class ConnectorError(Exception):
+    """The external system could not be used; the message is safe to show to an operator."""
+
+
+class AuthenticationError(ConnectorError):
+    """The system refused the credentials."""
+
+
+class WriteMode(StrEnum):
+    """How a connector that writes to a market system may act. `auto` is set by the owner only."""
+
+    PREPARE = "prepare"  # produce the file or table, send nothing
+    APPROVE = "approve"  # send after a person confirms
+    AUTO = "auto"
+
+
+class ReadingQuality(StrEnum):
+    MEASURED = "measured"
+    ESTIMATED = "estimated"
+
+
+@dataclass(frozen=True)
+class RemoteMeter:
+    """A meter as the metering portal lists it."""
+
+    external_id: str
+    title: str
+    serial: str
+    is_plant: bool
+    last_reading_at: datetime | None
+
+
+@dataclass(frozen=True)
+class MeterReading:
+    start: datetime
+    consumption_mwh: Decimal
+    generation_mwh: Decimal
+    quality: ReadingQuality
+
+
+@dataclass(frozen=True)
+class WeatherHour:
+    """One hour of weather; `values` is keyed by Open-Meteo variable name."""
+
+    start: datetime
+    values: dict[str, float | None]
+
+
+@dataclass(frozen=True)
+class MarketPrice:
+    start: datetime
+    value: Decimal  # TRY/MWh
+
+
+@dataclass(frozen=True)
+class HourlyVolume:
+    """Energy of period 1..24 of a delivery day; purchases are positive, sales negative."""
+
+    period: int
+    volume_mwh: Decimal
+
+
+@dataclass(frozen=True)
+class SendResult:
+    accepted: bool
+    reference: str | None
+    messages: Sequence[str] = field(default_factory=tuple)
+
+
+class MeterSource(Protocol):
+    def meters(self) -> list[RemoteMeter]: ...
+
+    def readings(self, external_id: str, start: datetime, end: datetime) -> list[MeterReading]:
+        """Hours that have arrived; an hour the portal does not have yet is left out."""
+        ...
+
+
+class WeatherSource(Protocol):
+    def forecast(self, latitude: float, longitude: float, days: int) -> list[WeatherHour]: ...
+
+    def archive(
+        self, latitude: float, longitude: float, first: date, last: date
+    ) -> list[WeatherHour]: ...
+
+
+class MarketData(Protocol):
+    def day_ahead_prices(self, day: date) -> list[MarketPrice]: ...
+
+    def system_marginal_prices(self, day: date) -> list[MarketPrice]: ...
+
+
+class OfferGateway(Protocol):
+    def send_offer(
+        self, day: date, hours: Sequence[HourlyVolume], mode: WriteMode
+    ) -> SendResult: ...
+
+    def matched(self, day: date) -> list[HourlyVolume]: ...
+
+
+class ScheduleGateway(Protocol):
+    def send_schedule(
+        self, unit_code: str, day: date, hours: Sequence[HourlyVolume], mode: WriteMode
+    ) -> SendResult: ...
+
+    def schedule(self, unit_code: str, day: date) -> list[HourlyVolume]: ...
+
+
+class SettlementSource(Protocol):
+    def approved_readings(self, unit_code: str, first: date, last: date) -> list[MeterReading]: ...

@@ -11,7 +11,7 @@ SQLite here and the migrations are also checked on PostgreSQL in CI.
 | 01 Backend skeleton | 1015ed2 | FastAPI app, setup and check scripts, CI |
 | 02 Database layer | acc17ef | organizations, users, audit log, migrations |
 | 03 Frontend skeleton | 1f3a8c2 | shell, tokens, TR/EN, basic components |
-| 04 Auth and roles | (this push) | sign-in, roles, organization scoping, audit rows |
+| 04 Auth and roles | 8a9a86f | sign-in, roles, organization scoping, audit rows |
 
 ## Measurements
 | Metric | Value | Previous | Target |

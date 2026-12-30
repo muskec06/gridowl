@@ -145,4 +145,4 @@ Before stopping because context is nearly full or a problem cannot be solved:
 - Reply to the user in Turkish.
 
 ## Current phase
-Phase 0 — Foundation (docs/STATUS.md).
+Phase 1 — Master data and metering (docs/STATUS.md).

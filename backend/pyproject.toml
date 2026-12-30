@@ -14,10 +14,13 @@ dependencies = [
   "alembic>=1.14",
   "pg8000>=1.31",
   "argon2-cffi>=23.1",
+  "numpy>=2.1",
+  "pandas>=2.2",
+  "openpyxl>=3.1",
 ]
 
 [dependency-groups]
-dev = ["httpx2>=2.18", "pyright>=1.1.390", "pytest>=8.3", "ruff>=0.8"]
+dev = ["httpx2>=2.18", "pandas-stubs", "types-openpyxl", "pyright>=1.1.390", "pytest>=8.3", "pytest-xdist>=3.6", "ruff>=0.8"]
 
 [build-system]
 requires = ["hatchling"]
@@ -40,7 +43,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 "gridowl/migrations/versions/*" = ["E501"]
 
 [tool.pyright]
-include = ["gridowl"]
+include = ["gridowl", "../sim"]
 strict = ["gridowl"]
 pythonVersion = "3.12"
 venvPath = "."

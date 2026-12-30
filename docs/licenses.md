@@ -8,7 +8,7 @@ LGPL code is not imported, linked or copied (D-002).
 | --- | --- | --- |
 | FastAPI, pydantic, pydantic-settings | MIT | HTTP API, validation, settings |
 | Starlette, Uvicorn | BSD-3-Clause | ASGI framework and server |
-| pytest, ruff, pyright | MIT | tests, lint, types (development only) |
+| pytest, pytest-xdist, ruff, pyright | MIT | tests, lint, types (development only) |
 | httpx2 (with httpcore2, truststore) | BSD-3-Clause, MIT | HTTP client; API tests |
 | hatchling, uv | MIT, Apache-2.0/MIT | build, environment (development only) |
 | SQLAlchemy, Alembic, Mako | MIT | database access and migrations |
@@ -21,6 +21,9 @@ LGPL code is not imported, linked or copied (D-002).
 | Vite 7, plugin-react-swc, SWC, Tailwind CSS 3, PostCSS | MIT, Apache-2.0 | frontend build (development only) |
 | TypeScript, Playwright | Apache-2.0 | types, page checks (development only) |
 | oxlint, vitest, happy-dom, Testing Library | MIT | lint and tests (development only) |
+| pandas, NumPy | BSD-3-Clause (NumPy also 0BSD, MIT, CC0-1.0 parts) | time series |
+| openpyxl (with et-xmlfile) | MIT | Excel files |
+| pandas-stubs, types-openpyxl | BSD-3-Clause, Apache-2.0 | types (development only) |
 
 Not added on purpose: ESLint 9 + typescript-eslint (pulls BlueOak-1.0.0),
 Tailwind 4 and Vite 8 (Lightning CSS, MPL-2.0), the Inter font file (OFL-1.1).
