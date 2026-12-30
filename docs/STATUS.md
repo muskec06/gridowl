@@ -3,24 +3,24 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-6/05-tpys-test-system-gate.md
-**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-6-interim.md
+**Next step:** docs/steps/phase-7/01-epys-gateway.md
+**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-6-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
-## Phase 6 — TPYS automation
+## Phase 7 — Settlement and reports
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 TPYS gateway and simulator | docs/steps/phase-6/01-tpys-gateway.md | done |
-| 02a Send a schedule: backend | docs/steps/phase-6/02a-send-schedule.md | done |
-| 02b Send a schedule: page | docs/steps/phase-6/02b-send-schedule-page.md | done |
-| 03 Availability that changes | docs/steps/phase-6/03-eak-during-the-day.md | done |
-| 04 Instructions and system state | docs/steps/phase-6/04-instructions.md | done |
-| 05 TPYS test system (gate) | docs/steps/phase-6/05-tpys-test-system-gate.md | pending |
+| 01 EPYS gateway and approved data | docs/steps/phase-7/01-epys-gateway.md | pending |
+| 02 OSOS against EPYS | docs/steps/phase-7/02-osos-epys-comparison.md | pending |
+| 03 Imbalance | docs/steps/phase-7/03-imbalance.md | pending |
+| 04 Monthly report | docs/steps/phase-7/04-monthly-report.md | pending |
+| 05 Invoice items and collateral (gate) | docs/steps/phase-7/05-invoice-collateral-gate.md | pending |
 
-**Open from phase 5:** docs/steps/phase-5/05-test-environment-gate.md is partial and waits for the
-owner: EPİAŞ test account, permission to call the test hosts, a server IP. Table: docs/history/phase-5.md.
+**Open from phases 5 and 6:** the gates docs/steps/phase-5/05-test-environment-gate.md and
+docs/steps/phase-6/05-tpys-test-system-gate.md are partial and wait for the owner: test accounts,
+permission to call the test hosts, a server whose IP both accept. Tables: docs/history.
 
 ## Handoff notes (last 3)
 
