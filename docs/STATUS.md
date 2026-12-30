@@ -3,28 +3,24 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-0/05-simulators-demo
+**Next step:** phase-1/01-master-data
 **Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-0-interim.md
-**Finished phases:** none
+**Last report:** docs/reports/2026-12-30-phase-0-phase-end.md
+**Finished phases:** 0 (docs/history/phase-0.md)
 
-## Phase 0 — Foundation
+## Phase 1 — Master data and metering
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 Backend skeleton | docs/steps/phase-0/01-backend-skeleton.md | done |
-| 02 Database layer | docs/steps/phase-0/02-database.md | done |
-| 03 Frontend skeleton | docs/steps/phase-0/03-frontend-skeleton.md | done |
-| 04 Auth and roles | docs/steps/phase-0/04-auth.md | done |
-| 05 Simulators and demo data (gate) | docs/steps/phase-0/05-simulators-demo.md | pending |
+| 01 Master data | docs/steps/phase-1/01-master-data.md | pending |
+| 02 Hourly readings store | docs/steps/phase-1/02-readings-store.md | pending |
+| 03 Meter Excel import | docs/steps/phase-1/03-excel-import.md | pending |
+| 04 Aril connector | docs/steps/phase-1/04-aril-connector.md | pending |
+| 05 Jobs | docs/steps/phase-1/05-jobs.md | pending |
+| 06 Gap handling | docs/steps/phase-1/06-gap-handling.md | pending |
+| 07 Meter status page (gate) | docs/steps/phase-1/07-meter-status-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### 02-database — done (acc17ef)
-- What exists: core/db.py (`Base`, `RecordMixin`, `UtcDateTime`, `str_enum`, `SessionDep`), core/time.py (`day_hours`, `market_day_period`, …), core/models.py (Organization, User, AuditLog), gridowl/migrations, conftest.py (`session`, `app`, `client`).
-- Next step will use: `SessionDep`; new models module → import it in gridowl/models.py, then `scripts/migrate.sh new "message"`.
-- Run: bash scripts/migrate.sh
-- Decision: D-017 (pg8000, sync sessions), D-018 (one migration history).
 
 ### 03-frontend-skeleton — done (1f3a8c2)
 - What exists: frontend/src: design/tokens.css, shell/ (`Shell`, `Page`, `Card`, nav.ts), components/ (Button, IconButton, StatusBadge, StatCard, EmptyState, ErrorState, Skeleton, Toast, Menu), preferences.tsx (`usePreferences` → t, locale, theme), lib/ (format, day), api/client.ts (`api<T>()`).
@@ -39,6 +35,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: GRIDOWL_ADMIN_EMAIL=.. GRIDOWL_ADMIN_PASSWORD=.. GRIDOWL_ORGANIZATION=.. python -m gridowl.seed
 - Decision: D-022 (database sessions), D-023 (backend serves the frontend).
 - Open/problem: users can be listed but not yet created or edited in the UI; one organization per user, the switcher comes with the second organization (phase 8).
+
+### 05-simulators-demo (gate) — done (ea55932)
+- What exists: sim/demo (weather `archive`/`forecast`, consumption `METERS`/`arrived`, generation `PLANTS`, excel `write_months`), sim/aril/app.py (`create_app(clock)`, portals a and b), connectors/base.py (all interfaces), scripts/demo.sh.
+- Gate result: demo.sh --check signs in to the app and lists the portal's subscriptions; workbooks for three months are written.
+- Next step will use: `METERS`, `PLANTS` for the demo seed; the simulator's answer format has assumptions listed at the top of sim/aril/app.py.
+- Run: bash scripts/demo.sh (or --check)
+- Decision: D-024 (demo values depend on seed and hour only).
 
 ## Tried and rejected
 - (none)
