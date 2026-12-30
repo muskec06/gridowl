@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-3/03-exports.md
-**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-3/04-today.md
+**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-2-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md)
 
@@ -14,19 +14,12 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 Offer model | docs/steps/phase-3/01-offer-model.md | done |
 | 02 Offer grid page | docs/steps/phase-3/02-offer-grid.md | done |
-| 03 Export files | docs/steps/phase-3/03-exports.md | pending |
+| 03 Export files | docs/steps/phase-3/03-exports.md | done |
 | 04 Today | docs/steps/phase-3/04-today.md | pending |
 | 05 Notifications | docs/steps/phase-3/05-notifications.md | pending |
 | 06 Supplier loop (gate) | docs/steps/phase-3/06-supplier-loop-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-2/07-forecast-page-gate — done (6373e11)
-- What exists: forecast/accuracy.py (`day_hours_of`, `accuracy`, `backtests`), GET /api/forecast/{days/{day},accuracy,backtests}, pages/ForecastPage.tsx, forecast/{DayForecast,Quality}.tsx, BarStrip, TimeSeriesChart `comparison`/`low`, sim/demo/forecasting.py (second demo organization `forecast@example.com` in page checks).
-- Next step will use: `forecast.service.latest(session, unit, day)` with `values[].mwh`.
-- Run: bash scripts/demo.sh, then Tahmin / Forecast
-- Decision: D-040.
-- Open/problem: a backtest is started on the server only, not from the page.
 
 ### phase-3/01-offer-model — done (8a2db59)
 - What exists: offers/lots.py (`to_lots`, `to_mwh`), offers/models.py (`Offer`, `OfferHour`, `OfferSettings`), offers/service.py (`create`, `change`, `check`, `approve`, `approved(session, unit, day)`, `compare`), API /api/offers (GET, POST, PUT /{id}, POST /{id}/approve), /api/offer-settings.
@@ -41,6 +34,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bash scripts/demo.sh, then Teklifler / Offers
 - Decision: D-042.
 - Open/problem: unsaved edits are lost without a question when the day or page changes. Step 03 works best with the owner's empty templates.
+
+### phase-3/03-exports — done (02a2f79)
+- What exists: offers/files.py (`hourly_offer`, `schedule`, `file_name`), offers/service.py (`export`, `exports`), metering `notifies(session, unit)`, POST /api/offers/{id}/files/{hourly_offer|schedule}, `exports` in OfferOut, offers/Files.tsx.
+- Next step will use: `offers.service.approved` and `exports(session, offer)` for "exported" (audit rows: `at`, `user_id`, `after.kind`).
+- Run: cd backend && uv run pytest -q gridowl/offers
+- Decision: D-043.
+- Open/problem: both layouts are ASSUMED until the owner's empty templates are seen; also whether a consumption unit is notified by the KGÜP file.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
