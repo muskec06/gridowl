@@ -51,6 +51,7 @@ def test_preview_confirm_and_repeat(
     for demo in consumption.METERS:
         meter = meters[demo.meter_id]
         got = readings.values(session, meter.id, day_start(date(2025, 5, 1)), NOW)
+        got = [v for v in got if v.quality.is_real]
         expected = consumption.arrived(demo.meter_id, day_start(date(2025, 5, 1)), NOW, NOW)
         assert [v.hour for v in got] == [t.to_pydatetime() for t in expected.index]
         assert [v.consumption_mwh for v in got] == pytest.approx(

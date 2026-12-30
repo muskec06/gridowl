@@ -87,11 +87,21 @@ class MeterIn(BaseModel):
     site_id: int | None = None
     settlement_unit_id: int | None = None
     connector_account_id: int | None = None
+    arrival_hours: int = Field(default=3, ge=0, le=168)
     active: bool = True
 
 
 class MeterOut(MeterIn, Out):
     pass
+
+
+class MeterStatusOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    meter_id: int
+    last_hour: datetime | None
+    late: bool
+    since: datetime | None
 
 
 class PlantIn(BaseModel):

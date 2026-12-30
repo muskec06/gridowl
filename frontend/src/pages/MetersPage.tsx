@@ -6,6 +6,7 @@ import { useMe } from "@/api/auth";
 import { Button } from "@/components/Button";
 import { CollectionCard } from "@/masterData/CollectionCard";
 import { ImportDrawer } from "@/meters/ImportDrawer";
+import { LateMeters } from "@/meters/LateMeters";
 import { usePreferences } from "@/preferences";
 import { Page } from "@/shell/Page";
 
@@ -24,6 +25,7 @@ export function MetersPage() {
         )
       }
     >
+      <LateMeters />
       <CollectionCard collection="meters" linkTo={(id) => `/meters/${id}`} />
       {importing && <ImportDrawer onClose={() => setImporting(false)} />}
     </Page>

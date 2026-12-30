@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useLayoutEffect, useEffect, useMemo, useState } from "react";
 import { en, type MessageKey } from "./i18n/en";
 import { tr } from "./i18n/tr";
 
@@ -43,7 +43,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useStored<Locale>("gridowl.locale", ["tr", "en"], "tr");
   const [theme, setTheme] = useStored<Theme>("gridowl.theme", ["light", "dark"], "dark");
 
-  useEffect(() => {
+  // before the effects of the page, which read colours of the theme
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = locale;
   }, [theme, locale]);

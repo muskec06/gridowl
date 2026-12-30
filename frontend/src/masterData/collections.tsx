@@ -101,7 +101,7 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
   meters: {
     title: "nav.meters",
     add: "md.addMeter",
-    defaults: { kind: "consumption", source: "excel", multiplier: 1, active: true },
+    defaults: { kind: "consumption", source: "excel", multiplier: 1, arrival_hours: 3, active: true },
     fields: [
       { name: "name", label: "md.name", type: "text", required: true },
       { name: "external_id", label: "md.portalId", type: "text", required: true, hint: "md.portalIdHint" },
@@ -118,6 +118,15 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
         name: "multiplier",
         hint: "md.multiplierHint",
         label: "md.multiplier", type: "number", required: true, digits: 0, hidden: true },
+      {
+        name: "arrival_hours",
+        label: "md.arrival",
+        hint: "md.arrivalHint",
+        type: "number",
+        required: true,
+        digits: 0,
+        hidden: true,
+      },
       { name: "site_id", label: "md.site", type: "select", reference: "sites" },
       { name: "settlement_unit_id", label: "md.unit", type: "select", reference: "settlement-units" },
       {

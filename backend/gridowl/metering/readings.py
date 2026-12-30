@@ -28,7 +28,7 @@ class HourValue:
 
 @dataclass(frozen=True)
 class StoreResult:
-    new: int = 0  # hours that had no value
+    new: int = 0  # hours without a reading until now
     changed: int = 0  # hours that got a newer version
     unchanged: int = 0
     kept: int = 0  # filled values refused because a real reading exists
@@ -85,6 +85,8 @@ def _plan(
         elif old.value == value:
             result = replace(result, unchanged=result.unchanged + 1)
             continue
+        elif value.quality.is_real and not old.value.quality.is_real:
+            result = replace(result, new=result.new + 1)
         elif old.value.quality.is_real and not value.quality.is_real:
             result = replace(result, kept=result.kept + 1)
             continue

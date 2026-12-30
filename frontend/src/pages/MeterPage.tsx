@@ -13,6 +13,7 @@ import { useToast } from "@/components/Toast";
 import { addDays, marketToday } from "@/lib/day";
 import { useColumns } from "@/masterData/collections";
 import { RecordDrawer } from "@/masterData/RecordDrawer";
+import { MeterReadings } from "@/meters/MeterReadings";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { usePreferences } from "@/preferences";
 import { Card, Page } from "@/shell/Page";
@@ -86,6 +87,7 @@ export function MeterPage() {
         )
       }
     >
+      <MeterReadings meter={meter} />
       <Card>
         <Details meter={meter} />
       </Card>

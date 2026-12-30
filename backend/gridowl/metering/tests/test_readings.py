@@ -65,7 +65,9 @@ def test_replace_rules(
     hour = day_start(DAY)
     readings.store(session, meter, [HourValue(hour, 1.0, 0.0, old)], "a")
     result = readings.store(session, meter, [HourValue(hour, 2.0, 0.0, new)], "b")
-    assert result == (StoreResult(changed=1) if replaced else StoreResult(kept=1))
+    arrived = new.is_real and not old.is_real
+    written = StoreResult(new=1) if arrived else StoreResult(changed=1)
+    assert result == (written if replaced else StoreResult(kept=1))
     rows = session.scalars(select(MeterReading).order_by(MeterReading.version)).all()
     assert [(r.version, r.current, r.consumption_mwh) for r in rows] == (
         [(1, False, 1.0), (2, True, 2.0)] if replaced else [(1, True, 1.0)]

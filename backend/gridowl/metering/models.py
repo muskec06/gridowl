@@ -100,6 +100,8 @@ class Meter(OwnedRecord):
     multiplier: Mapped[float] = mapped_column(default=1.0)
     site_id: Mapped[int | None] = mapped_column(ForeignKey("site.id"))
     settlement_unit_id: Mapped[int | None] = mapped_column(ForeignKey("settlement_unit.id"))
+    # a reading is late when it has not arrived this long after its hour
+    arrival_hours: Mapped[int] = mapped_column(default=3, server_default="3")
     # portal account that delivers the readings; None for file imports
     connector_account_id: Mapped[int | None] = mapped_column(ForeignKey("connector_account.id"))
     active: Mapped[bool] = mapped_column(default=True)

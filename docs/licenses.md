@@ -18,6 +18,7 @@ LGPL code is not imported, linked or copied (D-002).
 | python-dateutil, tzdata | Apache-2.0/BSD, Apache-2.0 | dates (transitive) |
 | anyio, h11, idna, click, MarkupSafe and other transitive packages | MIT, BSD-3-Clause | runtime support |
 | React, react-router, TanStack Query and Table | MIT | user interface, routing, server state |
+| Apache ECharts (with ZRender, tslib) | Apache-2.0, BSD-3-Clause, 0BSD | charts |
 | Lucide | ISC | icons |
 | Vite 7, plugin-react-swc, SWC, Tailwind CSS 3, PostCSS | MIT, Apache-2.0 | frontend build (development only) |
 | TypeScript, Playwright | Apache-2.0 | types, page checks (development only) |

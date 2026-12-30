@@ -15,3 +15,10 @@
 - Run: cd backend && uv run pytest -q gridowl/metering
 - Decision: D-028 (versions, newest real reading wins).
 
+### 03-excel-import — done (49dae12)
+- What exists: connectors/meter_excel.py (`parse_name`, `parse`, `arrived`), metering/imports.py (`import_workbooks(..., confirm)`), POST /api/imports/meter-excel, FileDrop, meters/ImportDrawer.tsx.
+- Next step will use: the pattern "values → `readings.store` → one audit row"; `FileProblem`/`Problem` codes → `error.<code>` strings.
+- Run: bash scripts/demo.sh, then import the files of out/demo/meters on the Meters page.
+- Decision: D-029 (stateless import, which zeros count as not arrived).
+- Open/problem: a consumption meter that is really at 0 while others run is treated as late; if the owner has such a meter it needs a per-meter setting.
+

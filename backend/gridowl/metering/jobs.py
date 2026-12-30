@@ -9,7 +9,7 @@ from sqlalchemy import select
 from gridowl.connectors.base import ConnectorError
 from gridowl.core.errors import Problem
 from gridowl.jobs.registry import JobContext, JobKind
-from gridowl.metering import service
+from gridowl.metering import gaps, service
 from gridowl.metering.models import Meter
 
 
@@ -39,4 +39,26 @@ def _meter_sync(context: JobContext) -> dict[str, int]:
     return counts
 
 
+def _fill_gaps(context: JobContext) -> dict[str, int]:
+    """Stand-in values for the late hours of every active meter."""
+    days_back = 0 if context.backfill else int(context.parameters.get("days_back", 8))
+    first = context.day - timedelta(days=days_back)
+    meters = context.session.scalars(
+        select(Meter)
+        .where(Meter.organization_id == context.organization_id, Meter.active)
+        .order_by(Meter.id)
+    ).all()
+    counts = {"filled": 0, "missing": 0}
+    for meter in meters:
+        found = gaps.fill_gaps(context.session, meter, first, context.day, context.now)
+        context.session.commit()
+        counts["filled"] += found.filled
+        counts["missing"] += found.missing
+        if found.filled or found.missing:
+            context.log(f"{meter.name}: {found.filled} filled, {found.missing} missing")
+    return counts
+
+
 METER_SYNC = JobKind("meter-sync", _meter_sync, schedule="*:20", parameters={"days_back": 3})
+# a few minutes after the sync; a reading that arrives later still replaces its fill
+FILL_GAPS = JobKind("fill-gaps", _fill_gaps, schedule="*:25", parameters={"days_back": 8})

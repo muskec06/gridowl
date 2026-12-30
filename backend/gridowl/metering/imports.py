@@ -2,9 +2,10 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Import of meter workbooks: check, preview, and store on confirmation."""
 
+from calendar import monthrange
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -12,7 +13,7 @@ from gridowl.connectors import meter_excel
 from gridowl.connectors.meter_excel import ExcelHour, FileName, FileProblem
 from gridowl.core import audit, records
 from gridowl.core.models import User
-from gridowl.metering import readings
+from gridowl.metering import gaps, readings
 from gridowl.metering.models import Direction, Meter, Quality
 from gridowl.metering.readings import HourValue, StoreResult
 
@@ -119,6 +120,10 @@ def import_workbooks(
         report.not_arrived = len(item.hours) - len(known)
         report.total_mwh = sum((v.consumption_mwh or 0) + (v.generation_mwh or 0) for v in values)
     if confirm and parsed:
+        for item in sorted(parsed, key=lambda p: (p.name.year, p.name.month)):
+            first = date(item.name.year, item.name.month, 1)
+            last = first + timedelta(days=monthrange(first.year, first.month)[1] - 1)
+            gaps.fill_gaps(session, item.meter, first, last, now)
         audit.record(
             session,
             "import",

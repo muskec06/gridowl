@@ -12,7 +12,7 @@ from gridowl.core.auth import CurrentUser, OperatorUser
 from gridowl.core.db import SessionDep
 from gridowl.core.errors import Problem
 from gridowl.core.time import utc_now
-from gridowl.metering import imports, readings, schemas, service
+from gridowl.metering import gaps, imports, readings, schemas, service
 from gridowl.metering.models import (
     Direction,
     Meter,
@@ -109,6 +109,14 @@ def update_membership(
 @router.get("/meters")
 def meters(user: CurrentUser, session: SessionDep) -> list[schemas.MeterOut]:
     return [schemas.MeterOut.model_validate(r) for r in records.list_own(session, Meter, user)]
+
+
+@router.get("/meters/status")
+def meter_status(user: CurrentUser, session: SessionDep) -> list[schemas.MeterStatusOut]:
+    """Newest reading of every active meter, and which meters are late."""
+    active = [m for m in records.list_own(session, Meter, user) if m.active]
+    rows = gaps.status(session, active, utc_now())
+    return [schemas.MeterStatusOut.model_validate(r) for r in rows]
 
 
 @router.get("/meters/{row_id}")

@@ -42,6 +42,8 @@ export interface Meter {
   kind: Direction;
   source: "excel" | "aril";
   multiplier: number;
+  /** A reading is late this many hours after its hour. */
+  arrival_hours: number;
   site_id: number | null;
   settlement_unit_id: number | null;
   connector_account_id: number | null;
