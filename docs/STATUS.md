@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-5/03-send-offer.md
-**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-5/04-results.md
+**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-4-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
@@ -14,18 +14,11 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 CAS sign-in | docs/steps/phase-5/01-cas-sign-in.md | done |
 | 02 GÖP gateway and simulator | docs/steps/phase-5/02-gop-gateway.md | done |
-| 03 Send an approved offer | docs/steps/phase-5/03-send-offer.md | pending |
+| 03 Send an approved offer | docs/steps/phase-5/03-send-offer.md | done |
 | 04 Matching results | docs/steps/phase-5/04-results.md | pending |
 | 05 EPİAŞ test environment (gate) | docs/steps/phase-5/05-test-environment-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-4/05-market-page-gate — done (dedec4b)
-- What exists: `GET /api/market?day=`, `GET /api/plants/{id}/income?day=` (`generation/income.py`), `market.service.market_day/month_mean`, `metering.service.plant_generation`; frontend `MarketPage`, `market/DirectionStrip`, `generation/PlantIncome`, `useDayLink`; `PlaceholderPage` is gone, every menu page exists.
-- Next step will use: `connectors/transparency.py` (its ticket handling moves to `connectors/cas.py`), `ConnectorAccount`.
-- Run: `cd frontend && npx playwright test --trace off e2e/market.spec.ts`
-- Decision: D-052 (income estimate).
-- Open/problem: found by the walk and fixed: plant links lost the chosen day, stepped charts did not draw the last hour. Phase 5 writes to a market system, only in the simulator until the owner allows more.
 
 ### phase-5/01-cas-sign-in — done (9dc7abe)
 - What exists: `connectors/cas.py` (`CasClient.ticket/service_ticket/sign_in/forget`, `TicketStore`), account kind `gop`, `connectors.service.test_account`, setting `cas_url`, `sim/cas` (`CasSimulator.knows/use`, one instance for all simulators), docs/integrations/epias-cas.md.
@@ -40,6 +33,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cd backend && uv run pytest -q gridowl/connectors/tests/test_offer_gateway.py`
 - Decision: D-054 (never sent twice).
 - Open/problem: an offer belongs to the participant, not to a unit: step 03 must net the units. Opening hours, limits and the 401 are assumed (epias-gop.md).
+
+### phase-5/03-send-offer — done (7eb4df6)
+- What exists: `offers/sending.py` (`plan`, `preview`, `send`, `check`, `latest`, `at_market`, `trouble`), table `offer_sending`, `offers/sending_api.py` (`/api/market-offer`, `/preview`, `/send`, `/check`), `ConnectorAccount.party_id` and `.mode`, notification `send_trouble`, frontend `offers/MarketOffer`, `offers/SendDialog`, simulator switches `drop_next_offer`, `refuse_next_offer`.
+- Next step will use: `connectors.service.market_account(session, party_id)`, `offer_gateway`, `sending.latest(session, party_id, day)`, `metering.service.acting_party_id`.
+- Run: `cd backend && uv run pytest -q gridowl/offers/tests/test_sending.py`
+- Decision: D-055, D-056.
+- Open/problem: only the simulator was used; whether the real market nets units the same way is assumed (epias-gop.md).
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
