@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 import { Outlet } from "react-router";
 import { usePreferences } from "@/preferences";
+import { CommandPalette } from "./CommandPalette";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
@@ -15,6 +16,7 @@ export function Shell() {
       >
         {t("nav.skip")}
       </a>
+      <CommandPalette />
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />

@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import { Settings } from "lucide-react";
-import { useMe, useUsers } from "@/api/auth";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Users as UsersIcon } from "lucide-react";
+import { type User, useMe, useUsers } from "@/api/auth";
+import type { CollectionName } from "@/api/masterData";
+import { DataTable } from "@/components/DataTable";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { SkeletonRows } from "@/components/Skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
-import type { MessageKey } from "@/i18n/en";
+import { Tabs, useTab } from "@/components/Tabs";
 import { ROLE_LABEL } from "@/i18n/labels";
 import { formatDateTime } from "@/lib/format";
+import { CollectionCard } from "@/masterData/CollectionCard";
+import { COLLECTIONS } from "@/masterData/collections";
 import { usePreferences } from "@/preferences";
 import { Card, Page } from "@/shell/Page";
 
@@ -17,58 +22,59 @@ function Users() {
   const users = useUsers();
   if (users.isPending) return <SkeletonRows rows={3} />;
   if (users.isError) return <ErrorState onRetry={() => void users.refetch()} />;
-  const headers: MessageKey[] = ["users.name", "users.email", "users.role", "users.state", "users.since"];
+  const columns: ColumnDef<User, unknown>[] = [
+    { id: "name", header: t("users.name"), accessorKey: "name" },
+    { id: "email", header: t("users.email"), accessorKey: "email" },
+    { id: "role", header: t("users.role"), accessorFn: (user) => t(ROLE_LABEL[user.role]) },
+    {
+      id: "active",
+      header: t("users.state"),
+      accessorFn: (user) => t(user.active ? "users.active" : "users.inactive"),
+      cell: ({ row, getValue }) => (
+        <StatusBadge status={row.original.active ? "ok" : "info"}>{String(getValue())}</StatusBadge>
+      ),
+    },
+    {
+      id: "since",
+      header: t("users.since"),
+      accessorKey: "created_at",
+      cell: ({ row }) => formatDateTime(row.original.created_at, locale),
+    },
+  ];
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left">
-        <thead className="border-b border-line text-xs text-muted">
-          <tr>
-            {headers.map((key) => (
-              <th key={key} scope="col" className="px-4 py-2 font-medium">
-                {t(key)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {users.data.map((user) => (
-            <tr key={user.id}>
-              <td className="px-4 py-2 font-medium">{user.name}</td>
-              <td className="px-4 py-2">{user.email}</td>
-              <td className="px-4 py-2">{t(ROLE_LABEL[user.role])}</td>
-              <td className="px-4 py-2">
-                <StatusBadge status={user.active ? "ok" : "info"}>
-                  {t(user.active ? "users.active" : "users.inactive")}
-                </StatusBadge>
-              </td>
-              <td className="px-4 py-2 tabular-nums text-muted">
-                {formatDateTime(user.created_at, locale)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      name="users"
+      rows={users.data}
+      columns={columns}
+      rowId={(user) => String(user.id)}
+      empty={<EmptyState icon={UsersIcon} title={t("md.empty")} text={t("page.settings.hint")} />}
+    />
   );
 }
+
+const MASTER_DATA: CollectionName[] = ["plants", "settlement-units", "memberships", "parties", "sites"];
 
 export function SettingsPage() {
   const { t } = usePreferences();
   const admin = useMe().data?.role === "admin";
+  const tabs = [
+    ...MASTER_DATA.map((name) => ({ id: name as string, label: t(COLLECTIONS[name].title) })),
+    ...(admin ? [{ id: "users", label: t("users.title") }] : []),
+  ];
+  const tab = useTab(tabs.map(({ id }) => id));
   return (
     <Page title={t("nav.settings")}>
-      <Card>
-        {admin ? (
-          <>
-            <h2 className="border-b border-line px-4 py-3 text-base font-semibold">
-              {t("users.title")}
-            </h2>
-            <Users />
-          </>
-        ) : (
-          <EmptyState icon={Settings} title={t("page.settings.empty")} text={t("page.settings.hint")} />
-        )}
-      </Card>
+      <Tabs label={t("nav.settings")} tabs={tabs} current={tab} />
+      {tab === "users" ? (
+        <Card>
+          <h2 className="border-b border-line px-4 py-4 text-base font-semibold">
+            {t("users.title")}
+          </h2>
+          <Users />
+        </Card>
+      ) : (
+        <CollectionCard key={tab} collection={tab as CollectionName} />
+      )}
     </Page>
   );
 }

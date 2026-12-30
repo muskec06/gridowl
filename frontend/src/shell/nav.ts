@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
 import {
+  Building,
+  Factory,
+  Layers,
+  MapPin,
+  Users,
   CalendarCheck,
   ChartCandlestick,
   Gauge,
@@ -11,6 +16,7 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
+import type { CollectionName } from "@/api/masterData";
 
 export type PageKey =
   | "today"
@@ -32,3 +38,13 @@ export const PAGES: { key: PageKey; path: string; icon: LucideIcon }[] = [
   { key: "jobs", path: "/jobs", icon: ListChecks },
   { key: "settings", path: "/settings", icon: Settings },
 ];
+
+/** Icons of the master data collections, for their empty states. */
+export const PAGE_ICON: Record<CollectionName, LucideIcon> = {
+  parties: Building,
+  sites: MapPin,
+  "settlement-units": Layers,
+  memberships: Users,
+  meters: Gauge,
+  plants: Factory,
+};

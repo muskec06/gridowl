@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 const env = {
   ...process.env,
+  PYTHONPATH: "..",
   GRIDOWL_DATABASE_URL: `sqlite:///${join(mkdtempSync(join(tmpdir(), "gridowl-e2e-")), "e2e.db")}`,
   GRIDOWL_ADMIN_EMAIL: "demo@example.com",
   GRIDOWL_ADMIN_PASSWORD: "demo-only-password",
@@ -16,7 +17,7 @@ const env = {
 const options = { cwd: "../backend", env, stdio: "inherit" };
 const python = (...args) => ["uv", ["run", "--no-sync", "python", "-m", ...args], options];
 
-for (const module of ["gridowl.migrate", "gridowl.seed"]) {
+for (const module of ["gridowl.migrate", "gridowl.seed", "sim.demo.seed"]) {
   if (spawnSync(...python(module)).status !== 0) process.exit(1);
 }
 const server = spawn(

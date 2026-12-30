@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { DEMO, SHOTS } from "./fixtures";
 
 test("sign in, see the users, sign out", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/settings?tab=users");
   await page.getByLabel("E-posta").fill(DEMO.email);
   await page.getByLabel("Parola").fill("wrong");
   await page.getByRole("button", { name: "Oturum aç" }).click();

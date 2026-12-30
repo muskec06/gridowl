@@ -10,8 +10,11 @@ export default defineConfig({
   testDir: "e2e",
   outputDir: "../out/playwright",
   reporter: "line",
+  timeout: 15_000,
+  workers: process.env.CI ? 2 : 4,
   use: {
     baseURL: "http://127.0.0.1:4173",
+    actionTimeout: 5_000,
     viewport: { width: 1280, height: 800 },
     timezoneId: "Europe/Istanbul",
     launchOptions: existsSync(local) ? { executablePath: local } : {},

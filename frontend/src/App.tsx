@@ -6,14 +6,17 @@ import { useMe } from "@/api/auth";
 import { ErrorState } from "@/components/ErrorState";
 import { SkeletonRows } from "@/components/Skeleton";
 import { LoginPage } from "@/pages/LoginPage";
+import { MeterPage } from "@/pages/MeterPage";
+import { MetersPage } from "@/pages/MetersPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { PlaceholderPage } from "@/pages/PlaceholderPage";
+import { PlaceholderPage, type PlannedKey } from "@/pages/PlaceholderPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { HAD_STORED_LOCALE, usePreferences } from "@/preferences";
 import { PAGES, type PageKey } from "@/shell/nav";
 import { Shell } from "@/shell/Shell";
 
 const BUILT: Partial<Record<PageKey, ReactNode>> = {
+  meters: <MetersPage />,
   settings: <SettingsPage />,
 };
 
@@ -40,9 +43,10 @@ export function App() {
             <Route
               key={page.key}
               path={page.path}
-              element={BUILT[page.key] ?? <PlaceholderPage page={page} />}
+              element={BUILT[page.key] ?? <PlaceholderPage page={{ ...page, key: page.key as PlannedKey }} />}
             />
           ))}
+          <Route path="/meters/:id" element={<MeterPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

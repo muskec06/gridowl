@@ -6,12 +6,13 @@ import { usePreferences } from "@/preferences";
 interface PageProps {
   title: string;
   subtitle?: string;
+  back?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
 }
 
 /** Heading, actions and content width that every page shares. */
-export function Page({ title, subtitle, actions, children }: PageProps) {
+export function Page({ title, subtitle, back, actions, children }: PageProps) {
   const { t } = usePreferences();
   useEffect(() => {
     document.title = `${title} · ${t("app.name")}`;
@@ -20,6 +21,7 @@ export function Page({ title, subtitle, actions, children }: PageProps) {
     <div className="mx-auto flex max-w-[1680px] flex-col gap-4">
       <div className="flex min-h-9 flex-wrap items-end justify-between gap-3">
         <div>
+          {back}
           <h1 className="text-lg font-semibold">{title}</h1>
           {subtitle && <p className="text-muted">{subtitle}</p>}
         </div>

@@ -8,7 +8,6 @@ Times are aware UTC datetimes and mark the start of an hour; ranges are start <=
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal
 from enum import StrEnum
 from typing import Protocol
 
@@ -48,8 +47,8 @@ class RemoteMeter:
 @dataclass(frozen=True)
 class MeterReading:
     start: datetime
-    consumption_mwh: Decimal
-    generation_mwh: Decimal
+    consumption_mwh: float
+    generation_mwh: float
     quality: ReadingQuality
 
 
@@ -64,7 +63,7 @@ class WeatherHour:
 @dataclass(frozen=True)
 class MarketPrice:
     start: datetime
-    value: Decimal  # TRY/MWh
+    value: float  # TRY/MWh
 
 
 @dataclass(frozen=True)
@@ -72,7 +71,7 @@ class HourlyVolume:
     """Energy of period 1..24 of a delivery day; purchases are positive, sales negative."""
 
     period: int
-    volume_mwh: Decimal
+    volume_mwh: float
 
 
 @dataclass(frozen=True)

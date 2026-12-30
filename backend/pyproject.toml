@@ -45,6 +45,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 [tool.pyright]
 include = ["gridowl", "../sim"]
 strict = ["gridowl"]
+exclude = ["gridowl/migrations/versions", "**/__pycache__"]
 pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"

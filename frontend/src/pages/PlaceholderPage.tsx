@@ -4,14 +4,18 @@ import { EmptyState } from "@/components/EmptyState";
 import { useDeliveryDay } from "@/lib/day";
 import { formatDay } from "@/lib/format";
 import { usePreferences } from "@/preferences";
-import type { PAGES } from "@/shell/nav";
+import type { LucideIcon } from "lucide-react";
+import type { PageKey } from "@/shell/nav";
 import { Card, Page } from "@/shell/Page";
 
+/** Pages of the menu that are not built yet. */
+export type PlannedKey = Exclude<PageKey, "meters" | "settings">;
+
 /** A page of the menu whose content comes in a later phase. */
-export function PlaceholderPage({ page }: { page: (typeof PAGES)[number] }) {
+export function PlaceholderPage({ page }: { page: { key: PlannedKey; icon: LucideIcon } }) {
   const { t, locale } = usePreferences();
   const [day] = useDeliveryDay();
-  const daily = page.key !== "settings" && page.key !== "jobs";
+  const daily = page.key !== "jobs";
   return (
     <Page title={t(`nav.${page.key}`)} subtitle={daily ? formatDay(day, locale) : undefined}>
       <Card>

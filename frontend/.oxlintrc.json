@@ -5,6 +5,9 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
     "react/react-in-jsx-scope": "off",
+    "react/incompatible-library": "off",
+    "react/no-unstable-nested-components": ["error", { "allowAsProps": true }],
+    "jsx-a11y/prefer-tag-over-role": "off",
     "typescript/no-explicit-any": "error",
     "import/no-unassigned-import": "off",
     "no-console": "error"

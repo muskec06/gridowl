@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""Request and response bodies of the metering endpoints."""
+
+from datetime import date
+from typing import Annotated, Self
+
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
+
+from gridowl.metering.models import Direction, LicenseType, ReadingSource, Technology
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Identifier = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+
+
+def _blank_to_none(value: object) -> object:
+    return None if isinstance(value, str) and not value.strip() else value
+
+
+Code = Annotated[
+    Annotated[str, StringConstraints(strip_whitespace=True, max_length=32)] | None,
+    BeforeValidator(_blank_to_none),
+]
+
+
+class Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+
+class PartyIn(BaseModel):
+    name: Name
+    code: Code = None
+
+
+class PartyOut(PartyIn, Out):
+    pass
+
+
+class SiteIn(BaseModel):
+    name: Name
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+class SiteOut(SiteIn, Out):
+    pass
+
+
+class SettlementUnitIn(BaseModel):
+    name: Name
+    code: Code = None
+    direction: Direction
+    party_id: int
+
+
+class SettlementUnitOut(SettlementUnitIn, Out):
+    pass
+
+
+class MembershipIn(BaseModel):
+    settlement_unit_id: int
+    acting_party_id: int
+    valid_from: date
+    valid_to: date | None = None
+
+
+class MembershipOut(MembershipIn, Out):
+    pass
+
+
+class MeterIn(BaseModel):
+    name: Name
+    external_id: Identifier
+    serial: Code = None
+    kind: Direction
+    source: ReadingSource
+    multiplier: float = Field(default=1.0, gt=0, le=1_000_000)
+    site_id: int | None = None
+    settlement_unit_id: int | None = None
+    active: bool = True
+
+
+class MeterOut(MeterIn, Out):
+    pass
+
+
+class PlantIn(BaseModel):
+    name: Name
+    technology: Technology
+    license_type: LicenseType
+    installed_mw: float = Field(gt=0, le=10_000)
+    meter_id: int | None = None
+    settlement_unit_id: int | None = None
+    schedule_notification: bool | None = None
+
+    @model_validator(mode="after")
+    def default_notification(self) -> Self:
+        """Unless the owner says otherwise, only licensed plants notify schedules (D-015)."""
+        if self.schedule_notification is None:
+            self.schedule_notification = self.license_type is LicenseType.LICENSED
+        return self
+
+
+class PlantOut(PlantIn, Out):
+    pass

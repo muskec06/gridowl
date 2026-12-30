@@ -16,7 +16,7 @@ LGPL code is not imported, linked or copied (D-002).
 | argon2-cffi (with cffi, pycparser) | MIT, MIT-0, BSD-3-Clause | password hashing |
 | python-dateutil, tzdata | Apache-2.0/BSD, Apache-2.0 | dates (transitive) |
 | anyio, h11, idna, click, MarkupSafe and other transitive packages | MIT, BSD-3-Clause | runtime support |
-| React, react-router, TanStack Query | MIT | user interface, routing, server state |
+| React, react-router, TanStack Query and Table | MIT | user interface, routing, server state |
 | Lucide | ISC | icons |
 | Vite 7, plugin-react-swc, SWC, Tailwind CSS 3, PostCSS | MIT, Apache-2.0 | frontend build (development only) |
 | TypeScript, Playwright | Apache-2.0 | types, page checks (development only) |

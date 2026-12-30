@@ -30,3 +30,10 @@
 - Run: bash scripts/migrate.sh
 - Decision: D-017 (pg8000, sync sessions), D-018 (one migration history).
 
+### 03-frontend-skeleton — done (1f3a8c2)
+- What exists: frontend/src: design/tokens.css, shell/ (`Shell`, `Page`, `Card`, nav.ts), components/ (Button, IconButton, StatusBadge, StatCard, EmptyState, ErrorState, Skeleton, Toast, Menu), preferences.tsx (`usePreferences` → t, locale, theme), lib/ (format, day), api/client.ts (`api<T>()`).
+- Next step will use: `api<T>(path, init)`, TopBar user menu, `PAGES` in shell/nav.ts; e2e specs in frontend/e2e (screenshots in out/screenshots).
+- Run: cd frontend && npm run e2e -- --trace off
+- Decision: D-019 (oxlint, Tailwind 3, Vite 7), D-020 (Inter not shipped), D-021 (own message files).
+- Open/problem: command palette (docs/ui.md Shell) is in no step yet; add it to a phase 1 step.
+

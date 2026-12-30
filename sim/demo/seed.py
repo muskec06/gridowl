@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""Enter the demo master data through the same rules a user goes through."""
+
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from gridowl.core import records
+from gridowl.core.db import make_engine, make_session_factory
+from gridowl.core.models import Role, User
+from gridowl.metering import service
+from gridowl.metering.models import (
+    Direction,
+    LicenseType,
+    Meter,
+    Party,
+    ReadingSource,
+    SettlementUnit,
+    Site,
+    Technology,
+)
+from gridowl.metering.schemas import (
+    MembershipIn,
+    MeterIn,
+    PartyIn,
+    PlantIn,
+    SettlementUnitIn,
+    SiteIn,
+)
+from gridowl.settings import get_settings
+from sim.demo.consumption import METERS
+from sim.demo.generation import PLANTS
+from sim.demo.weather import LATITUDE, LONGITUDE
+
+
+def seed_master_data(session: Session, user: User) -> bool:
+    """Five consumption meters and two plants; False when the organization has meters already."""
+    if records.list_own(session, Meter, user):
+        return False
+    supplier = records.create(session, Party, PartyIn(name="Demo Supply"), user)
+    owner = records.create(session, Party, PartyIn(name="Demo Generation"), user)
+    aggregator = records.create(session, Party, PartyIn(name="Demo Aggregator"), user)
+    place = SiteIn(name="Demo District", latitude=LATITUDE, longitude=LONGITUDE)
+    site = records.create(session, Site, place, user)
+    portfolio = records.create(
+        session,
+        SettlementUnit,
+        SettlementUnitIn(
+            name="Demo Portfolio", direction=Direction.CONSUMPTION, party_id=supplier.id
+        ),
+        user,
+    )
+    for demo in METERS:
+        service.save_meter(
+            session,
+            MeterIn(
+                name=demo.name,
+                external_id=demo.meter_id,
+                serial=f"S{demo.meter_id}",
+                kind=Direction.CONSUMPTION,
+                source=ReadingSource.EXCEL,
+                site_id=site.id,
+                settlement_unit_id=portfolio.id,
+            ),
+            user,
+        )
+    for plant in PLANTS:
+        unit = records.create(
+            session,
+            SettlementUnit,
+            SettlementUnitIn(name=plant.name, direction=Direction.GENERATION, party_id=owner.id),
+            user,
+        )
+        meter = service.save_meter(
+            session,
+            MeterIn(
+                name=f"{plant.name} meter",
+                external_id=plant.plant_id,
+                serial=f"S{plant.plant_id}",
+                kind=Direction.GENERATION,
+                source=ReadingSource.ARIL,
+                site_id=site.id,
+                settlement_unit_id=unit.id,
+            ),
+            user,
+        )
+        service.save_plant(
+            session,
+            PlantIn(
+                name=plant.name,
+                technology=Technology(plant.kind),
+                license_type=LicenseType.LICENSED if plant.licensed else LicenseType.UNLICENSED,
+                installed_mw=plant.capacity_kw / 1000,
+                meter_id=meter.id,
+                settlement_unit_id=unit.id,
+            ),
+            user,
+        )
+        if plant.licensed:
+            service.save_membership(
+                session,
+                MembershipIn(
+                    settlement_unit_id=unit.id,
+                    acting_party_id=aggregator.id,
+                    valid_from=date(2025, 1, 1),
+                ),
+                user,
+            )
+    return True
+
+
+def main() -> None:
+    with make_session_factory(make_engine(get_settings().database_url))() as session:
+        admin = session.scalars(select(User).where(User.role == Role.ADMIN).limit(1)).one()
+        done = seed_master_data(session, admin)
+    print("demo master data: " + ("created" if done else "skipped, meters exist"))
+
+
+if __name__ == "__main__":
+    main()

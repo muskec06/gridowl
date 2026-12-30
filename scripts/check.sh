@@ -22,7 +22,7 @@ step pytest backend $run pytest -q -n 3 --dist loadfile
 step oxlint frontend npm run -s lint
 step tsc frontend npm run -s types
 step vitest frontend npm run -s test
-step build frontend npm run -s build
+step build frontend npm run -s build -- --outDir ../out/check-build --emptyOutDir
 wait
 
 fail=0

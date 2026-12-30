@@ -4,5 +4,6 @@
 
 from gridowl.core import models as core
 from gridowl.core.db import Base
+from gridowl.metering import models as metering
 
-__all__ = ["Base", "core"]
+__all__ = ["Base", "core", "metering"]

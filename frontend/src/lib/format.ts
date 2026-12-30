@@ -26,6 +26,16 @@ export function formatDateTime(iso: string, locale: Locale): string {
   }).format(new Date(iso));
 }
 
+/** Calendar day (YYYY-MM-DD) → "31.12.2026". */
+export function formatDate(day: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(TAG[locale], {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
 /** Calendar day (YYYY-MM-DD, no time zone) → "31 Aralık 2026 Perşembe". */
 export function formatDay(day: string, locale: Locale): string {
   return new Intl.DateTimeFormat(TAG[locale], {

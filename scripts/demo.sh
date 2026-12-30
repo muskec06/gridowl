@@ -20,6 +20,7 @@ run="uv run --quiet --frozen --no-sync --project backend"
 
 $run python -m gridowl.migrate
 $run python -m gridowl.seed
+$run python -m sim.demo.seed
 $run python -m sim.demo "$demo/meters" 3
 (cd frontend && npm run -s build >"$demo/build.log" 2>&1) || { tail "$demo/build.log"; exit 1; }
 
