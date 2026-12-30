@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/01-master-data
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** phase-1/02-readings-store
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-0-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md)
 
@@ -12,7 +12,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 Master data | docs/steps/phase-1/01-master-data.md | pending |
+| 01 Master data | docs/steps/phase-1/01-master-data.md | done |
 | 02 Hourly readings store | docs/steps/phase-1/02-readings-store.md | pending |
 | 03 Meter Excel import | docs/steps/phase-1/03-excel-import.md | pending |
 | 04 Aril connector | docs/steps/phase-1/04-aril-connector.md | pending |
@@ -21,13 +21,6 @@ Rules: CLAUDE.md → "Session routine".
 | 07 Meter status page (gate) | docs/steps/phase-1/07-meter-status-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### 03-frontend-skeleton — done (1f3a8c2)
-- What exists: frontend/src: design/tokens.css, shell/ (`Shell`, `Page`, `Card`, nav.ts), components/ (Button, IconButton, StatusBadge, StatCard, EmptyState, ErrorState, Skeleton, Toast, Menu), preferences.tsx (`usePreferences` → t, locale, theme), lib/ (format, day), api/client.ts (`api<T>()`).
-- Next step will use: `api<T>(path, init)`, TopBar user menu, `PAGES` in shell/nav.ts; e2e specs in frontend/e2e (screenshots in out/screenshots).
-- Run: cd frontend && npm run e2e -- --trace off
-- Decision: D-019 (oxlint, Tailwind 3, Vite 7), D-020 (Inter not shipped), D-021 (own message files).
-- Open/problem: command palette (docs/ui.md Shell) is in no step yet; add it to a phase 1 step.
 
 ### 04-auth — done (8a9a86f)
 - What exists: core/auth.py (`CurrentUser`, `AdminUser`, `OperatorUser`, `require_role`, `own()`), core/audit.py (`record`), core/spa.py, gridowl/seed.py (`seed_admin`), LoginPage, SettingsPage (users), api/auth.ts (`useMe`), conftest `sign_in(role)`.
@@ -43,8 +36,14 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bash scripts/demo.sh (or --check)
 - Decision: D-024 (demo values depend on seed and hour only).
 
+### 01-master-data — done (45c6840)
+- What exists: core/records.py (`OwnedRecord`, `get_own`, `list_own`, `create`, `update` with audit), core/errors.py (`Problem(code)`), core/export.py, metering/{models,schemas,service,api}.py, sim/demo/seed.py (`seed_master_data`); frontend DataTable, Drawer, RecordForm, Tabs, CommandPalette, masterData/ (field lists drive forms and tables), Meters list and detail, Settings tabs.
+- Next step will use: `Meter`, `get_own(session, Meter, id, user)`; `Problem` codes become `error.<code>` strings in i18n.
+- Run: bash scripts/demo.sh
+- Decision: D-025 (floats), D-026 (aggregator relation), D-027 (no delete, server-side Excel export).
+
 ## Tried and rejected
-- (none)
+- TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
 
 ## Needed from the owner (not blocking phase 0–3)
 - Font license: may the Inter font file (OFL-1.1) be shipped? Until then the system font is the fallback (D-020).
