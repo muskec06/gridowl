@@ -2,13 +2,18 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Master data endpoints: everyone in the organization reads, operators write."""
 
-from fastapi import APIRouter, status
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 
 from gridowl.core import records
 from gridowl.core.auth import CurrentUser, OperatorUser
 from gridowl.core.db import SessionDep
-from gridowl.metering import schemas, service
+from gridowl.core.errors import Problem
+from gridowl.metering import readings, schemas, service
 from gridowl.metering.models import (
+    Direction,
     Meter,
     Party,
     Plant,
@@ -141,3 +146,47 @@ def update_plant(
     row_id: int, data: schemas.PlantIn, user: OperatorUser, session: SessionDep
 ) -> schemas.PlantOut:
     return schemas.PlantOut.model_validate(service.save_plant(session, data, user, row_id))
+
+
+FirstDay = Annotated[date, Query(alias="from")]
+LastDay = Annotated[date, Query(alias="to")]
+MAX_DAYS = {readings.Step.HOUR: 400, readings.Step.DAY: 4000, readings.Step.MONTH: 4000}
+
+
+def _check_range(first: date, last: date, step: readings.Step) -> None:
+    if last < first:
+        raise Problem("invalid_period", "ends before it starts", status=422, field="to")
+    if (last - first).days >= MAX_DAYS[step]:
+        raise Problem("range_too_long", "the range is too long", status=422, field="to")
+
+
+@router.get("/meters/{row_id}/readings")
+def meter_readings(
+    row_id: int,
+    first: FirstDay,
+    last: LastDay,
+    user: CurrentUser,
+    session: SessionDep,
+    step: readings.Step = readings.Step.HOUR,
+) -> list[schemas.BucketOut]:
+    """One meter's hours, days or months; both market days are included."""
+    _check_range(first, last, step)
+    row = records.get_own(session, Meter, row_id, user)
+    buckets = readings.total(session, [row.id], first, last, step)
+    return [schemas.BucketOut.model_validate(b) for b in buckets]
+
+
+@router.get("/readings/total")
+def total_readings(
+    first: FirstDay,
+    last: LastDay,
+    user: CurrentUser,
+    session: SessionDep,
+    kind: Direction = Direction.CONSUMPTION,
+    step: readings.Step = readings.Step.HOUR,
+) -> list[schemas.BucketOut]:
+    """Sum of the organization's active meters of one kind."""
+    _check_range(first, last, step)
+    ids = [m.id for m in records.list_own(session, Meter, user) if m.active and m.kind is kind]
+    buckets = readings.total(session, ids, first, last, step)
+    return [schemas.BucketOut.model_validate(b) for b in buckets]

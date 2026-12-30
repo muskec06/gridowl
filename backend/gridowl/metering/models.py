@@ -2,14 +2,15 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Who owns what: license owners, sites, settlement units, meters and plants."""
 
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from gridowl.core.db import str_enum
+from gridowl.core.db import Base, UtcDateTime, str_enum
 from gridowl.core.records import OwnedRecord
+from gridowl.core.time import utc_now
 
 
 class Direction(StrEnum):
@@ -20,6 +21,17 @@ class Direction(StrEnum):
 class ReadingSource(StrEnum):
     EXCEL = "excel"
     ARIL = "aril"
+
+
+class Quality(StrEnum):
+    MEASURED = "measured"
+    ESTIMATED = "estimated"  # the distribution company's own estimate
+    FILLED = "filled"  # gridowl's stand-in until the reading arrives (D-010)
+    MISSING = "missing"  # nothing arrived and nothing to fill from
+
+    @property
+    def is_real(self) -> bool:
+        return self in (Quality.MEASURED, Quality.ESTIMATED)
 
 
 class Technology(StrEnum):
@@ -103,3 +115,31 @@ class Plant(OwnedRecord):
     settlement_unit_id: Mapped[int | None] = mapped_column(ForeignKey("settlement_unit.id"))
     # KGÜP and EAK for this plant (D-015)
     schedule_notification: Mapped[bool]
+
+
+class MeterReading(Base):
+    """One version of one meter hour. Exactly one version of an hour is current."""
+
+    __tablename__ = "meter_reading"
+    __table_args__ = (
+        UniqueConstraint("meter_id", "hour", "version"),
+        Index(
+            "ix_meter_reading_current",
+            "meter_id",
+            "hour",
+            unique=True,
+            sqlite_where=text("current"),
+            postgresql_where=text("current"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    meter_id: Mapped[int] = mapped_column(ForeignKey("meter.id"))
+    hour: Mapped[datetime] = mapped_column(UtcDateTime)  # start of the hour
+    version: Mapped[int]
+    current: Mapped[bool]
+    consumption_mwh: Mapped[float | None]
+    generation_mwh: Mapped[float | None]
+    quality: Mapped[Quality] = mapped_column(str_enum(Quality))
+    source: Mapped[str] = mapped_column(String(32))  # excel, aril, fill, ...
+    received_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)

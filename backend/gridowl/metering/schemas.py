@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Request and response bodies of the metering endpoints."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Self
 
 from pydantic import (
@@ -112,3 +112,16 @@ class PlantIn(BaseModel):
 
 class PlantOut(PlantIn, Out):
     pass
+
+
+class BucketOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    start: datetime
+    expected: int
+    present: int
+    estimated: int
+    filled: int
+    complete: bool
+    consumption_mwh: float | None
+    generation_mwh: float | None

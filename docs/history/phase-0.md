@@ -37,3 +37,10 @@
 - Decision: D-019 (oxlint, Tailwind 3, Vite 7), D-020 (Inter not shipped), D-021 (own message files).
 - Open/problem: command palette (docs/ui.md Shell) is in no step yet; add it to a phase 1 step.
 
+### 04-auth — done (8a9a86f)
+- What exists: core/auth.py (`CurrentUser`, `AdminUser`, `OperatorUser`, `require_role`, `own()`), core/audit.py (`record`), core/spa.py, gridowl/seed.py (`seed_admin`), LoginPage, SettingsPage (users), api/auth.ts (`useMe`), conftest `sign_in(role)`.
+- Next step will use: register new module routers inside `protected` in app.py (all need a user); every write calls `audit.record(...)` before commit; e2e/server.mjs seeds the demo admin.
+- Run: GRIDOWL_ADMIN_EMAIL=.. GRIDOWL_ADMIN_PASSWORD=.. GRIDOWL_ORGANIZATION=.. python -m gridowl.seed
+- Decision: D-022 (database sessions), D-023 (backend serves the frontend).
+- Open/problem: users can be listed but not yet created or edited in the UI; one organization per user, the switcher comes with the second organization (phase 8).
+
