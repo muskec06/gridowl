@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 import type { ColumnDef } from "@tanstack/react-table";
 import { Gauge } from "lucide-react";
+import type { UseQueryResult } from "@tanstack/react-query";
 import type { Direction, Meter } from "@/api/masterData";
 import { type Bucket, energy, type Step, useMeterReadings } from "@/api/readings";
 import { DataTable } from "@/components/DataTable";
@@ -12,10 +13,13 @@ import { SkeletonRows } from "@/components/Skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TimeSeriesChart } from "@/components/TimeSeriesChart";
 import { formatDateTime, formatNumber } from "@/lib/format";
-import { stepFor, useDayRange } from "@/lib/range";
+import { type DayRange, stepFor, useDayRange } from "@/lib/range";
 import { arrivedSpan, isProvisional, QUALITY, qualityOf, stepOf } from "@/meters/quality";
 import { usePreferences } from "@/preferences";
 import { Card } from "@/shell/Page";
+
+/** A plant's buckets also count the hours above its installed power. */
+type Reading = Bucket & { above?: number };
 
 const LABEL = { consumption: "md.consumption", generation: "md.generation" } as const;
 
@@ -28,8 +32,14 @@ function useBucketTime(step: Step) {
 }
 
 /** Chart of buckets; hours that stand on fills are drawn dashed in the waiting colour. */
-export function EnergyChart(props: { buckets: Bucket[]; kind: Direction; step: Step }) {
-  const { buckets, kind, step } = props;
+export function EnergyChart(props: {
+  buckets: Reading[];
+  kind: Direction;
+  step: Step;
+  /** What the hours should stay under, in MWh. */
+  limit?: number;
+}) {
+  const { buckets, kind, step, limit } = props;
   const { t } = usePreferences();
   return (
     <TimeSeriesChart
@@ -37,30 +47,37 @@ export function EnergyChart(props: { buckets: Bucket[]; kind: Direction; step: S
       provisionalLabel={t("quality.provisional")}
       unit="MWh"
       step={step}
+      limit={
+        limit !== undefined && step === "hour"
+          ? { label: t("md.installed"), value: limit }
+          : undefined
+      }
+      flagLabel={t("plant.above")}
       points={buckets.map((bucket) => {
         const quality = qualityOf(bucket);
         return {
           start: bucket.start,
           value: energy(bucket, kind),
           provisional: isProvisional(quality),
-          note: t(QUALITY[quality].label),
+          flagged: !!bucket.above,
+          note: bucket.above ? t("plant.above") : t(QUALITY[quality].label),
         };
       })}
     />
   );
 }
 
-function ReadingTable({ buckets, meter, step }: { buckets: Bucket[]; meter: Meter; step: Step }) {
+function ReadingTable({ buckets, kind, step }: { buckets: Reading[]; kind: Direction; step: Step }) {
   const { t, locale } = usePreferences();
   const time = useBucketTime(step);
-  const value = (kind: Direction): ColumnDef<Bucket, unknown> => ({
-    id: kind,
-    header: `${t(LABEL[kind])} (MWh)`,
-    meta: { numeric: true, hidden: kind !== meter.kind },
-    accessorFn: (bucket) => energy(bucket, kind),
+  const value = (of: Direction): ColumnDef<Reading, unknown> => ({
+    id: of,
+    header: `${t(LABEL[of])} (MWh)`,
+    meta: { numeric: true, hidden: of !== kind },
+    accessorFn: (bucket) => energy(bucket, of),
     cell: ({ getValue }) => formatNumber(getValue() as number | null, locale, 3),
   });
-  const columns: ColumnDef<Bucket, unknown>[] = [
+  const columns: ColumnDef<Reading, unknown>[] = [
     {
       id: "start",
       header: t("readings.start"),
@@ -79,6 +96,16 @@ function ReadingTable({ buckets, meter, step }: { buckets: Bucket[]; meter: Mete
         </StatusBadge>
       ),
     },
+    ...(buckets.some((bucket) => bucket.above)
+      ? [
+          {
+            id: "above",
+            header: t("plant.aboveHours"),
+            meta: { numeric: true },
+            accessorFn: (bucket: Reading) => bucket.above,
+          },
+        ]
+      : []),
   ];
   return (
     <DataTable
@@ -91,12 +118,17 @@ function ReadingTable({ buckets, meter, step }: { buckets: Bucket[]; meter: Mete
   );
 }
 
-/** A meter's readings over the range in the address, as chart and table. */
-export function MeterReadings({ meter }: { meter: Meter }) {
-  const { t } = usePreferences();
-  const [range, setRange] = useDayRange();
-  const readings = useMeterReadings(meter.id, range, stepFor(range));
+interface ReadingsProps {
+  kind: Direction;
+  range: DayRange;
+  onRange: (range: DayRange) => void;
+  readings: UseQueryResult<Reading[]>;
+  limit?: number;
+}
 
+/** Range, chart and table of whatever was asked for the range. */
+export function Readings({ kind, range, onRange, readings, limit }: ReadingsProps) {
+  const { t } = usePreferences();
   let content = <SkeletonRows rows={8} />;
   if (readings.isError) content = <ErrorState onRetry={() => void readings.refetch()} />;
   else if (readings.data) {
@@ -106,9 +138,9 @@ export function MeterReadings({ meter }: { meter: Meter }) {
     const shownStep = stepOf(readings.data);
     content = buckets.length ? (
       <div className={readings.isPlaceholderData ? "opacity-60" : ""}>
-        <EnergyChart buckets={buckets} kind={meter.kind} step={shownStep} />
+        <EnergyChart buckets={buckets} kind={kind} step={shownStep} limit={limit} />
         <div className="border-t border-line">
-          <ReadingTable buckets={buckets} meter={meter} step={shownStep} />
+          <ReadingTable buckets={buckets} kind={kind} step={shownStep} />
         </div>
       </div>
     ) : (
@@ -117,8 +149,15 @@ export function MeterReadings({ meter }: { meter: Meter }) {
   }
   return (
     <>
-      <DateRangePicker range={range} onChange={setRange} />
+      <DateRangePicker range={range} onChange={onRange} />
       <Card>{content}</Card>
     </>
   );
+}
+
+/** A meter's readings over the range in the address, as chart and table. */
+export function MeterReadings({ meter }: { meter: Meter }) {
+  const [range, setRange] = useDayRange();
+  const readings = useMeterReadings(meter.id, range, stepFor(range));
+  return <Readings kind={meter.kind} range={range} onRange={setRange} readings={readings} />;
 }

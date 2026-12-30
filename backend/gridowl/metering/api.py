@@ -13,6 +13,7 @@ from gridowl.core.db import SessionDep
 from gridowl.core.errors import Problem
 from gridowl.core.time import utc_now
 from gridowl.metering import gaps, imports, readings, schemas, service
+from gridowl.metering import plants as plant_figures
 from gridowl.metering.models import (
     Direction,
     Meter,
@@ -143,6 +144,14 @@ def plants(user: CurrentUser, session: SessionDep) -> list[schemas.PlantOut]:
     return [schemas.PlantOut.model_validate(r) for r in records.list_own(session, Plant, user)]
 
 
+@router.get("/plants/status")
+def plant_status(user: CurrentUser, session: SessionDep) -> list[schemas.PlantStatusOut]:
+    """Generation of every plant, today and lately."""
+    now = utc_now()
+    rows = [plant_figures.status(session, p, now) for p in records.list_own(session, Plant, user)]
+    return [schemas.PlantStatusOut.model_validate(r) for r in rows]
+
+
 @router.post("/plants", status_code=CREATED)
 def create_plant(
     data: schemas.PlantIn, user: OperatorUser, session: SessionDep
@@ -183,6 +192,26 @@ def meter_readings(
     row = records.get_own(session, Meter, row_id, user)
     buckets = readings.total(session, [row.id], first, last, step)
     return [schemas.BucketOut.model_validate(b) for b in buckets]
+
+
+@router.get("/plants/{row_id}/readings")
+def plant_readings(
+    row_id: int,
+    first: FirstDay,
+    last: LastDay,
+    user: CurrentUser,
+    session: SessionDep,
+    step: readings.Step = readings.Step.HOUR,
+) -> list[schemas.PlantBucketOut]:
+    """A plant's hours, days or months; empty when it has no meter."""
+    _check_range(first, last, step)
+    row = records.get_own(session, Plant, row_id, user)
+    return [
+        schemas.PlantBucketOut.model_validate(
+            schemas.BucketOut.model_validate(found.bucket).model_dump() | {"above": found.above}
+        )
+        for found in plant_figures.generation(session, row, first, last, step)
+    ]
 
 
 @router.post("/meters/{row_id}/sync")

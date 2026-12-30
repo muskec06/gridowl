@@ -153,6 +153,25 @@ class BucketOut(BaseModel):
     generation_mwh: float | None
 
 
+class PlantBucketOut(BucketOut):
+    above: int  # hours with more energy than the installed power can make
+
+
+class PlantStatusOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    plant_id: int
+    metered: bool
+    last_hour: datetime | None
+    last_mwh: float | None
+    late: bool
+    today_mwh: float | None
+    month_mwh: float | None
+    stand_ins: bool
+    factor: float | None
+    year_ago: float | None
+
+
 class FileReportOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

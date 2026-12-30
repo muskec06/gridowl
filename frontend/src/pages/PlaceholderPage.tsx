@@ -11,7 +11,7 @@ import { Card, Page } from "@/shell/Page";
 /** Pages of the menu that are not built yet. */
 export type PlannedKey = Exclude<
   PageKey,
-  "forecast" | "jobs" | "meters" | "offers" | "settings" | "today"
+  "forecast" | "generation" | "jobs" | "meters" | "offers" | "settings" | "today"
 >;
 
 /** A page of the menu whose content comes in a later phase. */

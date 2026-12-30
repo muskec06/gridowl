@@ -6,6 +6,7 @@ import { useMe } from "@/api/auth";
 import { ErrorState } from "@/components/ErrorState";
 import { SkeletonRows } from "@/components/Skeleton";
 import { ForecastPage } from "@/pages/ForecastPage";
+import { GenerationPage } from "@/pages/GenerationPage";
 import { JobsPage } from "@/pages/JobsPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MeterPage } from "@/pages/MeterPage";
@@ -13,6 +14,7 @@ import { MetersPage } from "@/pages/MetersPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { OffersPage } from "@/pages/OffersPage";
 import { PlaceholderPage, type PlannedKey } from "@/pages/PlaceholderPage";
+import { PlantPage } from "@/pages/PlantPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { TodayPage } from "@/pages/TodayPage";
 import { HAD_STORED_LOCALE, usePreferences } from "@/preferences";
@@ -21,6 +23,7 @@ import { Shell } from "@/shell/Shell";
 
 const BUILT: Partial<Record<PageKey, ReactNode>> = {
   forecast: <ForecastPage />,
+  generation: <GenerationPage />,
   jobs: <JobsPage />,
   meters: <MetersPage />,
   offers: <OffersPage />,
@@ -54,6 +57,7 @@ export function App() {
               element={BUILT[page.key] ?? <PlaceholderPage page={{ ...page, key: page.key as PlannedKey }} />}
             />
           ))}
+          <Route path="/generation/:id" element={<PlantPage />} />
           <Route path="/meters/:id" element={<MeterPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

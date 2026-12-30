@@ -34,3 +34,10 @@
 - Decision: D-043.
 - Open/problem: both layouts are ASSUMED until the owner's empty templates are seen; also whether a consumption unit is notified by the KGÜP file.
 
+### phase-3/04-today — done (8ecce2d)
+- What exists: offers/today.py (`steps(session, unit, day, deadlines, now)`, `Step`, `Deadlines`, `deadlines_of`), GET /api/today, GET/PUT /api/deadlines, pages/TodayPage.tsx, components/DeadlineChip.tsx (`countdown`, `useNow`).
+- Next step will use: `today.steps` for "deadline near without an approved offer"; `forecast.units(session, organization_id)`.
+- Run: bash scripts/demo.sh, then Bugün / Today
+- Decision: D-044.
+- Open/problem: plants have no loop yet (phase 4). Step 05 can be built on the simulator; which mail server is used is the owner's decision.
+

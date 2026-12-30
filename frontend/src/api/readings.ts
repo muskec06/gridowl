@@ -37,6 +37,40 @@ export const useMeterReadings = (id: number, range: DayRange, step: Step) =>
     queryFn: () => api<Bucket[]>(`/meters/${id}/readings?${query(range)}&step=${step}`),
   });
 
+export interface PlantBucket extends Bucket {
+  /** Hours with more energy than the installed power can make. */
+  above: number;
+}
+
+export interface PlantStatus {
+  plant_id: number;
+  /** Whether there is a meter to look at. */
+  metered: boolean;
+  last_hour: string | null;
+  last_mwh: number | null;
+  late: boolean;
+  today_mwh: number | null;
+  month_mwh: number | null;
+  stand_ins: boolean;
+  /** Capacity factor of the last 30 whole days, 0 to 1, and of the same days a year ago. */
+  factor: number | null;
+  year_ago: number | null;
+}
+
+export const usePlantReadings = (id: number, range: DayRange, step: Step) =>
+  useQuery({
+    ...shared,
+    queryKey: ["readings", "plant", id, range, step],
+    queryFn: () => api<PlantBucket[]>(`/plants/${id}/readings?${query(range)}&step=${step}`),
+  });
+
+export const usePlantStatus = () =>
+  useQuery({
+    ...shared,
+    queryKey: ["readings", "plants"],
+    queryFn: () => api<PlantStatus[]>("/plants/status"),
+  });
+
 export const useMeterStatus = () =>
   useQuery({
     ...shared,

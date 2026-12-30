@@ -41,7 +41,7 @@ function tooltip(props: TimeSeriesChartProps, index: number, locale: Locale): HT
     line(name(comparison.label) + amount(comparison.values[index] ?? null), token("ink"), "600");
   }
   line(step === "hour" ? time : time.slice(0, 10), token("muted"));
-  if (point.note) line(point.note, token(point.provisional ? "wait" : "muted"));
+  if (point.note) line(point.note, token(point.flagged ? "fail" : point.provisional ? "wait" : "muted"));
   return box;
 }
 
@@ -94,12 +94,29 @@ export default function TimeSeriesCanvas(props: TimeSeriesChartProps) {
                 },
               ]
             : []),
+          ...(props.limit
+            ? [
+                {
+                  data: points.map((p) => [axisTime(p.start), props.limit!.value]),
+                  color: token("muted"),
+                  type: "dashed",
+                },
+              ]
+            : []),
+          {
+            data: points.map((p) => [axisTime(p.start), p.flagged ? p.value : null]),
+            color: token("fail"),
+            type: "dots",
+          },
         ].map(({ data, color, type }) => ({
           type: "line" as const,
           data,
-          showSymbol: false,
+          showSymbol: type === "dots",
+          showAllSymbol: true,
+          symbol: "circle",
+          symbolSize: 8,
           color,
-          lineStyle: { width: 2, type: type as "solid" | "dashed" },
+          lineStyle: { width: type === "dots" ? 0 : 2, type: type === "dashed" ? type : "solid" },
         }))
       : [
           {
@@ -109,7 +126,7 @@ export default function TimeSeriesCanvas(props: TimeSeriesChartProps) {
               value: [axisTime(point.start), point.value],
               itemStyle: {
                 borderRadius: [4, 4, 0, 0],
-                color: token(point.provisional ? "wait" : "accent"),
+                color: token(point.flagged ? "fail" : point.provisional ? "wait" : "accent"),
               },
             })),
           },

@@ -467,6 +467,20 @@ export const en = {
   "notify.byMail": "Also by e-mail",
   "notify.mailHint": "Mail names units and jobs but no quantities or prices. Each matter is told once a day.",
   "notify.noServer": "No mail server is set up for this installation.",
+  "plant.last": "Last hour",
+  "plant.lastNote": "{time}, {percent} of the installed power",
+  "plant.today": "Today",
+  "plant.month": "This month",
+  "plant.standIns": "With filled hours",
+  "plant.factor": "Capacity factor, last 30 days",
+  "plant.yearAgo": "{percent} on the same days last year",
+  "plant.noYearAgo": "No readings of the same days last year",
+  "plant.late": "Readings late",
+  "plant.onTime": "Readings on time",
+  "plant.noMeter": "This plant has no meter of its own. Choose one under Settings, Plants.",
+  "plant.above": "Above the installed power",
+  "plant.aboveHours": "Hours above the installed power",
+  "plant.aboveCount": "{hours} hours above the installed power: check the meter's multiplier or the plant's installed power.",
 } as const;
 
 export type MessageKey = keyof typeof en;

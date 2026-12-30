@@ -14,6 +14,8 @@ export interface Point {
   provisional: boolean;
   /** Said in the tooltip under the value. */
   note?: string;
+  /** Drawn as a warning. */
+  flagged?: boolean;
 }
 
 export interface TimeSeriesChartProps {
@@ -25,6 +27,10 @@ export interface TimeSeriesChartProps {
   step: "hour" | "day" | "month";
   /** A second line to hold against the first; one value per point. Hours only. */
   comparison?: { label: string; values: (number | null)[] };
+  /** What the values should stay under, drawn as a line. Hours only. */
+  limit?: { label: string; value: number };
+  /** What a flagged point means. */
+  flagLabel?: string;
   digits?: number;
   /** For a chart that accompanies another one. */
   low?: boolean;
@@ -48,7 +54,7 @@ function Key({ color, dashed, children }: { color: string; dashed?: boolean; chi
 export function TimeSeriesChart(props: TimeSeriesChartProps) {
   const { t } = usePreferences();
   const box = useRef<HTMLElement>(null);
-  const { label, provisionalLabel, unit, points, comparison, low } = props;
+  const { label, provisionalLabel, unit, points, comparison, limit, flagLabel, low } = props;
   return (
     <figure ref={box} className={`flex flex-col bg-surface p-4 ${low ? "h-44" : "h-80"}`}>
       <figcaption className="flex items-center gap-4 text-xs text-muted">
@@ -59,6 +65,14 @@ export function TimeSeriesChart(props: TimeSeriesChartProps) {
           <Key color="border-wait" dashed>
             {provisionalLabel}
           </Key>
+        )}
+        {limit && (
+          <Key color="border-muted" dashed>
+            {limit.label}
+          </Key>
+        )}
+        {flagLabel && points.some((point) => point.flagged) && (
+          <Key color="border-fail">{flagLabel}</Key>
         )}
         <span className="flex-1" />
         <IconButton

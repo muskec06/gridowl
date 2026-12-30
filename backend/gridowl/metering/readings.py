@@ -157,7 +157,7 @@ class Bucket:
         return self.present == self.expected and self.filled == 0
 
 
-def _bucket_start(hour: datetime, step: Step) -> datetime:
+def bucket_start(hour: datetime, step: Step) -> datetime:
     if step is Step.HOUR:
         return hour
     day, _ = market_day_period(hour)
@@ -173,7 +173,7 @@ def total(
     of_hour: dict[datetime, Bucket] = {}
     for i in range(int((end - start) / timedelta(hours=1))):
         hour = start + timedelta(hours=i)
-        key = _bucket_start(hour, step)
+        key = bucket_start(hour, step)
         bucket = buckets.setdefault(key, Bucket(start=max(key, start)))
         bucket.expected += len(meter_ids)
         of_hour[hour] = bucket

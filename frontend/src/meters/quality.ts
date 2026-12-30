@@ -26,7 +26,7 @@ export const QUALITY: Record<BucketQuality, { status: Status; label: MessageKey 
 };
 
 /** From the first to the last bucket that has a value. */
-export function arrivedSpan(buckets: Bucket[]): Bucket[] {
+export function arrivedSpan<B extends Bucket>(buckets: B[]): B[] {
   const first = buckets.findIndex((bucket) => bucket.present > 0);
   const last = buckets.findLastIndex((bucket) => bucket.present > 0);
   return first < 0 ? [] : buckets.slice(first, last + 1);

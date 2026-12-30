@@ -13,3 +13,4 @@ out/
 data/private/
 *.joblib
 *.pkl
+*.tsbuildinfo
