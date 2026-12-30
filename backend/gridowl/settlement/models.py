@@ -45,3 +45,17 @@ class SettledReading(Base):
     # with the share of the transmission losses
     settled_consumption_mwh: Mapped[float]
     settled_generation_mwh: Mapped[float]
+
+
+class SettledImbalance(Base):
+    """An hour of the settlement's detail for the participant; signs as in `SettledHour`."""
+
+    __tablename__ = "settled_imbalance"
+
+    settlement_id: Mapped[int] = mapped_column(ForeignKey("settlement.id"), primary_key=True)
+    hour: Mapped[datetime] = mapped_column(UtcDateTime, primary_key=True)
+    matched_mwh: Mapped[float]
+    matched_amount: Mapped[float]  # TRY
+    metered_mwh: Mapped[float]
+    imbalance_mwh: Mapped[float]
+    imbalance_amount: Mapped[float]  # TRY

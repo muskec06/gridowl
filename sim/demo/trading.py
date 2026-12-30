@@ -4,21 +4,22 @@
 
 from datetime import date, datetime, timedelta
 
+import numpy as np
 import pandas as pd
 from sqlalchemy.orm import Session
 
 from gridowl.connectors.base import MarketPrice, MatchedHour
 from gridowl.connectors.models import ConnectorAccount
-from gridowl.core.time import day_hours, day_start
+from gridowl.core.time import day_start
 from gridowl.market import service as market
 from gridowl.market.models import Series
-from gridowl.metering.models import Party
 from gridowl.offers import results
 from gridowl.offers.lots import to_lots
-from gridowl.settlement import imbalance
+from sim.demo import consumption
 from sim.demo.market import market as published
 
-DAYS = 62
+DAYS = 95  # the last three whole months
+WEEK = timedelta(days=7)
 
 
 def past_prices(session: Session, today: date, now: datetime) -> None:
@@ -38,25 +39,29 @@ def past_prices(session: Session, today: date, now: datetime) -> None:
         market.store(session, series, values, now)
 
 
+def purchases(start: datetime, end: datetime) -> pd.Series:
+    """Lots bought for start <= hour < end."""
+    used = pd.concat(
+        [
+            consumption.consumption(meter.meter_id, start - WEEK, end - WEEK)["consumption_kwh"]
+            for meter in consumption.METERS
+        ],
+        axis=1,
+    ).sum(axis=1)
+    lots = [to_lots(kwh / 1000) for kwh in used.to_numpy(dtype=np.float64).tolist()]
+    return pd.Series(lots, index=pd.DatetimeIndex(used.index) + WEEK)
+
+
 def trade(session: Session, account: ConnectorAccount, today: date, now: datetime) -> int:
     """Hours stored. The account only says for whom."""
-    party = session.get_one(Party, account.party_id)
-    week, stored = timedelta(days=7), 0
-    first, last = today - timedelta(days=DAYS), today - timedelta(days=1)
-    earlier = {
-        row.hour: row.metered_mwh
-        for day in imbalance.of_days(session, party, first - week, last - week)
-        for row in day.hours
-    }
-    for n in range(DAYS):
-        day = first + n * timedelta(days=1)
-        hours = day_hours(day)
-        prices = market.hours(session, hours)
-        used = [earlier.get(hour - week) for hour in hours]
+    stored = 0
+    for n in range(1, DAYS + 1):
+        day = today - timedelta(days=n)
+        start, end = day_start(day), day_start(day + timedelta(days=1))
+        lots, prices = purchases(start, end), published(start, end)["ptf"]
         found = [
-            MatchedHour(i, to_lots(-mwh), price.ptf)
-            for i, (mwh, price) in enumerate(zip(used, prices, strict=True), start=1)
-            if mwh is not None and price.ptf is not None
+            MatchedHour(period, int(quantity), float(price))
+            for period, (quantity, price) in enumerate(zip(lots, prices, strict=True), start=1)
         ]
         stored += results.store(session, account, day, found, now)[0]
     return stored

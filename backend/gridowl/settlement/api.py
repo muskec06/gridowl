@@ -4,7 +4,7 @@
 
 from datetime import date, datetime
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -16,9 +16,11 @@ from gridowl.core import records
 from gridowl.core.auth import CurrentUser
 from gridowl.core.db import SessionDep
 from gridowl.core.errors import not_found
+from gridowl.core.export import XLSX
 from gridowl.core.models import User
+from gridowl.core.time import utc_now
 from gridowl.metering.models import Direction, Meter, Party
-from gridowl.settlement import comparison, imbalance
+from gridowl.settlement import comparison, imbalance, report, report_file
 from gridowl.settlement.models import Settlement
 
 router = APIRouter(prefix="/settlement", tags=["settlement"])
@@ -203,3 +205,69 @@ def imbalance_day(
         for row in imbalance.of_days(session, party, day, day)
         for hour in row.hours
     ]
+
+
+class UnitMonthOut(_Out):
+    name: str
+    direction: Direction
+    hours: int
+    hours_expected: int
+    metered_mwh: float | None
+    offered_mwh: float | None
+    offered_days: int
+    forecast_mape: float | None
+    forecast_bias: float | None
+
+
+class TotalsOut(_Out):
+    hours: int
+    bought_mwh: float
+    sold_mwh: float
+    trade_amount: float
+    metered_mwh: float
+    shortage_mwh: float
+    surplus_mwh: float
+    imbalance_amount: float
+    result: float
+
+
+class PartsOut(_Out):
+    trade: float
+    metered: float
+    other: float
+    price: float
+    hours: float
+
+
+class SettledOut(_Out):
+    version: date
+    published_at: datetime
+    totals: TotalsOut
+    parts: PartsOut
+
+
+class ReportOut(_Out):
+    hours_expected: int
+    units: list[UnitMonthOut]
+    totals: TotalsOut
+    cost: float
+    reasons: dict[report.Reason, int]
+    settled: SettledOut | None
+
+
+@router.get("/report")
+def month_report(party_id: int, period: date, user: CurrentUser, session: SessionDep) -> ReportOut:
+    party = records.get_own(session, Party, party_id, user)
+    found = report.of_month(session, party, period.replace(day=1), utc_now())
+    return ReportOut.model_validate(found)
+
+
+@router.get("/report/file")
+def month_report_file(
+    party_id: int, period: date, user: CurrentUser, session: SessionDep
+) -> Response:
+    party, month = records.get_own(session, Party, party_id, user), period.replace(day=1)
+    found = report.of_month(session, party, month, utc_now())
+    name, content = report_file.excel(found, party.name, month, user.locale)
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    return Response(content, media_type=XLSX, headers=headers)

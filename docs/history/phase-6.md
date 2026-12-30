@@ -48,3 +48,10 @@ Left in 05: contract tests and one schedule on the test system, error codes.
 - Decision: D-064, D-065.
 - Open/problem: step 05 needs the owner (web-service user, permission for the test host, registered IP). Fixed on the way: the weather archive failed between 00:00 and 03:00 local time.
 
+### phase-7/01-epys-gateway — done (e2d71c4)
+- What exists: `connectors/epys.py` (`EpysClient`: `versions`, `approved_meters`), `connectors.service.settlement_source`, `sim/epys` (one unread meter, one 2 % higher, one with a gap), module `settlement/` (tables `settlement`, `settled_meter`, `settled_reading`; `service.latest`, `fetch`), job `settlement-data` (daily, 13 months back), `Meter.code` (EIC).
+- Next step will use: `settlement.service.latest(session, party_id, period)`, `SettledMeter.code` = `Meter.code`.
+- Run: `cd backend && uv run pytest -q gridowl/settlement gridowl/connectors`
+- Decision: D-066, D-067.
+- Open/problem: the EPYS documentation page answers 404; paths and fields are assumed. The demo has no EPYS connection yet (step 02).
+

@@ -14,6 +14,7 @@ from gridowl.connectors.base import (
     ApprovedHour,
     ApprovedMeter,
     ConnectorError,
+    SettledHour,
     SettlementVersion,
 )
 from gridowl.connectors.cas import CasClient
@@ -21,10 +22,11 @@ from gridowl.core.time import MARKET_TZ, day_start, next_month, to_utc
 
 PAGE = 5000  # rows
 HOUR = timedelta(hours=1)
-VERSIONS, METERS, READINGS = (
+VERSIONS, METERS, READINGS, DETAILS = (
     "v1/settlement/versions",
     "v1/metering/meters",
     "v1/metering/approved-readings",
+    "v1/settlement/imbalance-details",
 )
 
 
@@ -39,13 +41,28 @@ def _month(text: str) -> date:
     return local.date()
 
 
-def _energy(row: dict[str, Any], name: str) -> float:
+def _number(row: dict[str, Any], name: str) -> float:
     value = row[name]
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise TypeError(name)
-    if not math.isfinite(value) or value < 0:
+    if not math.isfinite(value):
         raise ValueError(name)
     return float(value)
+
+
+def _energy(row: dict[str, Any], name: str) -> float:
+    value = _number(row, name)
+    if value < 0:
+        raise ValueError(name)
+    return value
+
+
+def _hour(row: dict[str, Any], period: date) -> datetime:
+    hour = to_utc(datetime.fromisoformat(row["date"]))
+    start, end = day_start(period), day_start(next_month(period))
+    if not start <= hour < end or (hour - start) % HOUR != timedelta(0):
+        raise ValueError("unexpected hour")
+    return hour
 
 
 class EpysClient:
@@ -99,7 +116,6 @@ class EpysClient:
 
     def approved_meters(self, version: SettlementVersion) -> list[ApprovedMeter]:
         month = {"period": month_text(version.period), "version": month_text(version.version)}
-        start, end = day_start(version.period), day_start(next_month(version.period))
         meters: dict[str, ApprovedMeter] = {}
         try:
             for row in self._rows(METERS, **month):
@@ -111,11 +127,10 @@ class EpysClient:
                 meters[code] = ApprovedMeter(code, read, [])
             seen: set[tuple[str, datetime]] = set()
             for row in self._rows(READINGS, **month):
-                hour = to_utc(datetime.fromisoformat(row["date"]))
+                hour = _hour(row, version.period)
                 meter = meters[row["meterEic"]]
-                whole = (hour - start) % HOUR == timedelta(0)
-                if not start <= hour < end or not whole or (meter.code, hour) in seen:
-                    raise ValueError("unexpected hour")
+                if (meter.code, hour) in seen:
+                    raise ValueError("an hour twice")
                 seen.add((meter.code, hour))
                 meter.hours.append(
                     ApprovedHour(
@@ -131,3 +146,23 @@ class EpysClient:
         for meter in meters.values():
             meter.hours.sort(key=lambda hour: hour.start)
         return list(meters.values())
+
+    def settled_hours(self, version: SettlementVersion) -> list[SettledHour]:
+        month = {"period": month_text(version.period), "version": month_text(version.version)}
+        found: dict[datetime, SettledHour] = {}
+        try:
+            for row in self._rows(DETAILS, **month):
+                hour = _hour(row, version.period)
+                if hour in found:
+                    raise ValueError("an hour twice")
+                found[hour] = SettledHour(
+                    hour,
+                    _number(row, "dayAheadQuantity"),
+                    _number(row, "dayAheadAmount"),
+                    _number(row, "meteredQuantity"),
+                    _number(row, "imbalanceQuantity"),
+                    _number(row, "imbalanceAmount"),
+                )
+        except (ValueError, KeyError, TypeError):
+            raise self._bad(DETAILS) from None
+        return [found[hour] for hour in sorted(found)]

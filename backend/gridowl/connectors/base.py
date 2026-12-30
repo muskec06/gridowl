@@ -355,6 +355,19 @@ class ApprovedMeter:
     hours: list[ApprovedHour]
 
 
+@dataclass(frozen=True)
+class SettledHour:
+    """How the imbalance of the participant was settled in an hour. Energy: what comes in is
+    positive (purchase, supply). Money, TRY: to receive is positive."""
+
+    start: datetime
+    matched_mwh: float  # day-ahead market
+    matched_amount: float
+    metered_mwh: float  # supply less withdrawal, with losses
+    imbalance_mwh: float  # also holds bilateral, intraday and instructed energy
+    imbalance_amount: float
+
+
 class SettlementSource(Protocol):
     def versions(self, period: date) -> list[SettlementVersion]:
         """What was published for the month, oldest first."""
@@ -362,4 +375,8 @@ class SettlementSource(Protocol):
 
     def approved_meters(self, version: SettlementVersion) -> list[ApprovedMeter]:
         """All meters of the participant."""
+        ...
+
+    def settled_hours(self, version: SettlementVersion) -> list[SettledHour]:
+        """The settlement in detail, in order of time."""
         ...

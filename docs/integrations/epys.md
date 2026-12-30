@@ -28,6 +28,9 @@ account is there:
 - `POST v1/settlement/versions`, `v1/metering/meters`, `v1/metering/approved-readings`, TGT in the
   header, months as the local start of their first day.
 - Answers `{items, page: {number, size, total}}`; energy in MWh as measured and with losses.
+- `POST v1/settlement/imbalance-details`: hourly `dayAheadQuantity`, `dayAheadAmount`,
+  `meteredQuantity`, `imbalanceQuantity`, `imbalanceAmount` of the participant; purchase, supply and
+  money to receive are positive.
 - `publishedAt` changes when a version is published again; a version after its period is a
   retroactive correction (GDDK).
 - The user sees the meters of one participant; the export queue for large answers is not used.

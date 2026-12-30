@@ -17,7 +17,7 @@ from gridowl.connectors.base import ConnectorError, SettlementSource, Settlement
 from gridowl.connectors.cas import CasClient, TicketStore
 from gridowl.connectors.epys import EpysClient
 from gridowl.core.time import day_start
-from sim.demo.consumption import consumption
+from sim.demo.consumption import METERS, consumption
 from sim.epys.app import GAP, HIGHER, UNREAD, EpysSimulator, meter_code
 
 MARCH, APRIL = date(2026, 3, 1), date(2026, 4, 1)
@@ -68,6 +68,23 @@ def test_approved_readings(
     assert 0 < river[0].settled_generation_mwh < river[0].generation_mwh
     corrected = {meter.code: meter for meter in source.approved_meters(second)}
     assert len(corrected[meter_code(UNREAD)].hours) == 31 * 24
+
+
+def test_the_detail_of_the_settlement(source: SettlementSource, sim_clock: SimClock) -> None:
+    sim_clock.now = SECOND_OUT
+    _, second = source.versions(MARCH)
+    hours = source.settled_hours(second)
+    start = day_start(MARCH)
+    assert [hour.start for hour in hours] == [start + timedelta(hours=n) for n in range(31 * 24)]
+    codes = {meter_code(meter.meter_id) for meter in METERS}
+    meters = [meter for meter in source.approved_meters(second) if meter.code in codes]
+    used = sum(meter.hours[0].settled_consumption_mwh for meter in meters)
+    assert hours[0].metered_mwh == pytest.approx(-used, abs=1e-5)
+    intraday = [h.imbalance_mwh - h.matched_mwh - h.metered_mwh for h in hours]
+    assert [n for n, mwh in enumerate(intraday) if abs(mwh) > 1e-5] == [14 * 24 + 18]
+    for hour in hours:  # bought energy is paid
+        assert hour.matched_mwh > 0 > hour.matched_amount
+        assert hour.imbalance_mwh * hour.imbalance_amount >= 0
 
 
 def test_a_ticket_that_ended_is_replaced(
@@ -137,6 +154,27 @@ def test_readings_that_cannot_be_right(change: dict[str, Any]) -> None:
         _fixed([meter | {"read": "no"}], []),
     ):
         assert _code(lambda client=client: client.approved_meters(version)) == "connector_answer"
+
+
+DETAIL: dict[str, Any] = {
+    "date": "2026-03-01T00:00:00+03:00",
+    "dayAheadQuantity": 1.5,
+    "dayAheadAmount": -3000.0,
+    "meteredQuantity": -2,
+    "imbalanceQuantity": -0.5,
+    "imbalanceAmount": -1060.0,
+}
+
+
+@pytest.mark.parametrize(
+    "change", [{"dayAheadAmount": None}, {"imbalanceQuantity": "1"}, {"date": "2026-02-28"}]
+)
+def test_a_detail_that_cannot_be_right(change: dict[str, Any]) -> None:
+    version = SettlementVersion(MARCH, MARCH, FIRST_OUT)
+    assert _fixed([], [DETAIL]).settled_hours(version)[0].imbalance_amount == -1060
+    for rows in ([DETAIL | change], [DETAIL, DETAIL]):
+        client = _fixed([], rows)
+        assert _code(lambda client=client: client.settled_hours(version)) == "connector_answer"
 
 
 def test_a_part_of_the_rows_is_refused() -> None:

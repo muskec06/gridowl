@@ -13,6 +13,7 @@ import {
   ListChecks,
   type LucideIcon,
   Diff,
+  FileChartColumn,
   Scale,
   Settings,
   TableProperties,
@@ -30,6 +31,7 @@ export type PageKey =
   | "market"
   | "imbalance"
   | "settlement"
+  | "report"
   | "jobs"
   | "settings";
 
@@ -42,6 +44,7 @@ export const PAGES: { key: PageKey; path: string; icon: LucideIcon }[] = [
   { key: "market", path: "/market", icon: ChartCandlestick },
   { key: "imbalance", path: "/imbalance", icon: Diff },
   { key: "settlement", path: "/settlement", icon: Scale },
+  { key: "report", path: "/report", icon: FileChartColumn },
   { key: "jobs", path: "/jobs", icon: ListChecks },
   { key: "settings", path: "/settings", icon: Settings },
 ];

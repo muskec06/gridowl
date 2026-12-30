@@ -4,6 +4,7 @@
 
 import io
 import unicodedata
+from dataclasses import dataclass
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Response
@@ -25,13 +26,19 @@ class TableIn(BaseModel):
     rows: list[list[Cell]] = Field(max_length=100_000)
 
 
-def workbook(title: str, columns: list[str], rows: list[list[Cell]]) -> bytes:
-    """A sheet with a bold, frozen header. Text is written as text, never as a formula."""
-    book = Workbook(write_only=True)
-    sheet = book.create_sheet("".join(c for c in title if c not in r"[]:*?/\\")[:31] or "Sheet")
+@dataclass(frozen=True)
+class Sheet:
+    title: str
+    columns: list[str]
+    rows: list[list[Cell]]
+
+
+def _add(book: Workbook, data: Sheet) -> None:
+    title = "".join(c for c in data.title if c not in r"[]:*?/\\")[:31] or "Sheet"
+    sheet = book.create_sheet(title)
     sheet.freeze_panes = "A2"
-    for number, column in enumerate(columns, start=1):
-        longest = max([len(column), *(len(str(row[number - 1])) for row in rows[:200])])
+    for number, column in enumerate(data.columns, start=1):
+        longest = max([len(column), *(len(str(row[number - 1])) for row in data.rows[:200])])
         sheet.column_dimensions[get_column_letter(number)].width = min(longest + 3, 60)
 
     def cell(value: Cell, bold: bool = False) -> Any:
@@ -42,12 +49,23 @@ def workbook(title: str, columns: list[str], rows: list[list[Cell]]) -> bytes:
             made.font = Font(bold=True)
         return made
 
-    sheet.append([cell(column, bold=True) for column in columns])
-    for row in rows:
+    sheet.append([cell(column, bold=True) for column in data.columns])
+    for row in data.rows:
         sheet.append([cell(value) for value in row])
+
+
+def sheets(*data: Sheet) -> bytes:
+    """Sheets with a bold, frozen header. Text is written as text, never as a formula."""
+    book = Workbook(write_only=True)
+    for one in data:
+        _add(book, one)
     buffer = io.BytesIO()
     book.save(buffer)
     return buffer.getvalue()
+
+
+def workbook(title: str, columns: list[str], rows: list[list[Cell]]) -> bytes:
+    return sheets(Sheet(title, columns, rows))
 
 
 @router.post("/export/xlsx")

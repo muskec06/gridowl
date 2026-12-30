@@ -7,6 +7,9 @@ values are those of the meters, except:
 - the first version lacks the readings of one meter, the correction has them;
 - one meter counts 2 % more from the 10th to the 14th of every month;
 - one meter has no hours on the 20th.
+
+The settlement's detail is that of the consumption: the plants are settled with others. On the 15th
+at 18:00 half a MWh was bought intraday, of which nobody else tells.
 """
 
 from collections.abc import Callable
@@ -14,13 +17,17 @@ from datetime import date, datetime, timedelta
 from functools import lru_cache
 from typing import Any
 
+import numpy as np
+import pandas as pd
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from gridowl.connectors.epys import METERS, READINGS, VERSIONS, month_text
+from gridowl.connectors.base import SystemDirection
+from gridowl.connectors.epys import DETAILS, METERS, READINGS, VERSIONS, month_text
 from gridowl.core.time import MARKET_TZ, day_start, next_month, utc_now
+from gridowl.settlement.imbalance_price import price
 from sim.cas.app import CasSimulator
-from sim.demo import consumption, generation
+from sim.demo import consumption, generation, market, trading
 
 UNREAD, HIGHER, GAP = "90000005", "90000003", "90000004"
 LOSS = 0.02  # share of the transmission losses
@@ -75,6 +82,46 @@ def _readings(period: date, corrected: bool) -> list[dict[str, Any]]:
     return rows
 
 
+DIRECTIONS = {-1: SystemDirection.DEFICIT, 0: SystemDirection.BALANCED, 1: SystemDirection.SURPLUS}
+
+
+@lru_cache(maxsize=16)
+def _details(period: date, corrected: bool) -> list[dict[str, Any]]:
+    start, end = day_start(period), day_start(next_month(period))
+    used: dict[str, float] = {}
+    for row in _readings(period, corrected):
+        used[row["date"]] = used.get(row["date"], 0.0) + row["withdrawalWithLoss"]
+    rows: list[dict[str, Any]] = []
+    lots = trading.purchases(start, end)
+    prices = market.market(start, end).reindex(lots.index)
+    columns = [prices[name].to_numpy(dtype=np.float64).tolist() for name in ("ptf", "smf")]
+    ways = prices["direction"].to_numpy(dtype=np.int64).tolist()
+    stamps = pd.DatetimeIndex(lots.index)
+    for stamp, bought, ptf, smf, way in zip(stamps, lots.tolist(), *columns, ways, strict=True):
+        local = stamp.to_pydatetime().astimezone(MARKET_TZ)
+        intraday = 0.5 if (local.day, local.hour) == (15, 18) else 0.0
+        matched, metered = bought / 10, -used[local.isoformat()]
+        imbalance = matched + metered + intraday
+        worth = price(
+            local.date(),
+            surplus=imbalance > 0,
+            ptf=ptf,
+            smf=smf,
+            direction=DIRECTIONS[way],
+        )
+        rows.append(
+            {
+                "date": local.isoformat(),
+                "dayAheadQuantity": matched,
+                "dayAheadAmount": round(-matched * ptf, 2),
+                "meteredQuantity": round(metered, 6),
+                "imbalanceQuantity": round(imbalance, 6),
+                "imbalanceAmount": round(imbalance * (worth or 0.0), 2),
+            }
+        )
+    return rows
+
+
 class EpysSimulator:
     def __init__(self, cas: CasSimulator, clock: Callable[[], datetime] = utc_now) -> None:
         self._cas = cas
@@ -107,6 +154,8 @@ class EpysSimulator:
         corrected = version > period
         if path == READINGS:
             return _readings(period, corrected)
+        if path == DETAILS:
+            return _details(period, corrected)
         ids = [meter.meter_id for meter in consumption.METERS]
         ids += [plant.plant_id for plant in generation.PLANTS]
         return [{"meterEic": meter_code(one), "read": corrected or one != UNREAD} for one in ids]
@@ -118,7 +167,7 @@ class EpysSimulator:
         async def ask(path: str, request: Request) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]
             if not self._cas.knows(request.headers.get("TGT")):
                 return JSONResponse({"message": "TGT"}, status_code=401)
-            if path not in (VERSIONS, METERS, READINGS):
+            if path not in (VERSIONS, METERS, READINGS, DETAILS):
                 return JSONResponse({"message": "path"}, status_code=404)
             self.requests.append(path)
             body: dict[str, Any] = await request.json()

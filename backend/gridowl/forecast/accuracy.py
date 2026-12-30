@@ -100,9 +100,15 @@ def _last_before_delivery(
 
 
 def accuracy(session: Session, unit: SettlementUnit, days: int, now: datetime) -> Accuracy:
-    """Errors of the last days up to yesterday; hours with stand-ins do not count."""
+    """Errors of the last days up to yesterday."""
     last = market_day_period(now)[0] - DAY
-    first = last - (days - 1) * DAY
+    return accuracy_between(session, unit, last - (days - 1) * DAY, last, now)
+
+
+def accuracy_between(
+    session: Session, unit: SettlementUnit, first: date, last: date, now: datetime
+) -> Accuracy:
+    """Hours with stand-ins do not count."""
     chosen = _last_before_delivery(session, unit.id, first, last)
     v = ForecastValue
     said = {

@@ -52,7 +52,12 @@ class Hour:
     price: float | None  # TRY/MWh
     amount: float | None  # TRY; to receive positive, to pay negative
     cost: float | None  # TRY, against having traded the same energy at the PTF
-    provisional: bool  # stands on a filled reading or a PTF that is not final
+    filled: bool  # a reading stands in for a late one
+    ptf_final: bool
+
+    @property
+    def provisional(self) -> bool:
+        return self.filled or (self.ptf is not None and not self.ptf_final)
 
 
 @dataclass(frozen=True)
@@ -64,13 +69,15 @@ class Day:
 
 
 @dataclass(frozen=True)
-class _Metered:
+class Metered:
+    """Of a unit in an hour: supply positive, withdrawal negative."""
+
     mwh: float
     approved: bool
     filled: bool
 
 
-def _traded_units(session: Session, organization_id: int) -> list[SettlementUnit]:
+def traded_units(session: Session, organization_id: int) -> list[SettlementUnit]:
     """Without the units that hold unlicensed plants only: these are not offered (D-015)."""
     u = SettlementUnit
     query = select(u).where(u.organization_id == organization_id).order_by(u.id)
@@ -89,14 +96,14 @@ def _traded_units(session: Session, organization_id: int) -> list[SettlementUnit
 
 def participants(session: Session, organization_id: int, day: date) -> list[Party]:
     """Who has an imbalance on the day."""
-    units = _traded_units(session, organization_id)
+    units = traded_units(session, organization_id)
     ids = {metering.acting_party_id(session, unit, day) for unit in units}
     return [session.get_one(Party, party_id) for party_id in sorted(ids)]
 
 
 def _own(
     session: Session, meters: Sequence[Meter], start: datetime, end: datetime
-) -> dict[datetime, _Metered]:
+) -> dict[datetime, Metered]:
     """Hours in which every meter has a value."""
     r = MeterReading
     value = case((Meter.kind == Direction.CONSUMPTION, -r.consumption_mwh), else_=r.generation_mwh)
@@ -117,7 +124,7 @@ def _own(
         .group_by(r.hour)
     )
     return {
-        hour: _Metered(mwh, approved=False, filled=filled > 0)
+        hour: Metered(mwh, approved=False, filled=filled > 0)
         for hour, count, mwh, filled in session.execute(query)
         if count == len(meters)
     }
@@ -125,7 +132,7 @@ def _own(
 
 def _approved(
     session: Session, party_id: int, meters: Sequence[Meter], month: date
-) -> dict[datetime, _Metered]:
+) -> dict[datetime, Metered]:
     """The same from the settlement that counts, with losses; empty unless it has them all."""
     known = comparison.history(session, party_id, month)
     codes = {meter.code for meter in meters if meter.code}
@@ -143,15 +150,15 @@ def _approved(
         .group_by(r.hour)
     )
     return {
-        hour: _Metered(mwh, approved=True, filled=False)
+        hour: Metered(mwh, approved=True, filled=False)
         for hour, count, mwh in session.execute(query)
         if count == len(meters)
     }
 
 
-def _metered(
+def metered_of(
     session: Session, party_id: int, unit: SettlementUnit, first: date, last: date
-) -> dict[datetime, _Metered]:
+) -> dict[datetime, Metered]:
     query = select(Meter).where(Meter.settlement_unit_id == unit.id, Meter.active)
     meters = list(session.scalars(query))
     if not meters:
@@ -164,11 +171,11 @@ def _metered(
     return found
 
 
-def _sum(parts: Sequence[_Metered | None]) -> _Metered | None:
+def _sum(parts: Sequence[Metered | None]) -> Metered | None:
     known = [part for part in parts if part]
     if not known or len(known) < len(parts):
         return None
-    return _Metered(
+    return Metered(
         sum(part.mwh for part in known),
         approved=all(part.approved for part in known),
         filled=any(part.filled for part in known),
@@ -176,7 +183,7 @@ def _sum(parts: Sequence[_Metered | None]) -> _Metered | None:
 
 
 def _hour(
-    public: market.MarketHour, matched: float | None, metered: _Metered | None, instructed: float
+    public: market.MarketHour, matched: float | None, metered: Metered | None, instructed: float
 ) -> Hour:
     imbalance = worth = amount = cost = None
     if matched is not None and metered:
@@ -207,15 +214,15 @@ def _hour(
         price=worth,
         amount=amount,
         cost=cost,
-        provisional=(metered is not None and metered.filled)
-        or (public.ptf is not None and not public.ptf_final),
+        filled=metered is not None and metered.filled,
+        ptf_final=public.ptf_final,
     )
 
 
 def of_days(session: Session, party: Party, first: date, last: date) -> list[Day]:
     """Every day of the span on which the participant acts for a unit."""
-    units = _traded_units(session, party.organization_id)
-    metered: dict[int, dict[datetime, _Metered]] = {}
+    units = traded_units(session, party.organization_id)
+    metered: dict[int, dict[datetime, Metered]] = {}
     found: list[Day] = []
     for n in range((last - first).days + 1):
         day = first + n * DAY
@@ -224,7 +231,7 @@ def of_days(session: Session, party: Party, first: date, last: date) -> list[Day
             continue
         for unit in mine:
             if unit.id not in metered:
-                metered[unit.id] = _metered(session, party.id, unit, first, last)
+                metered[unit.id] = metered_of(session, party.id, unit, first, last)
         position = offers.position(session, party.id, mine, day)
         change = [schedules.instructed(session, unit, day) for unit in mine]
         hours = day_hours(day)
