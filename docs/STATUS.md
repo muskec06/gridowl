@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/03-excel-import
-**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** phase-1/04-aril-connector
+**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-0-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md)
 
@@ -14,20 +14,13 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 Master data | docs/steps/phase-1/01-master-data.md | done |
 | 02 Hourly readings store | docs/steps/phase-1/02-readings-store.md | done |
-| 03 Meter Excel import | docs/steps/phase-1/03-excel-import.md | pending |
+| 03 Meter Excel import | docs/steps/phase-1/03-excel-import.md | done |
 | 04 Aril connector | docs/steps/phase-1/04-aril-connector.md | pending |
 | 05 Jobs | docs/steps/phase-1/05-jobs.md | pending |
 | 06 Gap handling | docs/steps/phase-1/06-gap-handling.md | pending |
 | 07 Meter status page (gate) | docs/steps/phase-1/07-meter-status-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### 05-simulators-demo (gate) — done (ea55932)
-- What exists: sim/demo (weather `archive`/`forecast`, consumption `METERS`/`arrived`, generation `PLANTS`, excel `write_months`), sim/aril/app.py (`create_app(clock)`, portals a and b), connectors/base.py (all interfaces), scripts/demo.sh.
-- Gate result: demo.sh --check signs in to the app and lists the portal's subscriptions; workbooks for three months are written.
-- Next step will use: `METERS`, `PLANTS` for the demo seed; the simulator's answer format has assumptions listed at the top of sim/aril/app.py.
-- Run: bash scripts/demo.sh (or --check)
-- Decision: D-024 (demo values depend on seed and hour only).
 
 ### 01-master-data — done (45c6840)
 - What exists: core/records.py (`OwnedRecord`, `get_own`, `list_own`, `create`, `update` with audit), core/errors.py (`Problem(code)`), core/export.py, metering/{models,schemas,service,api}.py, sim/demo/seed.py (`seed_master_data`); frontend DataTable, Drawer, RecordForm, Tabs, CommandPalette, masterData/ (field lists drive forms and tables), Meters list and detail, Settings tabs.
@@ -41,6 +34,13 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `compare` for the import preview, `store` for the confirm; the caller commits and writes one audit row per import.
 - Run: cd backend && uv run pytest -q gridowl/metering
 - Decision: D-028 (versions, newest real reading wins).
+
+### 03-excel-import — done (49dae12)
+- What exists: connectors/meter_excel.py (`parse_name`, `parse`, `arrived`), metering/imports.py (`import_workbooks(..., confirm)`), POST /api/imports/meter-excel, FileDrop, meters/ImportDrawer.tsx.
+- Next step will use: the pattern "values → `readings.store` → one audit row"; `FileProblem`/`Problem` codes → `error.<code>` strings.
+- Run: bash scripts/demo.sh, then import the files of out/demo/meters on the Meters page.
+- Decision: D-029 (stateless import, which zeros count as not arrived).
+- Open/problem: a consumption meter that is really at 0 while others run is treated as late; if the owner has such a meter it needs a per-meter setting.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
