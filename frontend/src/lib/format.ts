@@ -26,6 +26,17 @@ export function formatDateTime(iso: string, locale: Locale): string {
   }).format(new Date(iso));
 }
 
+/** Day and time without the year, for places with little room. */
+export function formatMoment(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(TAG[locale], {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: MARKET_TZ,
+  }).format(new Date(iso));
+}
+
 /** Calendar day (YYYY-MM-DD) → "31.12.2026". */
 export function formatDate(day: string, locale: Locale): string {
   return new Intl.DateTimeFormat(TAG[locale], {

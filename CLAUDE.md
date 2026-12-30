@@ -145,4 +145,4 @@ Before stopping because context is nearly full or a problem cannot be solved:
 - Reply to the user in Turkish.
 
 ## Current phase
-Phase 2 — Consumption forecasting (docs/STATUS.md).
+Phase 3 — Offer preparation (docs/STATUS.md).

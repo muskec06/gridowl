@@ -25,7 +25,7 @@ const env = {
 const options = { cwd: "../backend", env, stdio: "inherit" };
 const python = (...args) => ["uv", ["run", "--no-sync", "python", "-m", ...args], options];
 
-for (const module of ["gridowl.migrate", "gridowl.seed", "sim.demo.seed"]) {
+for (const module of ["gridowl.migrate", "gridowl.seed", "sim.demo.seed", "sim.demo.forecasting"]) {
   if (spawnSync(...python(module)).status !== 0) process.exit(1);
 }
 const serve = (app, port) =>

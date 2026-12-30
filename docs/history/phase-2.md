@@ -1,4 +1,16 @@
-# phase-2 — history
+# Phase 2 — history
+
+## Steps
+
+| Step | File | State |
+| --- | --- | --- |
+| 01 Weather | docs/steps/phase-2/01-weather.md | done |
+| 02 Holiday calendar | docs/steps/phase-2/02-holidays.md | done |
+| 03 Feature builder | docs/steps/phase-2/03-features.md | done |
+| 04 Training and model registry | docs/steps/phase-2/04-training.md | done |
+| 05 Backtest | docs/steps/phase-2/05-backtest.md | done |
+| 06 Daily forecast run | docs/steps/phase-2/06-daily-run.md | done |
+| 07 Forecast page (gate) | docs/steps/phase-2/07-forecast-page-gate.md | done |
 
 ## Older handoff notes
 
@@ -16,4 +28,12 @@
 - Run: cd backend && uv run pytest -q gridowl/forecast
 - Decision: D-035 (anchor day).
 - Open/problem: one meter with a long arrival time moves the anchor of the whole unit back.
+
+### phase-2/04-training — done (527ee01)
+- What exists: forecast/ensemble.py (`fit`, `Ensemble.predict`), forecast/training.py (`training_set`, `train_unit`, `active_model`, `load_ensemble`, `activate`), forecast/metrics.py (`error`), `ForecastModel`, job `forecast-train`, GET /api/forecast/models, POST …/{id}/activate.
+- Measured: three years 12.5 s; demo hold-out MAPE 2.3 % against 8.2 % (lag 48).
+- Next step will use: `collect` per issue moment, `training_set` + `fit` per month, `error`.
+- Run: cd backend && uv run pytest -q gridowl/forecast/tests/test_training.py
+- Decision: D-036 (SciPy), D-037 (activation, files by hash; `GRIDOWL_MODEL_DIR` belongs in the backup).
+- Open/problem: past weather in training is the archive, not old forecasts; bias correction is not built yet (05/06).
 

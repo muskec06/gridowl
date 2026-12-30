@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from gridowl.core.errors import Problem
@@ -15,7 +15,7 @@ from gridowl.forecast.jobs import FORECAST_ISSUE
 from gridowl.forecast.models import ForecastRun, Method
 from gridowl.forecast.tests.conftest import DAY, NOW, TODAY
 from gridowl.jobs.registry import JobContext
-from gridowl.metering.models import SettlementUnit
+from gridowl.metering.models import MeterReading, Quality, SettlementUnit
 from gridowl.settings import Settings
 from gridowl.weather.models import WeatherForecast
 from sim.demo import weather
@@ -131,3 +131,54 @@ def test_api(
         refused = client.post("/api/forecast/runs", json=body | change)
         assert refused.json()["code"] == code
     assert len(session.scalars(select(ForecastRun)).all()) == 1
+
+
+@pytest.mark.usefixtures("forecasts")
+def test_errors_of_the_last_days(
+    client: TestClient,
+    session: Session,
+    demo_unit: SettlementUnit,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def now() -> datetime:
+        return ISSUE
+
+    monkeypatch.setattr(api, "utc_now", now)
+    for n in range(4, 0, -1):
+        moment = ISSUE - n * DAY
+        service.issue(session, demo_unit, moment, service.delivery_days(moment), settings)
+    # made on the day itself: too late to count
+    service.issue(session, demo_unit, ISSUE - DAY, [TODAY - DAY], settings)
+    late = day_hours(TODAY - 2 * DAY)[5]
+    r = MeterReading
+    session.execute(
+        update(r)
+        .where(r.meter_id == 1, r.hour == late)
+        .values(quality=Quality.FILLED, received_at=ISSUE - DAY)
+    )
+    session.commit()
+    unit = {"settlement_unit_id": demo_unit.id}
+
+    found = client.get("/api/forecast/accuracy", params=unit | {"days": 10}).json()
+    assert [row["day"] for row in found["days"]] == [str(TODAY - n * DAY) for n in (3, 2, 1)]
+    whole, partly, _ = found["days"]
+    assert whole["mape"] == pytest.approx(found["mape"], rel=1)
+    assert whole["actual_mwh"] is not None
+    assert partly["actual_mwh"] is None  # an hour is a stand-in, the error is of the other 23
+    assert partly["mape"] is not None
+    assert len(found["by_hour"]) == 24
+    assert None not in found["by_hour"]
+
+    day = client.get(f"/api/forecast/days/{TODAY - 2 * DAY}", params=unit).json()
+    assert (day["can_issue"], day["issues"]) == (False, 2)
+    assert [hour["provisional"] for hour in day["hours"]].index(True) == 5
+    assert all(hour["temperature"] is not None for hour in day["hours"])
+    assert day["run"]["issued_at"].startswith(str((ISSUE - 3 * DAY).date()))
+    ahead = client.get(f"/api/forecast/days/{TODAY + DAY}", params=unit).json()
+    assert ahead["can_issue"]
+    assert {hour["actual_mwh"] for hour in ahead["hours"]} == {None}
+
+    assert client.get("/api/forecast/backtests", params=unit).json() == []
+    empty = client.get("/api/forecast/accuracy", params=unit | {"days": 1}).json()
+    assert len(empty["days"]) == 1

@@ -23,6 +23,11 @@ export interface TimeSeriesChartProps {
   unit: string;
   points: Point[];
   step: "hour" | "day" | "month";
+  /** A second line to hold against the first; one value per point. Hours only. */
+  comparison?: { label: string; values: (number | null)[] };
+  digits?: number;
+  /** For a chart that accompanies another one. */
+  low?: boolean;
 }
 
 const Canvas = lazy(() => import("./TimeSeriesCanvas"));
@@ -43,12 +48,13 @@ function Key({ color, dashed, children }: { color: string; dashed?: boolean; chi
 export function TimeSeriesChart(props: TimeSeriesChartProps) {
   const { t } = usePreferences();
   const box = useRef<HTMLElement>(null);
-  const { label, provisionalLabel, unit, points } = props;
+  const { label, provisionalLabel, unit, points, comparison, low } = props;
   return (
-    <figure ref={box} className="flex h-80 flex-col bg-surface p-4">
+    <figure ref={box} className={`flex flex-col bg-surface p-4 ${low ? "h-44" : "h-80"}`}>
       <figcaption className="flex items-center gap-4 text-xs text-muted">
         <span>{unit}</span>
         <Key color="border-accent">{label}</Key>
+        {comparison && <Key color="border-ink">{comparison.label}</Key>}
         {points.some((point) => point.provisional) && (
           <Key color="border-wait" dashed>
             {provisionalLabel}

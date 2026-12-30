@@ -22,7 +22,9 @@ const axisTime = (iso: string) => Date.parse(`${wallClock.format(new Date(iso)).
 const token = (name: string, alpha = 1) =>
   `rgba(${getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim().split(" ").join(",")},${alpha})`;
 
-function tooltip(point: Point, unit: string, step: string, locale: Locale): HTMLElement {
+function tooltip(props: TimeSeriesChartProps, index: number, locale: Locale): HTMLElement {
+  const { label, unit, step, comparison, digits = 3 } = props;
+  const point = props.points[index]!;
   const box = document.createElement("div");
   const line = (text: string, color: string, weight = "400") => {
     const row = document.createElement("div");
@@ -32,7 +34,12 @@ function tooltip(point: Point, unit: string, step: string, locale: Locale): HTML
     box.append(row);
   };
   const time = formatDateTime(point.start, locale);
-  line(`${formatNumber(point.value, locale, 3)} ${unit}`, token("ink"), "600");
+  const name = (text: string) => (comparison ? `${text}: ` : "");
+  const amount = (value: number | null) => `${formatNumber(value, locale, digits)} ${unit}`;
+  line(name(label) + amount(point.value), token(comparison ? "accent" : "ink"), "600");
+  if (comparison) {
+    line(name(comparison.label) + amount(comparison.values[index] ?? null), token("ink"), "600");
+  }
   line(step === "hour" ? time : time.slice(0, 10), token("muted"));
   if (point.note) line(point.note, token(point.provisional ? "wait" : "muted"));
   return box;
@@ -49,7 +56,8 @@ function split(points: Point[]) {
   return { firm, provisional };
 }
 
-export default function TimeSeriesCanvas({ label, unit, points, step }: TimeSeriesChartProps) {
+export default function TimeSeriesCanvas(props: TimeSeriesChartProps) {
+  const { label, unit, points, step } = props;
   const { locale, theme } = usePreferences();
   const element = useRef<HTMLDivElement>(null);
   const chart = useRef<EChartsType | null>(null);
@@ -77,6 +85,15 @@ export default function TimeSeriesCanvas({ label, unit, points, step }: TimeSeri
       ? [
           { data: firm, color: token("accent"), type: "solid" },
           { data: provisional, color: token("wait"), type: "dashed" },
+          ...(props.comparison
+            ? [
+                {
+                  data: props.comparison.values.map((v, i) => [axisTime(points[i]!.start), v]),
+                  color: token("ink"),
+                  type: "solid",
+                },
+              ]
+            : []),
         ].map(({ data, color, type }) => ({
           type: "line" as const,
           data,
@@ -120,6 +137,7 @@ export default function TimeSeriesCanvas({ label, unit, points, step }: TimeSeri
         },
         yAxis: {
           type: "value",
+          splitNumber: props.low ? 2 : 5,
           axisLabel: {
             ...axis,
             formatter: (value: number) => new Intl.NumberFormat(locale).format(value),
@@ -135,15 +153,14 @@ export default function TimeSeriesCanvas({ label, unit, points, step }: TimeSeri
           textStyle: { fontSize: 12, fontFamily },
           formatter: (hovered: unknown) => {
             const index = (hovered as { dataIndex: number }[])[0]?.dataIndex;
-            const point = index === undefined ? undefined : points[index];
-            return point ? tooltip(point, unit, step, locale) : "";
+            return index === undefined || !points[index] ? "" : tooltip(props, index, locale);
           },
         },
         series,
       },
       { replaceMerge: ["series"] },
     );
-  }, [points, step, unit, locale, theme]);
+  }, [props, points, step, locale, theme]);
 
   return <div ref={element} role="img" aria-label={`${label}, ${unit}`} className="h-full w-full" />;
 }

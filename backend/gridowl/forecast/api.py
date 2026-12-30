@@ -13,7 +13,7 @@ from gridowl.core.auth import CurrentUser, OperatorUser
 from gridowl.core.db import SessionDep
 from gridowl.core.errors import Problem
 from gridowl.core.time import utc_now
-from gridowl.forecast import calendar, service, training
+from gridowl.forecast import accuracy, calendar, service, training
 from gridowl.forecast.models import DayType, ForecastModel, ForecastRun, Method
 from gridowl.metering.models import SettlementUnit
 
@@ -146,3 +146,85 @@ def issue_forecast(
     [run] = service.issue(session, unit, now, [data.day], request.app.state.settings, user)
     session.commit()
     return _run(run)
+
+
+class DayHourOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    hour: datetime
+    actual_mwh: float | None
+    provisional: bool
+    temperature: float | None
+
+
+class DayOut(BaseModel):
+    can_issue: bool
+    issues: int
+    run: RunOut | None  # the newest
+    hours: list[DayHourOut]
+
+
+@router.get("/forecast/days/{day}")
+def forecast_day(
+    day: date, settlement_unit_id: int, user: CurrentUser, session: SessionDep
+) -> DayOut:
+    """The newest forecast of a day beside what was measured and the temperature."""
+    unit = records.get_own(session, SettlementUnit, settlement_unit_id, user)
+    now = utc_now()
+    runs = service.runs_of(session, unit, day)
+    hours = accuracy.day_hours_of(session, unit, day, now)
+    return DayOut(
+        can_issue=day in service.delivery_days(now),
+        issues=len(runs),
+        run=_run(runs[0]) if runs else None,
+        hours=[DayHourOut.model_validate(hour) for hour in hours],
+    )
+
+
+class DayErrorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    day: date
+    forecast_mwh: float
+    actual_mwh: float | None
+    mape: float | None
+
+
+class AccuracyOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    mape: float | None
+    bias: float | None
+    days: list[DayErrorOut]
+    by_hour: list[float | None]
+
+
+@router.get("/forecast/accuracy")
+def forecast_accuracy(
+    settlement_unit_id: int,
+    user: CurrentUser,
+    session: SessionDep,
+    days: Annotated[int, Query(ge=1, le=400)] = 30,
+) -> AccuracyOut:
+    """Errors of the forecasts of the last days."""
+    unit = records.get_own(session, SettlementUnit, settlement_unit_id, user)
+    return AccuracyOut.model_validate(accuracy.accuracy(session, unit, days, utc_now()))
+
+
+class BacktestOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
+    first_day: date
+    last_day: date
+    horizon: int
+    results: dict[str, Any]
+
+
+@router.get("/forecast/backtests")
+def forecast_backtests(
+    settlement_unit_id: int, user: CurrentUser, session: SessionDep
+) -> list[BacktestOut]:
+    unit = records.get_own(session, SettlementUnit, settlement_unit_id, user)
+    return [BacktestOut.model_validate(row) for row in accuracy.backtests(session, unit)]
