@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-2/06-daily-run.md
-**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-2/07-forecast-page-gate.md
+**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-2-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md)
 
@@ -17,18 +17,10 @@ Rules: CLAUDE.md → "Session routine".
 | 03 Feature builder | docs/steps/phase-2/03-features.md | done |
 | 04 Training and model registry | docs/steps/phase-2/04-training.md | done |
 | 05 Backtest | docs/steps/phase-2/05-backtest.md | done |
-| 06 Daily forecast run | docs/steps/phase-2/06-daily-run.md | pending |
+| 06 Daily forecast run | docs/steps/phase-2/06-daily-run.md | done |
 | 07 Forecast page (gate) | docs/steps/phase-2/07-forecast-page-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-2/03-features — done (d6c36a2)
-- What exists: metering/portfolio.py (`portfolio(session, unit, start, end, moment)` → hours with `mwh`, `filled`), forecast/features.py (`make_inputs`, `build(inputs, targets, anchors, hours)`, `anchor_of`, `digest`, `FEATURES`, `VERSION`), forecast/data.py (`collect`, `issue_features(session, unit, moment, targets)`).
-- Measured: three years of features 0.2 s.
-- Next step will use: `collect` once for the whole history, `build` with anchor = target − 1…3; `filled` > 0 or NaN hours are no training targets.
-- Run: cd backend && uv run pytest -q gridowl/forecast
-- Decision: D-035 (anchor day).
-- Open/problem: one meter with a long arrival time moves the anchor of the whole unit back.
 
 ### phase-2/04-training — done (527ee01)
 - What exists: forecast/ensemble.py (`fit`, `Ensemble.predict`), forecast/training.py (`training_set`, `train_unit`, `active_model`, `load_ensemble`, `activate`), forecast/metrics.py (`error`), `ForecastModel`, job `forecast-train`, GET /api/forecast/models, POST …/{id}/activate.
@@ -45,6 +37,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bash scripts/backtest.sh --demo --first 2026-03-15 --last 2026-05-31 --require 35
 - Decision: D-038.
 - Open/problem: the demo database holds 3 months only (20 % better, bias −2 %; two years in memory: 1.8 % MAPE for the same days) → a longer demo history in 06.
+
+### phase-2/06-daily-run — done (312578a)
+- What exists: forecast/service.py (`units`, `delivery_days`, `issue(session, unit, moment, days, settings, user)`, `runs_of`, `latest(session, unit, day)`), `ForecastRun`/`ForecastValue`, job `forecast-issue`, GET/POST /api/forecast/runs; the demo has 14 months of readings, a trained model (2.0 % on its test days) and two weeks of forecasts.
+- Next step will use: `runs_of` against metering `portfolio` for errors by day and hour; `Backtest.results`; GET /api/forecast/models.
+- Run: bash scripts/demo.sh --check
+- Decision: D-039.
+- Open/problem: the bias correction starts after three settled days with forecasts of the model.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
