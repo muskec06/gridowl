@@ -31,3 +31,22 @@ account is there:
 - `publishedAt` changes when a version is published again; a version after its period is a
   retroactive correction (GDDK).
 - The user sees the meters of one participant; the export queue for large answers is not used.
+
+## Imbalance rule (looked up 2026-12-30)
+Regulation "Elektrik Piyasası Dengeleme ve Uzlaştırma Yönetmeliği" (DUY). `settlement/imbalance.py`
+and `imbalance_price.py`.
+- Energy (article 111, Official Gazette 33451, 2026-12-05): supply − withdrawal, both with losses,
+  + bilateral, intraday and futures quantities + day-ahead purchase − sale + instructed decrease −
+  instructed increase, per hour and balance responsible party.
+- Price (article 110, Official Gazette 33122, 2025-12-29, from 2026-01-01):
+  shortage pays max(V, PTF, SMF) × (1 + k), at the price limit (AFL) AFL × 1.05 × (1 + k);
+  surplus gets min(PTF, SMF) × (1 − l), or pays B × (1 + l) when min(PTF, SMF) < V.
+- k and l (board decision 14030): 0.06 for the side that worsens the state of the system, else 0.03;
+  balanced: both 0.03.
+- V 150 TRY/MWh, from the invoice period 2026-11 on 100 (decision 14911); B 100 (start value).
+- AFL 4500 from 2026-04-04 (14459); from 2027-01-01 7500 day-ahead and 6000 balancing (15201).
+  3400 before it, from press reports only.
+- ASSUMED: at two different limits the day-ahead one is meant; every instruction was carried out.
+- Not computed: bilateral contracts, intraday trades, sharing inside a balance group (article 111/5,
+  limit 4.9 % from 2027-01-01), the fee for leaving the schedule (KÜPST; decision 14907, for
+  consumption units of suppliers from 2027-01-01 according to press reports).

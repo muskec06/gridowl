@@ -25,7 +25,14 @@ from gridowl.metering.models import Direction, SettlementUnit
 from gridowl.offers import files
 from gridowl.offers.files import FileKind, mean_power
 from gridowl.offers.lots import to_lots, to_mwh
-from gridowl.offers.models import Offer, OfferHour, OfferSettings, OfferSource, OfferState
+from gridowl.offers.models import (
+    Offer,
+    OfferHour,
+    OfferResult,
+    OfferSettings,
+    OfferSource,
+    OfferState,
+)
 
 __all__ = ["mean_power"]  # also for the schedules module
 
@@ -305,3 +312,38 @@ def exports(session: Session, offer: Offer) -> list[AuditLog]:
         .order_by(AuditLog.id.desc())
     )
     return list(session.scalars(query))
+
+
+@dataclass(frozen=True)
+class Position:
+    """What a participant traded day-ahead; purchase positive, sale negative."""
+
+    mwh: list[float | None]  # per hour of the day
+    from_offers: bool  # approved offers stand in for a matching result
+    lacking: list[SettlementUnit]  # units without an approved offer, when offers stand in
+
+
+def position(
+    session: Session, party_id: int, units: Sequence[SettlementUnit], day: date
+) -> Position:
+    """The matching result; without one, the approved offers of the units, if all have one."""
+    hours = day_hours(day)
+    r = OfferResult
+    query = select(r.hour, r.lots).where(
+        r.party_id == party_id, r.current, r.hour >= hours[0], r.hour <= hours[-1]
+    )
+    results = {hour: lots for hour, lots in session.execute(query)}  # noqa: C416
+    if results:
+        found = [results.get(hour) for hour in hours]
+        mwh = [None if lots is None else to_mwh(lots) for lots in found]
+        return Position(mwh, from_offers=False, lacking=[])
+    offered = [(unit, approved(session, unit, day)) for unit in units]
+    lacking = [unit for unit, offer in offered if offer is None]
+    if lacking:
+        return Position([None] * len(hours), from_offers=True, lacking=lacking)
+    total = [0] * len(hours)
+    for unit, offer in offered:
+        sign = 1 if unit.direction is Direction.CONSUMPTION else -1
+        for i, row in enumerate(offer.hours if offer else []):
+            total[i] += sign * row.lots
+    return Position([to_mwh(lots) for lots in total], from_offers=True, lacking=[])

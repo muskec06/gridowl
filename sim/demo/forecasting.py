@@ -30,6 +30,7 @@ from gridowl.settings import Settings, get_settings
 from gridowl.weather.models import WeatherActual, WeatherForecast
 from sim.demo import consumption, weather
 from sim.demo.seed import connect_epys, seed_master_data
+from sim.demo.trading import past_prices, trade
 
 DAY = timedelta(days=1)
 PAST_ISSUES = 14  # days with a forecast from before the demo was started
@@ -146,7 +147,9 @@ def main() -> None:
         admin = _organization(session, "Demo Forecast", "forecast", settings)
         hour = now.replace(minute=0, second=0, microsecond=0)
         _history(session, admin, now, hour - consumption.USUAL_DELAY)
-        connect_epys(session, admin, settings)
+        account = connect_epys(session, admin, settings)
+        past_prices(session, market_day_period(now)[0], now)
+        trade(session, account, market_day_period(now)[0], now)
         prepare(session, admin, now, settings)
 
         admin = _organization(session, "Demo Loop", "loop", settings)

@@ -34,6 +34,7 @@ from gridowl.generation.service import OutageReason, UnitHour
 from gridowl.metering import service as metering
 from gridowl.metering.models import Direction, Party, SettlementUnit
 from gridowl.offers import service as offers
+from gridowl.schedules import instructions
 from gridowl.schedules.models import NoticeKind, ScheduleSending
 from gridowl.settings import Settings
 
@@ -468,3 +469,9 @@ def outdated(session: Session, organization_id: int, day: date) -> list[Schedule
         ):
             found.append(row)
     return found
+
+
+def instructed(session: Session, unit: SettlementUnit, day: date) -> list[float]:
+    """MWh per hour by which the system operator moved the unit; less is negative. Every
+    instruction is taken as carried out."""
+    return instructions.mean_change(instructions.of_day(session, unit, day), day)

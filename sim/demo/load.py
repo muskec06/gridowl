@@ -27,6 +27,7 @@ from gridowl.settlement import service as settlement
 from gridowl.weather.service import fetch_archive, fetch_forecast
 from sim.demo.forecasting import prepare
 from sim.demo.seed import connect_epys
+from sim.demo.trading import trade
 
 
 def main(folder: Path) -> None:
@@ -60,12 +61,14 @@ def main(folder: Path) -> None:
             for _ in range(4):
                 settled += settlement.fetch(session, account, source, month, now)[0]
                 month = (month - timedelta(days=1)).replace(day=1)
+        traded = trade(session, account, today, now)
         session.commit()
         prepare(session, admin, now, settings)
     print(f"demo readings: {sum(r.new for r in reports)} hours imported, {fetched} fetched")
     print(f"demo weather: {hours} hours")
     print(f"demo prices: {stored.new} values")
     print(f"demo settlements: {settled} versions")
+    print(f"demo matching results: {traded} hours")
     print(f"demo gaps: {filled} hours filled until their readings arrive")
 
 

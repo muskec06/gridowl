@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from gridowl.connectors.base import SystemDirection
 from gridowl.connectors.models import ConnectorKind
 from gridowl.connectors.service import market_accounts
 from gridowl.core import records
@@ -17,7 +18,7 @@ from gridowl.core.db import SessionDep
 from gridowl.core.errors import not_found
 from gridowl.core.models import User
 from gridowl.metering.models import Direction, Meter, Party
-from gridowl.settlement import comparison
+from gridowl.settlement import comparison, imbalance
 from gridowl.settlement.models import Settlement
 
 router = APIRouter(prefix="/settlement", tags=["settlement"])
@@ -117,3 +118,88 @@ def compare_hours(
     known = _history(session, party_id, period, user)
     pairs = comparison.hours(session, known[0], meter)
     return [HourPairOut.model_validate(pair) for pair in pairs]
+
+
+class ParticipantOut(_Out):
+    id: int
+    name: str
+
+
+class ImbalanceHourOut(_Out):
+    hour: datetime
+    matched_mwh: float | None
+    metered_mwh: float | None
+    approved: bool
+    instructed_mwh: float
+    imbalance_mwh: float | None
+    ptf: float | None
+    smf: float | None
+    direction: SystemDirection | None
+    price: float | None
+    amount: float | None
+    cost: float | None
+    provisional: bool
+
+
+class ImbalanceDayOut(BaseModel):
+    """Sums over the hours that have an amount."""
+
+    day: date
+    from_offers: bool
+    lacking: list[str]
+    hours: int
+    approved_hours: int
+    provisional: bool
+    metered_mwh: float  # taken or given, without a sign
+    surplus_mwh: float
+    shortage_mwh: float
+    amount: float
+    cost: float
+
+
+@router.get("/imbalance/participants")
+def imbalance_participants(
+    day: date, user: CurrentUser, session: SessionDep
+) -> list[ParticipantOut]:
+    found = imbalance.participants(session, user.organization_id, day)
+    return [ParticipantOut.model_validate(party) for party in found]
+
+
+@router.get("/imbalance/month")
+def imbalance_month(
+    party_id: int, day: date, user: CurrentUser, session: SessionDep
+) -> list[ImbalanceDayOut]:
+    """The days of the month that holds the day, up to it."""
+    party = records.get_own(session, Party, party_id, user)
+    answer: list[ImbalanceDayOut] = []
+    for row in imbalance.of_days(session, party, day.replace(day=1), day):
+        known = [hour for hour in row.hours if hour.amount is not None]
+        volumes = [hour.imbalance_mwh or 0.0 for hour in known]
+        answer.append(
+            ImbalanceDayOut(
+                day=row.day,
+                from_offers=row.from_offers,
+                lacking=row.lacking,
+                hours=len(known),
+                approved_hours=sum(hour.approved for hour in known),
+                provisional=any(hour.provisional for hour in known),
+                metered_mwh=sum(abs(hour.metered_mwh or 0.0) for hour in known),
+                surplus_mwh=sum(mwh for mwh in volumes if mwh > 0),
+                shortage_mwh=-sum(mwh for mwh in volumes if mwh < 0),
+                amount=sum(hour.amount or 0.0 for hour in known),
+                cost=sum(hour.cost or 0.0 for hour in known),
+            )
+        )
+    return answer
+
+
+@router.get("/imbalance/day")
+def imbalance_day(
+    party_id: int, day: date, user: CurrentUser, session: SessionDep
+) -> list[ImbalanceHourOut]:
+    party = records.get_own(session, Party, party_id, user)
+    return [
+        ImbalanceHourOut.model_validate(hour)
+        for row in imbalance.of_days(session, party, day, day)
+        for hour in row.hours
+    ]

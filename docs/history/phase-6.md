@@ -41,3 +41,10 @@ Left in 05: contract tests and one schedule on the test system, error codes.
 - Decision: D-062, D-063.
 - Open/problem: when setGerekceliEak is open, and whether hours that have begun may change, is assumed.
 
+### phase-6/04-instructions — done (6ecd9a8)
+- What exists: `ScheduleGateway.instructions/system_hours`, `schedules/instructions.py` (`store`, `of_day`, `mean_change`), table `unit_instruction`, job `operator-data` (hourly), `/api/system-notice/instructions`, `market.service.store_operator`, `MarketHour.operator_differs`, frontend `notices/InstructionsCard`; the demo's parties and units have codes, roles and TPYS numbers.
+- Next step will use: contract tests in connectors/tests/test_schedule_gateway.py, `sim/tpys` (`capacity`, `instructions`, `smf_slip`).
+- Run: `cd backend && uv run pytest -q gridowl/schedules`
+- Decision: D-064, D-065.
+- Open/problem: step 05 needs the owner (web-service user, permission for the test host, registered IP). Fixed on the way: the weather archive failed between 00:00 and 03:00 local time.
+

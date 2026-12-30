@@ -26,6 +26,7 @@ import { SkeletonRows } from "@/components/Skeleton";
 import { StatCard } from "@/components/StatCard";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useToast } from "@/components/Toast";
+import { YesterdayCards } from "@/imbalance/YesterdayCard";
 import { addDays, marketToday, useDeliveryDay } from "@/lib/day";
 import { formatDateTime, formatDay, formatNumber } from "@/lib/format";
 import { LateMeters } from "@/meters/LateMeters";
@@ -263,6 +264,7 @@ export function TodayPage() {
         {suppliers.map((unit) => (
           <Yesterday key={unit.settlement_unit_id} unit={unit} named={suppliers.length > 1} />
         ))}
+        <YesterdayCards />
         <Counts />
       </div>
       <LateMeters />
