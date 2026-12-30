@@ -6,6 +6,7 @@ import { useHealth } from "@/api/client";
 import { Button, IconButton } from "@/components/Button";
 import { Menu } from "@/components/Menu";
 import { ROLE_LABEL } from "@/i18n/labels";
+import { Bell } from "@/notify/Bell";
 import { usePreferences } from "@/preferences";
 import { HealthDots } from "@/masterData/Connections";
 import { DayPicker } from "./DayPicker";
@@ -25,6 +26,7 @@ export function TopBar() {
       <div className="flex-1" />
       <HealthDots />
       <div className="flex items-center gap-1">
+        <Bell />
         <IconButton
           icon={Languages}
           label={t("top.languageSwitch")}

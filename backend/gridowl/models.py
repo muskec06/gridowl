@@ -8,7 +8,18 @@ from gridowl.core.db import Base
 from gridowl.forecast import models as forecast
 from gridowl.jobs import models as jobs
 from gridowl.metering import models as metering
+from gridowl.notify import models as notify
 from gridowl.offers import models as offers
 from gridowl.weather import models as weather
 
-__all__ = ["Base", "connectors", "core", "forecast", "jobs", "metering", "offers", "weather"]
+__all__ = [
+    "Base",
+    "connectors",
+    "core",
+    "forecast",
+    "jobs",
+    "metering",
+    "notify",
+    "offers",
+    "weather",
+]

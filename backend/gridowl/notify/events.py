@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""Looks at the state of an organization and says what people should know now.
+
+The same events are found again as long as they are true; service.py tells each person once."""
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from gridowl.core.time import day_start, market_day_period
+from gridowl.forecast import service as forecast
+from gridowl.forecast.models import Method
+from gridowl.jobs import service as jobs
+from gridowl.metering import service as metering
+from gridowl.notify.models import Kind
+from gridowl.offers import service as offers
+from gridowl.offers import today as loop
+
+NEAR = timedelta(hours=1)  # before a target time, as the page "Today" shows it
+
+
+@dataclass(frozen=True)
+class Event:
+    kind: Kind
+    subject: str
+    data: dict[str, Any]
+
+
+def current(session: Session, organization_id: int, now: datetime) -> list[Event]:
+    today = market_day_period(now)[0]
+    tomorrow = today + timedelta(days=1)
+    targets = loop.deadlines_of(session, organization_id)
+    found: list[Event] = []
+
+    offer_due = loop.due_at(tomorrow, targets.approved)
+    for unit in forecast.units(session, organization_id):
+        about = {"unit": unit.name, "unit_id": unit.id, "day": tomorrow.isoformat()}
+        run = forecast.latest(session, unit, tomorrow)
+        if run and run.issued_at >= day_start(today):
+            model = run.method is Method.MODEL
+            kind = Kind.FORECAST_READY if model else Kind.FORECAST_FALLBACK
+            found.append(Event(kind, str(unit.id), about))
+        if now >= offer_due - NEAR and offers.approved(session, unit, tomorrow) is None:
+            due = about | {"due_at": offer_due.isoformat()}
+            found.append(Event(Kind.OFFER_DUE, str(unit.id), due))
+
+    # before that hour a late reading is normal and helps nobody to know
+    if now >= loop.due_at(tomorrow, targets.readings) - NEAR:
+        count = metering.late_meters(session, organization_id, now)
+        if count:
+            found.append(Event(Kind.READINGS_LATE, "meters", {"count": count}))
+
+    found += [
+        Event(Kind.JOB_FAILED, kind, {"job": kind})
+        for kind in jobs.failed_kinds(session, organization_id, day_start(today))
+    ]
+    return found

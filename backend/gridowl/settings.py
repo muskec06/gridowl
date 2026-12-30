@@ -27,6 +27,14 @@ class Settings(BaseSettings):
     # by the owner here: its free use excludes commercial purposes.
     weather_forecast_url: str = "http://127.0.0.1:8100/weather/v1/forecast"
     weather_archive_url: str = "http://127.0.0.1:8100/weather/v1/archive"
+    # Mail server for notifications: the simulator by default; a real one is an owner setting.
+    # Empty host: no mail, the list in the app only.
+    smtp_host: str = "127.0.0.1"
+    smtp_port: int = 8125
+    smtp_security: Literal["none", "starttls", "tls"] = "none"
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_sender: str = "gridowl@localhost"
     # trained forecast models; belongs in the backup together with the database
     model_dir: Path = REPO_ROOT / "out" / "models"
     forecast_threads: int = 2

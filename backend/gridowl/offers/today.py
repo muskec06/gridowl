@@ -85,7 +85,8 @@ def set_deadlines(session: Session, data: Deadlines, user: User) -> Deadlines:
     return data
 
 
-def _due(day: date, clock: str) -> datetime:
+def due_at(day: date, clock: str) -> datetime:
+    """The moment of a target time for a delivery day."""
     return to_utc(datetime.combine(day - DAY, time.fromisoformat(clock), MARKET_TZ))
 
 
@@ -115,32 +116,32 @@ def steps(
             Step.READINGS,
             done=not known.empty and lacking == 0,
             at=None,
-            due_at=_due(day, deadlines.readings),
+            due_at=due_at(day, deadlines.readings),
             lacking_hours=lacking,
         ),
         StepState(
             Step.FORECAST,
             done=run is not None,
             at=run.issued_at if run else None,
-            due_at=_due(day, deadlines.forecast),
+            due_at=due_at(day, deadlines.forecast),
             simple=run is not None and run.method is not Method.MODEL,
         ),
         StepState(
             Step.PREPARED,
             done=prepared is not None,
             at=prepared.created_at if prepared else None,
-            due_at=_due(day, deadlines.prepared),
+            due_at=due_at(day, deadlines.prepared),
         ),
         StepState(
             Step.APPROVED,
             done=approved is not None,
             at=approved.approved_at if approved else None,
-            due_at=_due(day, deadlines.approved),
+            due_at=due_at(day, deadlines.approved),
         ),
         StepState(
             Step.EXPORTED,
             done=exported is not None,
             at=exported.at if exported else None,
-            due_at=_due(day, deadlines.exported),
+            due_at=due_at(day, deadlines.exported),
         ),
     ]

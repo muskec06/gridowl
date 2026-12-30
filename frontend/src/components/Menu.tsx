@@ -7,11 +7,14 @@ import { IconButton } from "./Button";
 interface MenuProps {
   icon: LucideIcon;
   label: string;
+  /** Small number on the icon; none at 0. */
+  badge?: number;
+  wide?: boolean;
   children: (close: () => void) => ReactNode;
 }
 
 /** Icon button that opens a small panel; Esc or a click outside closes it. */
-export function Menu({ icon, label, children }: MenuProps) {
+export function Menu({ icon, label, badge = 0, wide = false, children }: MenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
@@ -37,8 +40,18 @@ export function Menu({ icon, label, children }: MenuProps) {
   return (
     <div ref={root} className="relative">
       <IconButton icon={icon} label={label} aria-expanded={open} onClick={() => setOpen(!open)} />
+      {badge > 0 && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-fail px-1 text-center text-[10px] font-semibold leading-4 text-canvas"
+        >
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
       {open && (
-        <div className="absolute right-0 top-full z-40 mt-2 w-64 rounded border border-line bg-surface p-1">
+        <div
+          className={`absolute right-0 top-full z-40 mt-2 ${wide ? "w-96" : "w-64"} rounded border border-line bg-surface p-1`}
+        >
           {children(close)}
         </div>
       )}

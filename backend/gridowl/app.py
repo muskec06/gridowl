@@ -20,6 +20,8 @@ from gridowl.job_kinds import JOB_KINDS
 from gridowl.jobs import api as jobs_api
 from gridowl.jobs.scheduler import Scheduler
 from gridowl.metering import api as metering_api
+from gridowl.notify import api as notify_api
+from gridowl.notify.watcher import Watcher
 from gridowl.offers import api as offers_api
 from gridowl.settings import Settings, get_settings
 from gridowl.weather import api as weather_api
@@ -27,12 +29,12 @@ from gridowl.weather import api as weather_api
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    scheduler: Scheduler | None = app.state.scheduler
-    if scheduler:
-        scheduler.start()
+    workers: list[Scheduler | Watcher] = app.state.workers
+    for worker in workers:
+        worker.start()
     yield
-    if scheduler:
-        await run_in_threadpool(scheduler.stop)
+    for worker in workers:
+        await run_in_threadpool(worker.stop)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -52,6 +54,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.scheduler = (
         Scheduler(factory, JOB_KINDS, settings) if settings.scheduler_enabled else None
     )
+    app.state.workers = (
+        [app.state.scheduler, Watcher(factory, settings)] if app.state.scheduler else []
+    )
     app.state.job_kinds = JOB_KINDS
     app.state.login_throttle = LoginThrottle()
 
@@ -68,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         weather_api.router,
         forecast_api.router,
         offers_api.router,
+        notify_api.router,
         jobs_api.router,
     ):
         protected.include_router(router)

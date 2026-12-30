@@ -17,6 +17,7 @@ import { Connections } from "@/masterData/Connections";
 import { Holidays } from "@/masterData/Holidays";
 import { Sites } from "@/masterData/Sites";
 import { COLLECTIONS } from "@/masterData/collections";
+import { Choices } from "@/notify/Choices";
 import { usePreferences } from "@/preferences";
 import { Card, Page } from "@/shell/Page";
 
@@ -64,6 +65,7 @@ export function SettingsPage() {
     ...MASTER_DATA.map((name) => ({ id: name as string, label: t(COLLECTIONS[name].title) })),
     { id: "holidays", label: t("holiday.title") },
     { id: "connections", label: t("conn.title") },
+    { id: "notifications", label: t("notify.title") },
     ...(admin ? [{ id: "users", label: t("users.title") }] : []),
   ];
   const tab = useTab(tabs.map(({ id }) => id));
@@ -79,6 +81,8 @@ export function SettingsPage() {
         </Card>
       ) : tab === "connections" ? (
         <Connections canEdit={admin} />
+      ) : tab === "notifications" ? (
+        <Choices />
       ) : tab === "holidays" ? (
         <Holidays />
       ) : tab === "sites" ? (

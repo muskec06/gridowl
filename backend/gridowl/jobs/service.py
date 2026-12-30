@@ -100,6 +100,23 @@ def queue_manual(
     return runs
 
 
+def failed_kinds(session: Session, organization_id: int, since: datetime) -> list[str]:
+    """Kinds of job with a run that failed; repeated past days are watched by who asked."""
+    query = (
+        select(Job.kind)
+        .join(JobRun, JobRun.job_id == Job.id)
+        .where(
+            Job.organization_id == organization_id,
+            JobRun.state == RunState.FAILED,
+            JobRun.finished_at >= since,
+            ~JobRun.backfill,
+        )
+        .distinct()
+        .order_by(Job.kind)
+    )
+    return list(session.scalars(query))
+
+
 def claim(session: Session, now: datetime) -> int | None:
     """Take the next queued run whose job is free. Planned runs go before runs by hand."""
     busy = aliased(JobRun)

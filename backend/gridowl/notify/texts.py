@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""The messages in the reader's language. Names of units and jobs, hours and counts only: no
+quantities, prices or meters, because mail is read by others on its way."""
+
+from collections.abc import Sequence
+from datetime import date, datetime
+
+from gridowl.core.models import Locale
+from gridowl.core.time import MARKET_TZ
+from gridowl.notify.models import Kind, Notification
+
+TITLES: dict[Locale, dict[Kind, str]] = {
+    Locale.TR: {
+        Kind.FORECAST_READY: "Tahmin hazır",
+        Kind.FORECAST_FALLBACK: "Tahmin model olmadan üretildi",
+        Kind.READINGS_LATE: "Geciken okumalar var",
+        Kind.JOB_FAILED: "Bir görev başarısız oldu",
+        Kind.OFFER_DUE: "Onaylı teklif yok",
+    },
+    Locale.EN: {
+        Kind.FORECAST_READY: "Forecast ready",
+        Kind.FORECAST_FALLBACK: "Forecast made without the model",
+        Kind.READINGS_LATE: "Readings are late",
+        Kind.JOB_FAILED: "A job failed",
+        Kind.OFFER_DUE: "No approved offer",
+    },
+}
+LINES: dict[Locale, dict[Kind, str]] = {
+    Locale.TR: {
+        Kind.FORECAST_READY: "{unit}, teslim günü {day}: tahmin hazır.",
+        Kind.FORECAST_FALLBACK: "{unit}, teslim günü {day}: model kullanılamadı, tahmin son "
+        "haftanın ortalaması.",
+        Kind.READINGS_LATE: "Okuması geciken sayaç sayısı: {count}.",
+        Kind.JOB_FAILED: "Başarısız görev: {job}.",
+        Kind.OFFER_DUE: "{unit}, teslim günü {day}: onaylı teklif yok, hedef saat {time}.",
+    },
+    Locale.EN: {
+        Kind.FORECAST_READY: "{unit}, delivery day {day}: the forecast is ready.",
+        Kind.FORECAST_FALLBACK: "{unit}, delivery day {day}: the model could not be used, the "
+        "forecast is the mean of the last week.",
+        Kind.READINGS_LATE: "Meters with late readings: {count}.",
+        Kind.JOB_FAILED: "Failed job: {job}.",
+        Kind.OFFER_DUE: "{unit}, delivery day {day}: no approved offer, target time {time}.",
+    },
+}
+JOBS: dict[Locale, dict[str, str]] = {
+    Locale.TR: {
+        "meter-sync": "Sayaç okumalarını al",
+        "fill-gaps": "Geciken saatleri doldur",
+        "weather-forecast": "Hava tahminini al",
+        "weather-archive": "Geçmiş havayı al",
+        "forecast-train": "Tahmin modelini eğit",
+        "forecast-issue": "Tahmini üret",
+        "session-cleanup": "Eski oturumları sil",
+    },
+    Locale.EN: {
+        "meter-sync": "Fetch meter readings",
+        "fill-gaps": "Fill late hours",
+        "weather-forecast": "Fetch the weather forecast",
+        "weather-archive": "Fetch past weather",
+        "forecast-train": "Train the forecast model",
+        "forecast-issue": "Issue the forecast",
+        "session-cleanup": "Remove old sign-ins",
+    },
+}
+MANY = {Locale.TR: "{count} bildirim", Locale.EN: "{count} notifications"}
+FOOT = {
+    Locale.TR: "Ayrıntılar gridowl'da. Bu iletileri Ayarlar > Bildirimler'den kapatabilirsiniz.",
+    Locale.EN: "Details are in gridowl. Settings > Notifications turns these messages off.",
+}
+
+
+def line(row: Notification, locale: Locale) -> str:
+    known = {name: str(value) for name, value in row.data.items()}
+    if "day" in known:
+        known["day"] = f"{date.fromisoformat(known['day']):%d.%m.%Y}"
+    if "due_at" in known:
+        known["time"] = f"{datetime.fromisoformat(known['due_at']).astimezone(MARKET_TZ):%H:%M}"
+    if "job" in known:
+        known["job"] = JOBS[locale].get(known["job"], known["job"])
+    return LINES[locale][row.kind].format_map(known)
+
+
+def mail(rows: Sequence[Notification], locale: Locale) -> tuple[str, str]:
+    """Subject and text of one message about all of the rows."""
+    one = len(rows) == 1
+    title = TITLES[locale][rows[0].kind] if one else MANY[locale].format(count=len(rows))
+    lines = "\n".join(f"- {line(row, locale)}" for row in rows)
+    return f"gridowl: {title}", f"{lines}\n\n{FOOT[locale]}\n"

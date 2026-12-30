@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 # Copyright (C) 2026 Mustafa Keceli
-# Demo on localhost: database, demo admin, demo files, simulators (8100) and the app (8000).
+# Demo on localhost: database, demo admin, demo files, simulators (8100, mail 8125) and the app (8000).
 # demo.sh          start and keep running until Ctrl+C
 # demo.sh --check  start, make one call to the app and the simulator, stop
 set -euo pipefail
@@ -36,5 +36,5 @@ $run python -m sim.demo.load "$demo/meters"
 backend/.venv/bin/uvicorn --factory gridowl.app:create_app --port 8000 --log-level warning & pids+=($!)
 curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8000/api/health
 echo "app:        http://127.0.0.1:8000  ($GRIDOWL_ADMIN_EMAIL, password in out/demo/password)"
-echo "simulators: http://127.0.0.1:8100/portal-a and /portal-b"
+echo "simulators: http://127.0.0.1:8100/portal-a and /portal-b, sent mail at /mail/messages"
 if [ "${1:-}" = --check ]; then $run python scripts/demo_check.py; else wait; fi

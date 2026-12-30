@@ -452,6 +452,21 @@ export const en = {
   "due.left": "{time} left",
   "due.late": "{time} late",
   "due.missed": "Missed",
+  "notify.title": "Notifications",
+  "notify.unread": "{count} unread notifications",
+  "notify.new": "new",
+  "notify.empty": "Nothing new in the last two weeks",
+  "notify.markRead": "Mark all as read",
+  "notify.meters": "{count} meters",
+  "notify.forecast_ready": "Forecast ready",
+  "notify.forecast_fallback": "Forecast made without the model",
+  "notify.readings_late": "Readings are late",
+  "notify.job_failed": "A job failed",
+  "notify.offer_due": "No approved offer",
+  "notify.choose": "What should you be told?",
+  "notify.byMail": "Also by e-mail",
+  "notify.mailHint": "Mail names units and jobs but no quantities or prices. Each matter is told once a day.",
+  "notify.noServer": "No mail server is set up for this installation.",
 } as const;
 
 export type MessageKey = keyof typeof en;

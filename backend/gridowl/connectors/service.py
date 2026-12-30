@@ -12,10 +12,17 @@ from sqlalchemy.orm import Session
 
 from gridowl.connectors import base
 from gridowl.connectors.aril import ArilClient
-from gridowl.connectors.base import ConnectorError, MeterSource, RemoteMeter, WeatherSource
+from gridowl.connectors.base import (
+    ConnectorError,
+    MeterSource,
+    Notifier,
+    RemoteMeter,
+    WeatherSource,
+)
 from gridowl.connectors.models import ConnectorAccount, ConnectorKind
 from gridowl.connectors.openmeteo import OpenMeteoClient
 from gridowl.connectors.schemas import AccountIn
+from gridowl.connectors.smtp import SmtpNotifier
 from gridowl.core import audit, records, secrets
 from gridowl.core.errors import Problem
 from gridowl.core.models import User
@@ -98,6 +105,20 @@ def remote_meters(
             return source.meters()
     finally:
         session.commit()  # keeps the health note, after an error too
+
+
+def notifier(settings: Settings) -> Notifier | None:
+    """The mail server of the installation; None when there is none."""
+    if not settings.smtp_host:
+        return None
+    return SmtpNotifier(
+        settings.smtp_host,
+        settings.smtp_port,
+        settings.smtp_sender,
+        settings.smtp_security,
+        settings.smtp_user,
+        settings.smtp_password,
+    )
 
 
 @contextmanager

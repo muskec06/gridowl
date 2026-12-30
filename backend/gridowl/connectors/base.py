@@ -101,6 +101,21 @@ class SendResult:
     messages: Sequence[str] = field(default_factory=tuple)
 
 
+@dataclass(frozen=True)
+class Message:
+    """A plain-text message to one person."""
+
+    to: str
+    subject: str
+    text: str
+
+
+class Notifier(Protocol):
+    def send(self, message: Message) -> None:
+        """Returns once the message was taken over for delivery."""
+        ...
+
+
 class MeterSource(Protocol):
     def meters(self) -> list[RemoteMeter]: ...
 

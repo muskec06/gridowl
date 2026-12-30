@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
 // Fresh database, seeded demo admin, backend serving the built frontend on port 4173,
-// the simulators on 4174.
+// the simulators on 4174, their mail server on 4175.
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
@@ -18,6 +18,8 @@ const env = {
   GRIDOWL_CONNECTOR_HOSTS: '["127.0.0.1:4174"]',
   GRIDOWL_WEATHER_FORECAST_URL: "http://127.0.0.1:4174/weather/v1/forecast",
   GRIDOWL_WEATHER_ARCHIVE_URL: "http://127.0.0.1:4174/weather/v1/archive",
+  SIM_MAIL_PORT: "4175",
+  GRIDOWL_SMTP_PORT: "4175",
   GRIDOWL_ADMIN_EMAIL: "demo@example.com",
   GRIDOWL_ADMIN_PASSWORD: "demo-only-password",
   GRIDOWL_ORGANIZATION: "Demo Enerji",

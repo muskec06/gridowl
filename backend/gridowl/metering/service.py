@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Master data rules. Other modules use metering only through this file."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -13,7 +13,7 @@ from gridowl.core import audit, records
 from gridowl.core.errors import Problem
 from gridowl.core.models import User
 from gridowl.core.time import day_start
-from gridowl.metering import readings
+from gridowl.metering import gaps, readings
 from gridowl.metering.models import (
     Direction,
     Meter,
@@ -98,6 +98,12 @@ def acting_party_id(session: Session, unit: SettlementUnit, day: date) -> int:
         )
     )
     return found if found is not None else unit.party_id
+
+
+def late_meters(session: Session, organization_id: int, now: datetime) -> int:
+    """How many active meters have readings that should have arrived."""
+    query = select(Meter).where(Meter.organization_id == organization_id, Meter.active)
+    return sum(row.late for row in gaps.status(session, session.scalars(query).all(), now))
 
 
 def notifies(session: Session, unit: SettlementUnit) -> bool:
