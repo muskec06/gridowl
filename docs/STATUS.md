@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-6/02b-send-schedule-page.md
-**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-6/03-eak-during-the-day.md
+**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-5-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
@@ -14,7 +14,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 TPYS gateway and simulator | docs/steps/phase-6/01-tpys-gateway.md | done |
 | 02a Send a schedule: backend | docs/steps/phase-6/02a-send-schedule.md | done |
-| 02b Send a schedule: page | docs/steps/phase-6/02b-send-schedule-page.md | pending |
+| 02b Send a schedule: page | docs/steps/phase-6/02b-send-schedule-page.md | done |
 | 03 Availability that changes | docs/steps/phase-6/03-eak-during-the-day.md | pending |
 | 04 Instructions and system state | docs/steps/phase-6/04-instructions.md | pending |
 | 05 TPYS test system (gate) | docs/steps/phase-6/05-tpys-test-system-gate.md | pending |
@@ -23,13 +23,6 @@ Rules: CLAUDE.md → "Session routine".
 owner: EPİAŞ test account, permission to call the test hosts, a server IP. Table: docs/history/phase-5.md.
 
 ## Handoff notes (last 3)
-
-### phase-5/04-results — done (19e658f)
-- What exists: `offers/results.py` (`fetch`, `store`, `of_day`), table `offer_result`, job `offer-results`, `/api/market-offer/result`, `OfferGateway.results(day)`, frontend `offers/ResultCard`, `offers/result.ts`, simulator switches `matched_share`, `price_slip`.
-- Next step will use: `connectors.service.market_accounts(session, organization_id)`, contract tests in connectors/tests/test_offer_gateway.py, `sim/gop`.
-- Run: `cd backend && uv run pytest -q gridowl/offers/tests/market`
-- Decision: D-057, D-058 (migrations on SQLite with data; test in core/tests/test_db.py).
-- Open/problem: step 05 needs the owner: test account, permission for the test hosts, a server IP.
 
 ### phase-6/01-tpys-gateway — done (f4e821c)
 - What exists: `ScheduleGateway` in connectors/base.py, `connectors/tpys.py` (`TpysClient`, `rest_url`), `connectors/tpys_xml.py`, `sim/tpys` (`TpysSimulator`, `lose_next_answer`, `drop_next_message`), account kind `tpys`, `Party.role`, `SettlementUnit.tpys_number`.
@@ -44,6 +37,13 @@ owner: EPİAŞ test account, permission to call the test hosts, a server IP. Tab
 - Run: `cd backend && uv run pytest -q gridowl/schedules`
 - Decision: D-060, D-061.
 - Open/problem: an EAK below a KGÜP that TPYS already holds is not stopped; whether TPYS accepts it is unknown (step 03).
+
+### phase-6/02b-send-schedule-page — done (d3dbd0c)
+- What exists: `notices/SystemNotices` (on the plan page and, for a consumption unit, the offers page), `notices/NoticeDialog`, `components/SendConfirm` (`Obstacles`, `TypeToSend`; the offer dialog uses it too), `api/systemNotice.ts`, step `notified` in offers/today.py, notification `notice_trouble`.
+- Next step will use: `schedules.service.latest/at_tpys/wanted/trouble`, `NoticeKind.AVAILABILITY`, `generation.service.unit_availability`, `Shortfall`.
+- Run: `cd frontend && npx playwright test notices --trace off`
+- Decision: none.
+- Open/problem: the page check uses made answers, because the simulated TPYS keeps its windows of the day; the way through the API is covered by gridowl/schedules/tests.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
