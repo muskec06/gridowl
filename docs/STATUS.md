@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-6/04-instructions.md
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-6/05-tpys-test-system-gate.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-6-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
@@ -16,20 +16,13 @@ Rules: CLAUDE.md → "Session routine".
 | 02a Send a schedule: backend | docs/steps/phase-6/02a-send-schedule.md | done |
 | 02b Send a schedule: page | docs/steps/phase-6/02b-send-schedule-page.md | done |
 | 03 Availability that changes | docs/steps/phase-6/03-eak-during-the-day.md | done |
-| 04 Instructions and system state | docs/steps/phase-6/04-instructions.md | pending |
+| 04 Instructions and system state | docs/steps/phase-6/04-instructions.md | done |
 | 05 TPYS test system (gate) | docs/steps/phase-6/05-tpys-test-system-gate.md | pending |
 
 **Open from phase 5:** docs/steps/phase-5/05-test-environment-gate.md is partial and waits for the
 owner: EPİAŞ test account, permission to call the test hosts, a server IP. Table: docs/history/phase-5.md.
 
 ## Handoff notes (last 3)
-
-### phase-6/02a-send-schedule — done (5023aa7)
-- What exists: `connectors/outbox.py` (`SendState`, `SendingRecord`, `claim`, `transmit`, `settle`; offers use it too), module `schedules` (`service.preview/send/check/latest/at_tpys/kinds`, table `schedule_sending`), `generation.service.unit_plans/total_mw/unit_availability`.
-- Next step will use: `/api/system-notice` (status with `notices[{kind, current, last}]`), `/preview?kind=schedule|availability`, `/send` (`seen` from the preview, `total_mwh`, `reason`), `/check`; `service.at_tpys` for Today; error strings are there.
-- Run: `cd backend && uv run pytest -q gridowl/schedules`
-- Decision: D-060, D-061.
-- Open/problem: an EAK below a KGÜP that TPYS already holds is not stopped; whether TPYS accepts it is unknown (step 03).
 
 ### phase-6/02b-send-schedule-page — done (d3dbd0c)
 - What exists: `notices/SystemNotices` (on the plan page and, for a consumption unit, the offers page), `notices/NoticeDialog`, `components/SendConfirm` (`Obstacles`, `TypeToSend`; the offer dialog uses it too), `api/systemNotice.ts`, step `notified` in offers/today.py, notification `notice_trouble`.
@@ -44,6 +37,13 @@ owner: EPİAŞ test account, permission to call the test hosts, a server IP. Tab
 - Run: `cd backend && uv run pytest -q gridowl/schedules`
 - Decision: D-062, D-063.
 - Open/problem: when setGerekceliEak is open, and whether hours that have begun may change, is assumed.
+
+### phase-6/04-instructions — done (6ecd9a8)
+- What exists: `ScheduleGateway.instructions/system_hours`, `schedules/instructions.py` (`store`, `of_day`, `mean_change`), table `unit_instruction`, job `operator-data` (hourly), `/api/system-notice/instructions`, `market.service.store_operator`, `MarketHour.operator_differs`, frontend `notices/InstructionsCard`; the demo's parties and units have codes, roles and TPYS numbers.
+- Next step will use: contract tests in connectors/tests/test_schedule_gateway.py, `sim/tpys` (`capacity`, `instructions`, `smf_slip`).
+- Run: `cd backend && uv run pytest -q gridowl/schedules`
+- Decision: D-064, D-065.
+- Open/problem: step 05 needs the owner (web-service user, permission for the test host, registered IP). Fixed on the way: the weather archive failed between 00:00 and 03:00 local time.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
