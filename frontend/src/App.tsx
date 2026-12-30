@@ -1,20 +1,51 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
+import { type ReactNode, useEffect } from "react";
 import { Route, Routes } from "react-router";
+import { useMe } from "@/api/auth";
+import { ErrorState } from "@/components/ErrorState";
+import { SkeletonRows } from "@/components/Skeleton";
+import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
-import { PAGES } from "@/shell/nav";
+import { SettingsPage } from "@/pages/SettingsPage";
+import { HAD_STORED_LOCALE, usePreferences } from "@/preferences";
+import { PAGES, type PageKey } from "@/shell/nav";
 import { Shell } from "@/shell/Shell";
+
+const BUILT: Partial<Record<PageKey, ReactNode>> = {
+  settings: <SettingsPage />,
+};
+
+/** Shows the app only to a signed-in user; the address is kept through the login page. */
+function Guard({ children }: { children: ReactNode }) {
+  const me = useMe();
+  const { setLocale } = usePreferences();
+  const locale = me.data?.locale;
+  useEffect(() => {
+    if (locale && !HAD_STORED_LOCALE) setLocale(locale);
+  }, [locale, setLocale]);
+
+  if (me.isPending) return <SkeletonRows />;
+  if (me.isError) return <ErrorState onRetry={() => void me.refetch()} />;
+  return me.data ? children : <LoginPage />;
+}
 
 export function App() {
   return (
-    <Routes>
-      <Route element={<Shell />}>
-        {PAGES.map((page) => (
-          <Route key={page.key} path={page.path} element={<PlaceholderPage page={page} />} />
-        ))}
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <Guard>
+      <Routes>
+        <Route element={<Shell />}>
+          {PAGES.map((page) => (
+            <Route
+              key={page.key}
+              path={page.path}
+              element={BUILT[page.key] ?? <PlaceholderPage page={page} />}
+            />
+          ))}
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </Guard>
   );
 }

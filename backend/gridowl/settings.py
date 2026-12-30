@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     environment: Literal["development", "production"] = "development"
     # deployment: postgresql+pg8000://user:password@host/database
     database_url: str = f"sqlite:///{REPO_ROOT / 'out' / 'gridowl.db'}"
+    # built user interface; served by the backend when the directory exists
+    frontend_dir: Path = REPO_ROOT / "frontend" / "dist"
+    session_idle_hours: int = 12
+    session_max_days: int = 7
 
 
 @lru_cache

@@ -52,6 +52,20 @@ class User(RecordMixin, Base):
     organization: Mapped[Organization] = relationship()
 
 
+class AuthSession(Base):
+    """A signed-in browser. Only a hash of the cookie value is stored."""
+
+    __tablename__ = "auth_session"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+    last_used_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+
+    user: Mapped[User] = relationship(lazy="joined")
+
+
 class AuditLog(Base):
     """Append-only: rows are never updated or deleted."""
 

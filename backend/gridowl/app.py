@@ -2,24 +2,35 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Application factory."""
 
-from fastapi import FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 
 from gridowl import __version__
-from gridowl.core.api import router as core_router
+from gridowl.core import api as core_api
+from gridowl.core.auth import LoginThrottle, current_user
 from gridowl.core.db import make_engine, make_session_factory
+from gridowl.core.spa import mount_frontend
 from gridowl.settings import Settings, get_settings
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    development = settings.environment == "development"
     app = FastAPI(
         title="gridowl",
         version=__version__,
-        docs_url="/api/docs",
+        docs_url="/api/docs" if development else None,
         redoc_url=None,
-        openapi_url="/api/openapi.json",
+        openapi_url="/api/openapi.json" if development else None,
     )
     app.state.settings = settings
     app.state.session_factory = make_session_factory(make_engine(settings.database_url))
-    app.include_router(core_router, prefix="/api")
+    app.state.login_throttle = LoginThrottle()
+
+    app.include_router(core_api.public_router, prefix="/api")
+    # everything registered here needs a signed-in user
+    protected = APIRouter(prefix="/api", dependencies=[Depends(current_user)])
+    protected.include_router(core_api.router)
+    app.include_router(protected)
+
+    mount_frontend(app, settings.frontend_dir)
     return app

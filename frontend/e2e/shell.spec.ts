@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import { expect, test } from "@playwright/test";
-
-const SHOTS = "../out/screenshots";
-
-test.beforeEach(async ({ page }) => {
-  await page.route("**/api/health", (route) =>
-    route.fulfill({ json: { status: "ok", version: "9.9.9" } }),
-  );
-});
+import { expect, SHOTS, test } from "./fixtures";
 
 for (const theme of ["dark", "light"] as const) {
   test(`shell renders in the ${theme} theme`, async ({ page }) => {
@@ -17,10 +9,10 @@ for (const theme of ["dark", "light"] as const) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await expect(page.getByRole("heading", { level: 1, name: "Bugün" })).toBeVisible();
     await page.getByRole("button", { name: "Kullanıcı menüsü" }).click();
-    await expect(page.getByText("Sürüm 9.9.9")).toBeVisible();
+    await expect(page.getByText(/Sürüm \d/)).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/shell-${theme}.png` });
     await page.keyboard.press("Escape");
-    await expect(page.getByText("Sürüm 9.9.9")).toBeHidden();
+    await expect(page.getByText(/Sürüm \d/)).toBeHidden();
   });
 }
 

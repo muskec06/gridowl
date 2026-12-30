@@ -19,6 +19,9 @@ interface Preferences {
 const MESSAGES = { tr, en };
 const Context = createContext<Preferences | null>(null);
 
+/** True when this browser already had a language choice when the app started. */
+export const HAD_STORED_LOCALE = localStorage.getItem("gridowl.locale") !== null;
+
 function useStored<T extends string>(key: string, allowed: readonly T[], fallback: T) {
   const [value, setValue] = useState<T>(() => {
     const stored = localStorage.getItem(key) as T | null;

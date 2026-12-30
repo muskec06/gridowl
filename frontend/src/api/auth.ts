@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+// Copyright (C) 2026 Mustafa Keceli
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Locale } from "@/preferences";
+import { ApiError, api } from "./client";
+
+export type Role = "admin" | "operator" | "viewer";
+
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+  role: Role;
+  locale: Locale;
+  active: boolean;
+  created_at: string;
+}
+
+export interface Me extends User {
+  organization: { id: number; name: string; kind: "supplier" | "generator" | "aggregator" };
+}
+
+const ME = ["me"];
+
+/** The signed-in user; null when nobody is signed in. */
+export const useMe = () =>
+  useQuery({
+    queryKey: ME,
+    queryFn: async () => {
+      try {
+        return await api<Me>("/me");
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) return null;
+        throw error;
+      }
+    },
+    staleTime: 5 * 60_000,
+  });
+
+export function useLogin() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { email: string; password: string }) =>
+      api<Me>("/login", { method: "POST", body: JSON.stringify(body) }),
+    onSuccess: (me) => client.setQueryData(ME, me),
+  });
+}
+
+export function useLogout() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>("/logout", { method: "POST" }),
+    onSuccess: () => {
+      // nothing of the previous user stays in memory
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+      client.setQueryData(ME, null);
+    },
+  });
+}
+
+export const useUsers = () =>
+  useQuery({ queryKey: ["users"], queryFn: () => api<User[]>("/users") });
