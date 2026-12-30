@@ -3,9 +3,9 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-6/03-eak-during-the-day.md
-**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-5-interim.md
+**Next step:** docs/steps/phase-6/04-instructions.md
+**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-6-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
 ## Phase 6 — TPYS automation
@@ -15,7 +15,7 @@ Rules: CLAUDE.md → "Session routine".
 | 01 TPYS gateway and simulator | docs/steps/phase-6/01-tpys-gateway.md | done |
 | 02a Send a schedule: backend | docs/steps/phase-6/02a-send-schedule.md | done |
 | 02b Send a schedule: page | docs/steps/phase-6/02b-send-schedule-page.md | done |
-| 03 Availability that changes | docs/steps/phase-6/03-eak-during-the-day.md | pending |
+| 03 Availability that changes | docs/steps/phase-6/03-eak-during-the-day.md | done |
 | 04 Instructions and system state | docs/steps/phase-6/04-instructions.md | pending |
 | 05 TPYS test system (gate) | docs/steps/phase-6/05-tpys-test-system-gate.md | pending |
 
@@ -23,13 +23,6 @@ Rules: CLAUDE.md → "Session routine".
 owner: EPİAŞ test account, permission to call the test hosts, a server IP. Table: docs/history/phase-5.md.
 
 ## Handoff notes (last 3)
-
-### phase-6/01-tpys-gateway — done (f4e821c)
-- What exists: `ScheduleGateway` in connectors/base.py, `connectors/tpys.py` (`TpysClient`, `rest_url`), `connectors/tpys_xml.py`, `sim/tpys` (`TpysSimulator`, `lose_next_answer`, `drop_next_message`), account kind `tpys`, `Party.role`, `SettlementUnit.tpys_number`.
-- Next step will use: `connectors.service.schedule_gateway(account, settings, mode)`, `market_account(session, party_id, ConnectorKind.TPYS)`, `send_schedules(day, Participant(code, role), {eic: 24 MW})`, `send_availability(day, tpys_number, [AvailableHour])`.
-- Run: `cd backend && uv run pytest -q gridowl/connectors/tests/test_schedule_gateway.py`
-- Decision: D-059.
-- Open/problem: element names, namespace and answers of TPYS are assumed; the guide or the WSDL is needed from the owner.
 
 ### phase-6/02a-send-schedule — done (5023aa7)
 - What exists: `connectors/outbox.py` (`SendState`, `SendingRecord`, `claim`, `transmit`, `settle`; offers use it too), module `schedules` (`service.preview/send/check/latest/at_tpys/kinds`, table `schedule_sending`), `generation.service.unit_plans/total_mw/unit_availability`.
@@ -44,6 +37,13 @@ owner: EPİAŞ test account, permission to call the test hosts, a server IP. Tab
 - Run: `cd frontend && npx playwright test notices --trace off`
 - Decision: none.
 - Open/problem: the page check uses made answers, because the simulated TPYS keeps its windows of the day; the way through the API is covered by gridowl/schedules/tests.
+
+### phase-6/03-eak-during-the-day — done (d7ce1e6)
+- What exists: `send_availability(…, explanation)` (setGerekceliEak), in schedules/service.py `_justified`, `_keeping`, `_covers`, `outdated`, columns `reason`, `explanation`; notification `eak_outdated`; frontend `notices/OutdatedAvailability` on the plant page.
+- Next step will use: `ScheduleGateway`, `connectors/tpys_xml.py`, `connectors.service.schedule_gateway`, `market_accounts` (GÖP only so far), job pattern in offers/jobs.py, `PlanEditor`.
+- Run: `cd backend && uv run pytest -q gridowl/schedules`
+- Decision: D-062, D-063.
+- Open/problem: when setGerekceliEak is open, and whether hours that have begun may change, is assumed.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
