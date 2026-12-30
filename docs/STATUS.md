@@ -3,9 +3,9 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-2/05-backtest.md
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-1-phase-end.md
+**Next step:** docs/steps/phase-2/06-daily-run.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-2-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md)
 
 ## Phase 2 — Consumption forecasting
@@ -16,18 +16,11 @@ Rules: CLAUDE.md → "Session routine".
 | 02 Holiday calendar | docs/steps/phase-2/02-holidays.md | done |
 | 03 Feature builder | docs/steps/phase-2/03-features.md | done |
 | 04 Training and model registry | docs/steps/phase-2/04-training.md | done |
-| 05 Backtest | docs/steps/phase-2/05-backtest.md | pending |
+| 05 Backtest | docs/steps/phase-2/05-backtest.md | done |
 | 06 Daily forecast run | docs/steps/phase-2/06-daily-run.md | pending |
 | 07 Forecast page (gate) | docs/steps/phase-2/07-forecast-page-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-2/02-holidays — done (8511909)
-- What exists: forecast/models.py (`DayType`, `HolidayChange`), forecast/calendar.py (`special_days`, `day_types(session, organization_id, first, last)`), GET/PUT/DELETE /api/holidays, Settings → Holidays.
-- Next step will use: `day_types` as features.
-- Run: cd backend && uv run pytest -q gridowl/forecast
-- Decision: D-034 (calendar in code, changes per organization).
-- Open/problem: religious holidays of 2028 and later must be added when they are published; the page says so.
 
 ### phase-2/03-features — done (d6c36a2)
 - What exists: metering/portfolio.py (`portfolio(session, unit, start, end, moment)` → hours with `mwh`, `filled`), forecast/features.py (`make_inputs`, `build(inputs, targets, anchors, hours)`, `anchor_of`, `digest`, `FEATURES`, `VERSION`), forecast/data.py (`collect`, `issue_features(session, unit, moment, targets)`).
@@ -44,6 +37,14 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cd backend && uv run pytest -q gridowl/forecast/tests/test_training.py
 - Decision: D-036 (SciPy), D-037 (activation, files by hash; `GRIDOWL_MODEL_DIR` belongs in the backup).
 - Open/problem: past weather in training is the archive, not old forecasts; bias correction is not built yet (05/06).
+
+### phase-2/05-backtest — done (8db902f)
+- What exists: forecast/bias.py (`factor(actual, forecast, before)`), forecast/backtest.py (`run(source, begin, first, last, now)`, `summarize`, `store`, `database_source`), `Backtest` table, scripts/backtest.{sh,py}, sim/demo/backtest.py, CI job `backtest`.
+- Measured (demo, 15 Mar–31 May 2026, D+1): hourly MAPE 2.57 %, without correction 2.78 %, last known day 7.30 %: 65 % less error (gate 35 %); bias −0.6 %; first day of a religious holiday 21 %.
+- Next step will use: `bias.factor`, `data.collect` + `features.build` + `load_ensemble` as in `backtest.run`.
+- Run: bash scripts/backtest.sh --demo --first 2026-03-15 --last 2026-05-31 --require 35
+- Decision: D-038.
+- Open/problem: the demo database holds 3 months only (20 % better, bias −2 %; two years in memory: 1.8 % MAPE for the same days) → a longer demo history in 06.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
