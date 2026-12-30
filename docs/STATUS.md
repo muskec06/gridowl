@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-2/04-training.md
+**Next step:** docs/steps/phase-2/04-training.md — waits for the owner's license answer below
 **Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-1-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md)
@@ -48,7 +48,10 @@ Rules: CLAUDE.md → "Session routine".
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
 
-## Needed from the owner (not blocking phase 0–3)
+## Needed from the owner
+- **Blocks phase 2 step 04:** LightGBM (MIT) needs SciPy (BSD-3), whose Linux package ships libquadmath (LGPL-2.1+) and libgfortran (GPL-3 with the GCC runtime exception); D-002 excludes LGPL. Either accept SciPy unmodified as a dependency, or call LightGBM's library through an own thin layer without SciPy (more code to maintain). Nothing was added to the project.
+
+Not blocking phase 0–3:
 - Font license: may the Inter font file (OFL-1.1) be shipped? Until then the system font is the fallback (D-020).
 - TPYS web-service user request and server IP; EPİAŞ test environment access (phase 5–6).
 - Aril portal users for the two generation portals, or one recorded answer (real-sample check of phase 1 step 4).
