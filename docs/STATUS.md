@@ -3,32 +3,23 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-2/07-forecast-page-gate.md
-**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-2-interim.md
-**Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md)
+**Next step:** docs/steps/phase-3/01-offer-model.md
+**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-2-phase-end.md
+**Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md)
 
-## Phase 2 — Consumption forecasting
+## Phase 3 — Offer preparation
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 Weather | docs/steps/phase-2/01-weather.md | done |
-| 02 Holiday calendar | docs/steps/phase-2/02-holidays.md | done |
-| 03 Feature builder | docs/steps/phase-2/03-features.md | done |
-| 04 Training and model registry | docs/steps/phase-2/04-training.md | done |
-| 05 Backtest | docs/steps/phase-2/05-backtest.md | done |
-| 06 Daily forecast run | docs/steps/phase-2/06-daily-run.md | done |
-| 07 Forecast page (gate) | docs/steps/phase-2/07-forecast-page-gate.md | pending |
+| 01 Offer model | docs/steps/phase-3/01-offer-model.md | pending |
+| 02 Offer grid page | docs/steps/phase-3/02-offer-grid.md | pending |
+| 03 Export files | docs/steps/phase-3/03-exports.md | pending |
+| 04 Today | docs/steps/phase-3/04-today.md | pending |
+| 05 Notifications | docs/steps/phase-3/05-notifications.md | pending |
+| 06 Supplier loop (gate) | docs/steps/phase-3/06-supplier-loop-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-2/04-training — done (527ee01)
-- What exists: forecast/ensemble.py (`fit`, `Ensemble.predict`), forecast/training.py (`training_set`, `train_unit`, `active_model`, `load_ensemble`, `activate`), forecast/metrics.py (`error`), `ForecastModel`, job `forecast-train`, GET /api/forecast/models, POST …/{id}/activate.
-- Measured: three years 12.5 s; demo hold-out MAPE 2.3 % against 8.2 % (lag 48).
-- Next step will use: `collect` per issue moment, `training_set` + `fit` per month, `error`.
-- Run: cd backend && uv run pytest -q gridowl/forecast/tests/test_training.py
-- Decision: D-036 (SciPy), D-037 (activation, files by hash; `GRIDOWL_MODEL_DIR` belongs in the backup).
-- Open/problem: past weather in training is the archive, not old forecasts; bias correction is not built yet (05/06).
 
 ### phase-2/05-backtest — done (8db902f)
 - What exists: forecast/bias.py (`factor(actual, forecast, before)`), forecast/backtest.py (`run(source, begin, first, last, now)`, `summarize`, `store`, `database_source`), `Backtest` table, scripts/backtest.{sh,py}, sim/demo/backtest.py, CI job `backtest`.
@@ -44,6 +35,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bash scripts/demo.sh --check
 - Decision: D-039.
 - Open/problem: the bias correction starts after three settled days with forecasts of the model.
+
+### phase-2/07-forecast-page-gate — done (6373e11)
+- What exists: forecast/accuracy.py (`day_hours_of`, `accuracy`, `backtests`), GET /api/forecast/{days/{day},accuracy,backtests}, pages/ForecastPage.tsx, forecast/{DayForecast,Quality}.tsx, BarStrip, TimeSeriesChart `comparison`/`low`, sim/demo/forecasting.py (second demo organization `forecast@example.com` in page checks).
+- Next step will use: `forecast.service.latest(session, unit, day)` with `values[].mwh`.
+- Run: bash scripts/demo.sh, then Tahmin / Forecast
+- Decision: D-040.
+- Open/problem: a backtest is started on the server only, not from the page.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
