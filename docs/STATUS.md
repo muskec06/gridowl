@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/05-jobs
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-1/06-gap-handling.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-1-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md)
 
@@ -16,18 +16,11 @@ Rules: CLAUDE.md → "Session routine".
 | 02 Hourly readings store | docs/steps/phase-1/02-readings-store.md | done |
 | 03 Meter Excel import | docs/steps/phase-1/03-excel-import.md | done |
 | 04 Aril connector | docs/steps/phase-1/04-aril-connector.md | done |
-| 05 Jobs | docs/steps/phase-1/05-jobs.md | pending |
+| 05 Jobs | docs/steps/phase-1/05-jobs.md | done |
 | 06 Gap handling | docs/steps/phase-1/06-gap-handling.md | pending |
 | 07 Meter status page (gate) | docs/steps/phase-1/07-meter-status-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### 02-readings-store — done (056b484)
-- What exists: metering/readings.py (`HourValue`, `compare`, `store(session, meter, values, source)` → `StoreResult`, `total(...)` → `Bucket`, `values(...)`), `MeterReading`, GET /api/meters/{id}/readings and /api/readings/total (`from`, `to`, `step`).
-- Measured, five meters × one year (43 800 rows): store 0.9 s SQLite / 2.9 s PostgreSQL; totals by hour, day or month under 0.2 s on both.
-- Next step will use: `compare` for the import preview, `store` for the confirm; the caller commits and writes one audit row per import.
-- Run: cd backend && uv run pytest -q gridowl/metering
-- Decision: D-028 (versions, newest real reading wins).
 
 ### 03-excel-import — done (49dae12)
 - What exists: connectors/meter_excel.py (`parse_name`, `parse`, `arrived`), metering/imports.py (`import_workbooks(..., confirm)`), POST /api/imports/meter-excel, FileDrop, meters/ImportDrawer.tsx.
@@ -42,6 +35,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bash scripts/demo.sh → Settings → Connections → Test
 - Decision: D-030 (encryption key, allowed hosts).
 - Open/problem: real `St` values, time format and units are assumptions until a recorded sample exists (sim/aril/app.py header).
+
+### 05-jobs — done (6b3a12a)
+- What exists: jobs/ (`Scheduler`, `JobRun`, schedule.py), jobs/registry.py (`JobKind`, `JobContext.log/.fail`), gridowl/job_kinds.py, metering/jobs.py `METER_SYNC`, core/jobs.py `SESSION_CLEANUP`, /api/jobs, pages/JobsPage.tsx.
+- Next step will use: a new kind = function(JobContext) → counts, listed in job_kinds.py, plus the strings `job.<kind>` and `count.<name>`.
+- Run: bash scripts/demo.sh → Jobs → Run now
+- Decision: D-031 (schedule text, database queue).
+- Open/problem: one app process is assumed; two would share the queue safely but have not been tested.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
