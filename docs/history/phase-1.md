@@ -62,3 +62,11 @@
 - Run: bash scripts/demo.sh → Meters
 - Open/problem: Open-Meteo's free service is for non-commercial use; the owner decides before it is switched on.
 
+### phase-2/01-weather — done (6ed78e4)
+- What exists: connectors/openmeteo.py (`OpenMeteoClient`), connectors/http.py `send` (retries), sim/openmeteo, sim/app.py (all simulators in one process), weather/service.py (`fetch_forecast`, `fetch_archive`, `actual(session, site_id, start, end)`, `known_at(…, moment)`), jobs `weather-forecast` and `weather-archive`, Settings → Sites.
+- Next step will use: nothing of it; step 03 uses `known_at` for the issue and `actual` for training.
+- Run: bash scripts/demo.sh → Settings → Sites
+- Decision: D-033 (issues are kept, known at T, one weather service per installation).
+- Fixed on the way: DataTable kept old values when names or states arrived after the rows (now tested).
+- Open/problem: the first archive run fetches three years per site; the real service is off until the owner decides.
+

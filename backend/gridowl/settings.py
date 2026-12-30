@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     # by the owner here: its free use excludes commercial purposes.
     weather_forecast_url: str = "http://127.0.0.1:8100/weather/v1/forecast"
     weather_archive_url: str = "http://127.0.0.1:8100/weather/v1/archive"
+    # trained forecast models; belongs in the backup together with the database
+    model_dir: Path = REPO_ROOT / "out" / "models"
+    forecast_threads: int = 2
     scheduler_enabled: bool = True
     session_idle_hours: int = 12
     session_max_days: int = 7

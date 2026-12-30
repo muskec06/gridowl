@@ -2,13 +2,14 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Tables of the forecast module."""
 
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
+from typing import Any
 
-from sqlalchemy import String, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from gridowl.core.db import str_enum
+from gridowl.core.db import UtcDateTime, str_enum
 from gridowl.core.records import OwnedRecord
 
 
@@ -35,3 +36,30 @@ class HolidayChange(OwnedRecord):
     day: Mapped[date]
     type: Mapped[DayType] = mapped_column(str_enum(DayType))
     name: Mapped[str | None] = mapped_column(String(100))
+
+
+class ForecastModel(OwnedRecord):
+    """A trained model of a settlement unit. The trees are files named by their hash."""
+
+    __tablename__ = "forecast_model"
+    __table_args__ = (
+        UniqueConstraint("settlement_unit_id", "version"),
+        Index(
+            "ix_forecast_model_active",
+            "settlement_unit_id",
+            unique=True,
+            sqlite_where=text("active"),
+            postgresql_where=text("active"),
+        ),
+    )
+
+    settlement_unit_id: Mapped[int] = mapped_column(ForeignKey("settlement_unit.id"))
+    version: Mapped[int]
+    trained_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    first_day: Mapped[date]
+    last_day: Mapped[date]
+    features_version: Mapped[str] = mapped_column(String(16))
+    data_hash: Mapped[str] = mapped_column(String(64))
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSON)
+    members: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+    active: Mapped[bool]

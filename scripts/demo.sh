@@ -11,6 +11,7 @@ demo=$root/out/demo
 mkdir -p "$demo"
 export PYTHONPATH=$root
 export GRIDOWL_DATABASE_URL=sqlite:///$demo/gridowl.db
+export GRIDOWL_MODEL_DIR=$demo/models
 # the password is made here, on first use, and is never in the repository
 [ -f "$demo/password" ] || (umask 077; python3 -c 'import secrets; print(secrets.token_urlsafe(12))' >"$demo/password")
 export GRIDOWL_ADMIN_EMAIL=demo@example.com GRIDOWL_ORGANIZATION="Demo Enerji"

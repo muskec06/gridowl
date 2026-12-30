@@ -2,7 +2,7 @@
 
 gridowl itself is proprietary (LICENSE). Dependencies must be permissively
 licensed: MIT, BSD, Apache-2.0, PSF, ISC, MPL-2.0 (unmodified). GPL, AGPL and
-LGPL code is not imported, linked or copied (D-002).
+LGPL code is not imported, linked or copied (D-002), except the libquadmath inside SciPy's wheel (D-036).
 
 | Component | License | Used for |
 | --- | --- | --- |
@@ -24,6 +24,8 @@ LGPL code is not imported, linked or copied (D-002).
 | TypeScript, Playwright | Apache-2.0 | types, page checks (development only) |
 | oxlint, vitest, happy-dom, Testing Library | MIT | lint and tests (development only) |
 | pandas, NumPy | BSD-3-Clause (NumPy also 0BSD, MIT, CC0-1.0 parts) | time series |
+| LightGBM, Narwhals | MIT | forecast models; uses the system's libgomp (GPL-3.0 with the GCC runtime exception) |
+| SciPy | BSD-3-Clause; its wheel ships libgfortran (GPL-3.0 with the GCC runtime exception) and libquadmath (LGPL-2.1+), unmodified | needed by LightGBM; accepted by the owner (D-036) |
 | openpyxl (with et-xmlfile) | MIT | Excel files |
 | python-multipart | Apache-2.0 | file uploads |
 | pandas-stubs, types-openpyxl | BSD-3-Clause, Apache-2.0 | types (development only) |

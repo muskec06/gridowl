@@ -52,7 +52,7 @@ def session(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def settings(database_url: str) -> Settings:
+def settings(database_url: str, tmp_path: Path) -> Settings:
     return Settings(
         database_url=database_url,
         frontend_dir=Path("/nonexistent"),
@@ -61,6 +61,7 @@ def settings(database_url: str) -> Settings:
         weather_forecast_url="http://sim/weather/v1/forecast",
         weather_archive_url="http://sim/weather/v1/archive",
         scheduler_enabled=False,
+        model_dir=tmp_path / "models",
     )
 
 

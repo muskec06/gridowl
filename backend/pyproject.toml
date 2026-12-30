@@ -20,6 +20,7 @@ dependencies = [
   "python-multipart>=0.0.18",
   "cryptography>=44",
   "httpx2>=2.18",
+  "lightgbm>=4.7.0",
 ]
 
 [dependency-groups]

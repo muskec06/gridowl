@@ -295,6 +295,14 @@ export const en = {
   "holiday.republic": "Republic Day",
   "holiday.ramadan": "Ramadan Feast",
   "holiday.sacrifice": "Feast of Sacrifice",
+  "job.forecast-train": "Train the forecast model",
+  "count.trained": "Trained models",
+  "count.activated": "Activated",
+  "error.no_history": "The unit has no readings.",
+  "error.short_history": "At least 90 days of readings are needed.",
+  "error.model_outdated": "The model belongs to an older version of the forecast; train a new one.",
+  "error.model_missing": "A model file is missing.",
+  "error.model_changed": "A model file is damaged or was changed.",
 } as const;
 
 export type MessageKey = keyof typeof en;

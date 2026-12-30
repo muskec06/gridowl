@@ -106,3 +106,11 @@ def portfolio(
         index=index,
     )
     return Portfolio(hours, until, site_ids)
+
+
+def first_reading(session: Session, unit: SettlementUnit) -> datetime | None:
+    """First hour with a reading of any of the unit's meters."""
+    r = MeterReading
+    ids = [meter.id for meter in _meters(session, unit)]
+    query = select(func.min(r.hour)).where(r.meter_id.in_(ids), r.quality.in_(_REAL))
+    return session.scalar(query)

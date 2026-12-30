@@ -3,11 +3,19 @@
 """Every job kind of the application."""
 
 from gridowl.core.jobs import SESSION_CLEANUP
+from gridowl.forecast.jobs import FORECAST_TRAIN
 from gridowl.jobs.registry import JobKind
 from gridowl.metering.jobs import FILL_GAPS, METER_SYNC
 from gridowl.weather.jobs import WEATHER_ARCHIVE, WEATHER_FORECAST
 
 JOB_KINDS: dict[str, JobKind] = {
     kind.name: kind
-    for kind in (METER_SYNC, FILL_GAPS, WEATHER_FORECAST, WEATHER_ARCHIVE, SESSION_CLEANUP)
+    for kind in (
+        METER_SYNC,
+        FILL_GAPS,
+        WEATHER_FORECAST,
+        WEATHER_ARCHIVE,
+        FORECAST_TRAIN,
+        SESSION_CLEANUP,
+    )
 }

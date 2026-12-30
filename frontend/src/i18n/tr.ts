@@ -297,4 +297,12 @@ export const tr: Record<MessageKey, string> = {
   "holiday.republic": "Cumhuriyet Bayramı",
   "holiday.ramadan": "Ramazan Bayramı",
   "holiday.sacrifice": "Kurban Bayramı",
+  "job.forecast-train": "Tahmin modelini eğit",
+  "count.trained": "Eğitilen model",
+  "count.activated": "Etkinleştirilen",
+  "error.no_history": "Birimin okuması yok.",
+  "error.short_history": "En az 90 günlük okuma gerekli.",
+  "error.model_outdated": "Model, tahminin eski bir sürümüne ait; yenisini eğitin.",
+  "error.model_missing": "Model dosyası bulunamadı.",
+  "error.model_changed": "Model dosyası bozulmuş ya da değiştirilmiş.",
 };
