@@ -21,7 +21,7 @@ from gridowl.core.time import day_hours, day_start, market_day_period, utc_now
 from gridowl.forecast import service as forecast
 from gridowl.forecast.models import ForecastRun, Method
 from gridowl.metering import service as metering
-from gridowl.metering.models import SettlementUnit
+from gridowl.metering.models import Direction, SettlementUnit
 from gridowl.offers import files
 from gridowl.offers.files import FileKind
 from gridowl.offers.lots import to_lots, to_mwh
@@ -273,8 +273,8 @@ def export(
     if kind is FileKind.SCHEDULE:
         if not unit.code:
             raise Problem("unit_code_missing", "the settlement unit has no EIC code")
-        if not metering.notifies(session, unit):
-            raise Problem("no_schedule", "no schedule is notified for the plants of this unit")
+        if unit.direction is Direction.GENERATION:
+            raise Problem("schedule_from_plan", "the schedule of a plant comes from its plan")
         content = files.schedule(offer, unit)
     else:
         content = files.hourly_offer(offer, unit)

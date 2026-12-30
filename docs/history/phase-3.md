@@ -48,3 +48,10 @@
 - Decision: D-045.
 - Open/problem: encrypted connections are untested (docs/integrations/mail.md); old rows are never deleted.
 
+### phase-3/06-supplier-loop-gate — done (cd1668c)
+- What exists: e2e/loop.spec.ts (the whole day by clicking), third demo organization `loop@example.com` in page checks (sim/demo/forecasting.py: `LACKING` days without readings), offers/unsaved.ts (typed values survive a change of page or day).
+- Next step will use: `metering.service.portfolio(session, unit, start, end, moment)` for a plant's unit; Plant.installed_mw.
+- Run: cd frontend && npx playwright test --trace off e2e/loop.spec.ts
+- Decision: D-046.
+- Open/problem: unsaved edits are lost on a reload, after a question by the browser. The supplier's KGÜP file has no step on Today yet (phase-4/03).
+

@@ -13,8 +13,8 @@ import { TimeSeriesChart } from "@/components/TimeSeriesChart";
 import { useToast } from "@/components/Toast";
 import type { MessageKey } from "@/i18n/en";
 import { formatNumber } from "@/lib/format";
+import { unsavedOf, useKeepUnsaved } from "@/lib/unsaved";
 import { Files } from "@/offers/Files";
-import { unsavedOf, useKeepUnsaved } from "@/offers/unsaved";
 import { usePreferences } from "@/preferences";
 import { Card } from "@/shell/Page";
 
@@ -57,6 +57,13 @@ function Issues({ offer }: { offer: Offer }) {
   );
 }
 
+interface Edits {
+  lots: string[];
+  min: string;
+  max: string;
+  note: string;
+}
+
 const decimal = (text: string) => (text.trim() === "" ? null : Number(text.replace(",", ".")));
 const shown = (value: number | null) => (value === null ? "" : String(value));
 
@@ -69,7 +76,7 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
   const approve = useApproveOffer();
   const canEdit = useMe().data?.role !== "viewer" && offer.state === "draft";
   const stored = offer.hours.map((hour) => String(hour.lots));
-  const before = canEdit ? unsavedOf(offer.id) : undefined;
+  const before = canEdit ? unsavedOf<Edits>(`offer-${offer.id}`) : undefined;
   const [lots, setLots] = useState(before?.lots ?? stored);
   const [min, setMin] = useState(before?.min ?? shown(offer.min_price));
   const [max, setMax] = useState(before?.max ?? shown(offer.max_price));
@@ -82,7 +89,7 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
     prices[0] !== offer.min_price ||
     prices[1] !== offer.max_price ||
     note.trim() !== (offer.note ?? "");
-  useKeepUnsaved(offer.id, { lots, min, max, note }, canEdit && dirty);
+  useKeepUnsaved<Edits>(`offer-${offer.id}`, { lots, min, max, note }, canEdit && dirty);
   const valid = lots.every(isWhole) && !prices.some((price) => Number.isNaN(price));
   const blocked = offer.issues.some((issue) => issue.level === "error");
   const mwh = lots.map((value) => (isWhole(value) ? Number(value) * MWH_PER_LOT : null));

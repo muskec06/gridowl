@@ -89,6 +89,7 @@ def sim_clock() -> SimClock:
 def sim_http(sim_clock: SimClock, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """The simulators in memory; every connector of the test talks to it."""
     client = TestClient(create_simulator(sim_clock), base_url="http://sim")
+    monkeypatch.setenv("SIM_MAIL_PORT", "0")  # any free port: tests run side by side
     monkeypatch.setattr("gridowl.connectors.service.make_http", lambda: client)
     return client
 

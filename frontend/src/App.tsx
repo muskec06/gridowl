@@ -14,6 +14,7 @@ import { MetersPage } from "@/pages/MetersPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { OffersPage } from "@/pages/OffersPage";
 import { PlaceholderPage, type PlannedKey } from "@/pages/PlaceholderPage";
+import { PlanPage } from "@/pages/PlanPage";
 import { PlantPage } from "@/pages/PlantPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { TodayPage } from "@/pages/TodayPage";
@@ -57,6 +58,7 @@ export function App() {
               element={BUILT[page.key] ?? <PlaceholderPage page={{ ...page, key: page.key as PlannedKey }} />}
             />
           ))}
+          <Route path="/generation/:id/plan" element={<PlanPage />} />
           <Route path="/generation/:id" element={<PlantPage />} />
           <Route path="/meters/:id" element={<MeterPage />} />
           <Route path="*" element={<NotFoundPage />} />

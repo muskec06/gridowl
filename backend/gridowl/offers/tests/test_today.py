@@ -38,7 +38,8 @@ def unit(
 
 
 def _steps(client: TestClient, day: date = DAY) -> dict[str, dict[str, Any]]:
-    [unit] = client.get("/api/today", params={"day": str(day)}).json()  # plants have no loop yet
+    [unit, plant] = client.get("/api/today", params={"day": str(day)}).json()
+    assert (unit["plant_id"], plant["name"]) == (None, "Demo River Plant")
     assert unit["name"] == "Demo Portfolio"
     return {step["step"]: step for step in unit["steps"]}
 
@@ -57,7 +58,14 @@ def _read(session: Session, unit: SettlementUnit, quality: Quality, hours: int) 
 
 def test_the_steps_of_a_day(client: TestClient, session: Session, unit: SettlementUnit) -> None:
     nothing = _steps(client)
-    assert list(nothing) == ["readings", "forecast", "prepared", "approved", "exported"]
+    assert list(nothing) == [
+        "readings",
+        "forecast",
+        "prepared",
+        "approved",
+        "exported",
+        "scheduled",
+    ]
     assert not any(step["done"] or step["at"] for step in nothing.values())
     # 10:00 in Istanbul on the day before delivery
     assert nothing["readings"]["due_at"].startswith("2026-03-10T07:00:00")
@@ -103,15 +111,15 @@ def test_the_steps_of_a_day(client: TestClient, session: Session, unit: Settleme
         return url
 
     first = offer()
-    assert done() == [True, False, False]
+    assert done() == [True, False, False, False]
     client.post(f"{first}/approve")
     client.post(f"{first}/files/schedule")  # not the offer itself
-    assert done() == [True, True, False]
+    assert done() == [True, True, False, True]
     client.post(f"{first}/files/hourly_offer")
-    assert done() == [True, True, True]
+    assert done() == [True, True, True, True]
     # a correction must be exported again
     client.post(f"{offer()}/approve")
-    assert done() == [True, True, False]
+    assert done() == [True, True, False, False]
     # other days are not touched
     assert not _steps(client, DAY + timedelta(days=1))["forecast"]["done"]
 

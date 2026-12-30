@@ -60,7 +60,7 @@ export interface OfferSettings {
 /** Lot size of the day-ahead market. */
 export const MWH_PER_LOT = 0.1;
 
-export type StepName = "readings" | "forecast" | "prepared" | "approved" | "exported";
+export type StepName = "readings" | "forecast" | "prepared" | "approved" | "exported" | "scheduled";
 
 export interface LoopStep {
   step: StepName;
@@ -76,6 +76,8 @@ export interface LoopStep {
 export interface UnitDay {
   settlement_unit_id: number;
   name: string;
+  /** For a generation unit: the plant whose plan comes next. */
+  plant_id: number | null;
   steps: LoopStep[];
 }
 
@@ -139,7 +141,7 @@ export const useOfferSettings = () =>
 export const useSaveOfferSettings = () =>
   useOfferAction((body: OfferSettings) => api<OfferSettings>("/offer-settings", send("PUT", body)));
 
-/** The daily loop of a delivery day, per consumption unit. */
+/** The daily loop of a delivery day, per consumption unit and per unit of plants. */
 export const useDaySteps = (day: string) =>
   useQuery({
     queryKey: [KEY, "today", day],

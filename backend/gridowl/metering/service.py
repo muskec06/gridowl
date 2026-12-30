@@ -106,14 +106,6 @@ def late_meters(session: Session, organization_id: int, now: datetime) -> int:
     return sum(row.late for row in gaps.status(session, session.scalars(query).all(), now))
 
 
-def notifies(session: Session, unit: SettlementUnit) -> bool:
-    """Whether a schedule is notified for the unit: plants say so themselves (D-015)."""
-    if unit.direction is Direction.CONSUMPTION:
-        return True
-    query = select(Plant.id).where(Plant.settlement_unit_id == unit.id, Plant.schedule_notification)
-    return session.scalars(query).first() is not None
-
-
 def sync_meter(
     session: Session,
     meter: Meter,

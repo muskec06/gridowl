@@ -32,7 +32,7 @@ import { LateMeters } from "@/meters/LateMeters";
 import { usePreferences } from "@/preferences";
 import { Card, Page } from "@/shell/Page";
 
-const STEPS: StepName[] = ["readings", "forecast", "prepared", "approved", "exported"];
+const STEPS: StepName[] = ["readings", "forecast", "prepared", "approved", "exported", "scheduled"];
 
 function DeadlinesForm({ initial, onClose }: { initial: Deadlines; onClose: () => void }) {
   const { t } = usePreferences();
@@ -87,6 +87,7 @@ const PLACE: Record<StepName, string> = {
   prepared: "/offers",
   approved: "/offers",
   exported: "/offers",
+  scheduled: "/offers",
 };
 
 function StepRow({ step, to, next }: { step: LoopStep; to: string; next: boolean }) {
@@ -143,7 +144,11 @@ function UnitSteps({ unit, day }: { unit: UnitDay; day: string }) {
             key={step.step}
             step={step}
             next={step === next}
-            to={`${PLACE[step.step]}?day=${day}&unit=${unit.settlement_unit_id}`}
+            to={
+              unit.plant_id === null
+                ? `${PLACE[step.step]}?day=${day}&unit=${unit.settlement_unit_id}`
+                : `/generation/${unit.plant_id}/plan?day=${day}`
+            }
           />
         ))}
       </ol>
@@ -217,6 +222,8 @@ export function TodayPage() {
   const query = useDaySteps(day);
   const canEdit = useMe().data?.role !== "viewer";
 
+  const suppliers = query.data?.filter((unit) => unit.plant_id === null) ?? [];
+
   let content = (
     <Card>
       <SkeletonRows rows={5} />
@@ -251,12 +258,8 @@ export function TodayPage() {
     >
       {content}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {query.data?.map((unit) => (
-          <Yesterday
-            key={unit.settlement_unit_id}
-            unit={unit}
-            named={(query.data?.length ?? 0) > 1}
-          />
+        {suppliers.map((unit) => (
+          <Yesterday key={unit.settlement_unit_id} unit={unit} named={suppliers.length > 1} />
         ))}
         <Counts />
       </div>

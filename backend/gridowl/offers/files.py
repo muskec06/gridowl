@@ -2,17 +2,15 @@
 # Copyright (C) 2026 Mustafa Keceli
 """The files a person uploads to the market screens, made from an approved offer.
 
-Both layouts are ASSUMED: no template of the screens has been seen yet. Each is written down here
-and nowhere else, so a real template changes one function (docs/integrations/epias-gop.md and
-tpys-dgp.md say the same)."""
+The layout of the hourly offer is ASSUMED: no template of the screen has been seen yet. It is
+written down here and nowhere else, so a real template changes one function
+(docs/integrations/epias-gop.md says the same). KGÜP: connectors/tpys_files.py."""
 
-import csv
-import io
-import unicodedata
 from decimal import Decimal
 from enum import StrEnum
 
-from gridowl.core.export import XLSX, workbook
+from gridowl.connectors import tpys_files
+from gridowl.core.export import XLSX, plain_name, workbook
 from gridowl.metering.models import Direction, SettlementUnit
 from gridowl.offers.lots import LOTS_PER_MWH
 from gridowl.offers.models import Offer
@@ -63,26 +61,10 @@ def hourly_offer(offer: Offer, unit: SettlementUnit) -> bytes:
 
 
 def schedule(offer: Offer, unit: SettlementUnit) -> bytes:
-    """One row per hour in MW, the mean power of the hour. Production is positive, consumption
-    negative. Semicolons, decimal comma and the byte order mark are what a Turkish Excel writes."""
+    """The mean power of each hour; consumption is negative."""
     sign = -1 if unit.direction is Direction.CONSUMPTION else 1
-    text = io.StringIO()
-    rows = csv.writer(text, delimiter=";", lineterminator="\r\n")
-    rows.writerow(["Tarih", "Saat", "UEVÇB EIC", "KGÜP (MW)"])
-    for period, lots in _periods(offer):
-        megawatts = Decimal(sign * lots) / LOTS_PER_MWH
-        rows.writerow(
-            [f"{offer.day:%d.%m.%Y}", period, unit.code, f"{megawatts:.1f}".replace(".", ",")]
-        )
-    return text.getvalue().encode("utf-8-sig")
-
-
-def _plain(name: str) -> str:
-    """A unit's name in letters every system can store."""
-    ascii_name = (
-        unicodedata.normalize("NFKD", name.replace("ı", "i")).encode("ascii", "ignore").decode()
-    )
-    return "-".join("".join(c if c.isalnum() else " " for c in ascii_name).split())
+    megawatts = [Decimal(sign * hour.lots) / LOTS_PER_MWH for hour in offer.hours]
+    return tpys_files.schedule(offer.day, unit.code or "", megawatts)
 
 
 def file_name(kind: FileKind, offer: Offer, unit: SettlementUnit) -> str:
@@ -90,5 +72,5 @@ def file_name(kind: FileKind, offer: Offer, unit: SettlementUnit) -> str:
         FileKind.HOURLY_OFFER: ("GOP", "xlsx"),
         FileKind.SCHEDULE: ("KGUP", "csv"),
     }[kind]
-    name = _plain(unit.name) or str(unit.id)
+    name = plain_name(unit.name) or str(unit.id)
     return f"{start}_{offer.day.isoformat()}_{name}_v{offer.version}.{end}"

@@ -49,6 +49,7 @@ class LoopDeadlines(OwnedRecord):
     prepared: Mapped[str] = mapped_column(String(5))
     approved: Mapped[str] = mapped_column(String(5))
     exported: Mapped[str] = mapped_column(String(5))
+    scheduled: Mapped[str] = mapped_column(String(5), server_default="15:00")
 
 
 class Offer(OwnedRecord):

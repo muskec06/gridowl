@@ -78,10 +78,13 @@ test("from meter data to the export file without leaving the app", async ({ page
     const saved = page.waitForEvent("download");
     await page.getByRole("button", { name: "Saatlik teklif (Excel)" }).click();
     expect((await saved).suggestedFilename()).toMatch(/^GOP_.*_v1\.xlsx$/);
+    const schedule = page.waitForEvent("download");
+    await page.getByRole("button", { name: "KGÜP (CSV)" }).click();
+    expect((await schedule).suggestedFilename()).toMatch(/^KGUP_.*_v1\.csv$/);
   });
   await test.step("the late files arrive and replace what was filled in", async () => {
     await menu(page, "Bugün");
-    await expect(page.getByText("4 / 5")).toBeVisible();
+    await expect(page.getByText("5 / 6")).toBeVisible();
     await page.getByRole("link", { name: "Okumalar tamam" }).click();
     await bringFiles(
       page,
@@ -90,8 +93,8 @@ test("from meter data to the export file without leaving the app", async ({ page
   });
   await test.step("Today shows the day as done", async () => {
     await menu(page, "Bugün");
-    await expect(page.getByText("5 / 5")).toBeVisible();
-    await expect(page.getByRole("listitem").getByText("Tamam", { exact: true })).toHaveCount(5);
+    await expect(page.getByText("6 / 6")).toBeVisible();
+    await expect(page.getByRole("listitem").getByText("Tamam", { exact: true })).toHaveCount(6);
   });
   const seconds = Math.round((Date.now() - began) / 1000);
   test.info().annotations.push({ type: "loop", description: `walked in ${seconds} s` });

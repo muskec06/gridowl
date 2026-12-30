@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 import type { LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes } from "react";
+import { Link } from "react-router";
 
 const VARIANT = {
   primary: "bg-accent text-on-accent hover:bg-accent/90",
@@ -30,6 +31,22 @@ export function Button({
       {Icon && <Icon size={16} aria-hidden />}
       {children}
     </button>
+  );
+}
+
+interface LinkButtonProps {
+  icon: LucideIcon;
+  to: string;
+  children: string;
+}
+
+/** A link that stands among buttons and looks like them. */
+export function LinkButton({ icon: Icon, to, children }: LinkButtonProps) {
+  return (
+    <Link to={to} className={`${BASE} ${VARIANT.secondary} px-3`}>
+      <Icon size={16} aria-hidden />
+      {children}
+    </Link>
   );
 }
 

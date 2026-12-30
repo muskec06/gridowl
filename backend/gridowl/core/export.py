@@ -3,6 +3,7 @@
 """Excel files from the tables of the user interface."""
 
 import io
+import unicodedata
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Response
@@ -54,3 +55,11 @@ def export_xlsx(table: TableIn) -> Response:
     width = len(table.columns)
     rows = [(row + [None] * width)[:width] for row in table.rows]
     return Response(workbook(table.title, table.columns, rows), media_type=XLSX)
+
+
+def plain_name(name: str) -> str:
+    """A name for a file in letters every system can store."""
+    ascii_name = (
+        unicodedata.normalize("NFKD", name.replace("ı", "i")).encode("ascii", "ignore").decode()
+    )
+    return "-".join("".join(c if c.isalnum() else " " for c in ascii_name).split())

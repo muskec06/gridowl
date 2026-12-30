@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, CalendarClock, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useMe } from "@/api/auth";
 import { AVAILABILITY_DAYS, useAvailability } from "@/api/generation";
 import { type Plant, useCollection } from "@/api/masterData";
 import { usePlantReadings, usePlantStatus } from "@/api/readings";
-import { Button } from "@/components/Button";
+import { Button, LinkButton } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
 import { SkeletonRows } from "@/components/Skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -70,11 +70,16 @@ export function PlantPage() {
         </Link>
       }
       actions={
-        canEdit && (
-          <Button icon={Pencil} onClick={() => setEditing(true)}>
-            {t("form.edit")}
-          </Button>
-        )
+        <>
+          <LinkButton icon={CalendarClock} to={`/generation/${id}/plan`}>
+            {t("plan.plan")}
+          </LinkButton>
+          {canEdit && (
+            <Button icon={Pencil} onClick={() => setEditing(true)}>
+              {t("form.edit")}
+            </Button>
+          )}
+        </>
       }
     >
       {status.isError && <ErrorState onRetry={() => void status.refetch()} />}

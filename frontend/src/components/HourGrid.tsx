@@ -15,7 +15,7 @@ export interface HourColumn {
 
 interface HourGridProps {
   caption: string;
-  /** What the hours hold, as typed; whole numbers. */
+  /** What the hours hold, as typed; whole numbers unless `format` says otherwise. */
   values: string[];
   header: string;
   /** Without it the grid only shows. */
@@ -27,17 +27,35 @@ interface HourGridProps {
   /** Rows to look at, with the reason. */
   marked: Map<number, string>;
   columns: HourColumn[];
+  format?: CellFormat;
+}
+
+/** What may be typed into the grid. */
+export interface CellFormat {
+  accept: (text: string) => boolean;
+  read: (text: string) => number;
+  digits: number;
 }
 
 export const isWhole = (text: string) => /^\d{1,6}$/.test(text.trim());
 
-/** The first column of a copied spreadsheet range, or null when it is not whole numbers. */
-export function readPaste(text: string): string[] | null {
+const WHOLE: CellFormat = { accept: isWhole, read: Number, digits: 0 };
+
+/** Tenths, with a comma or a point. */
+export const TENTHS: CellFormat = {
+  accept: (text) => /^\d{1,5}([.,]\d)?$/.test(text.trim()),
+  read: (text) => Number(text.trim().replace(",", ".")),
+  digits: 1,
+};
+
+/** The first column of a copied spreadsheet range, or null when it is not all numbers of the format. */
+export function readPaste(text: string, format = WHOLE): string[] | null {
   const cells = text
     .replace(/\r?\n$/, "")
     .split(/\r?\n/)
     .map((line) => (line.split("\t")[0] ?? "").trim());
-  return cells.every(isWhole) ? cells.map((cell) => String(Number(cell))) : null;
+  if (!cells.every(format.accept)) return null;
+  return format === WHOLE ? cells.map((cell) => String(Number(cell))) : cells;
 }
 
 const sum = (values: (number | null)[]) => values.reduce<number>((all, v) => all + (v ?? 0), 0);
@@ -45,6 +63,7 @@ const sum = (values: (number | null)[]) => values.reduce<number>((all, v) => all
 /** 24 hours with one column to fill in: arrows and Enter move, a range can be pasted. */
 export function HourGrid(props: HourGridProps) {
   const { caption, values, header, onChange, onBadPaste, changed, marked, columns } = props;
+  const { format = WHOLE } = props;
   const { t, locale } = usePreferences();
   const body = useRef<HTMLTableSectionElement>(null);
 
@@ -62,7 +81,7 @@ export function HourGrid(props: HourGridProps) {
   const onPaste = (event: ClipboardEvent, row: number) => {
     const text = event.clipboardData.getData("text");
     event.preventDefault();
-    const cells = readPaste(text);
+    const cells = readPaste(text, format);
     if (!cells) {
       onBadPaste?.();
       return;
@@ -98,7 +117,7 @@ export function HourGrid(props: HourGridProps) {
         <tbody ref={body}>
           {values.map((value, i) => {
             const reason = marked.get(i + 1);
-            const bad = !isWhole(value);
+            const bad = !format.accept(value);
             return (
               <tr key={i} className="h-8 border-b border-line/60 hover:bg-raised/50">
                 <th
@@ -116,7 +135,7 @@ export function HourGrid(props: HourGridProps) {
                     <input
                       aria-label={`${header} ${formatPeriod(i + 1)}`}
                       aria-invalid={bad || undefined}
-                      inputMode="numeric"
+                      inputMode={format.digits ? "decimal" : "numeric"}
                       value={value}
                       onChange={(event) =>
                         onChange(values.map((v, at) => (at === i ? event.target.value : v)))
@@ -151,7 +170,9 @@ export function HourGrid(props: HourGridProps) {
               Σ
             </th>
             <td className="px-3 text-right tabular-nums">
-              {values.every(isWhole) ? formatNumber(sum(values.map(Number)), locale, 0) : "–"}
+              {values.every(format.accept)
+                ? formatNumber(sum(values.map(format.read)), locale, format.digits)
+                : "–"}
             </td>
             {columns.map((column) => (
               <td key={column.id} className={cell}>

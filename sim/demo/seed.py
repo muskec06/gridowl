@@ -94,7 +94,12 @@ def seed_master_data(session: Session, user: User, settings: Settings) -> bool:
         unit = records.create(
             session,
             SettlementUnit,
-            SettlementUnitIn(name=plant.name, direction=Direction.GENERATION, party_id=owner.id),
+            SettlementUnitIn(
+                name=plant.name,
+                direction=Direction.GENERATION,
+                party_id=owner.id,
+                code=f"DEMO-{plant.kind.upper()}-1",
+            ),
             user,
         )
         meter = service.save_meter(

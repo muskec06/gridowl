@@ -16,6 +16,7 @@ from gridowl.core.models import User
 from gridowl.core.time import MARKET_TZ, day_start, to_utc
 from gridowl.forecast import service as forecast
 from gridowl.forecast.models import Method
+from gridowl.generation import service as generation
 from gridowl.metering import service as metering
 from gridowl.metering.models import SettlementUnit
 from gridowl.offers import service
@@ -34,6 +35,7 @@ class Step(StrEnum):
     PREPARED = "prepared"
     APPROVED = "approved"
     EXPORTED = "exported"
+    SCHEDULED = "scheduled"  # KGÜP
 
 
 class Deadlines(BaseModel):
@@ -47,6 +49,7 @@ class Deadlines(BaseModel):
     prepared: Clock = "11:30"
     approved: Clock = "12:00"
     exported: Clock = "12:15"
+    scheduled: Clock = "15:00"  # the notification window closes at 15:30
 
 
 @dataclass(frozen=True)
@@ -93,7 +96,7 @@ def due_at(day: date, clock: str) -> datetime:
 def steps(
     session: Session, unit: SettlementUnit, day: date, deadlines: Deadlines, now: datetime
 ) -> list[StepState]:
-    """The five steps in order. Of a past day the readings are judged as of its beginning."""
+    """The steps in order. Of a past day the readings are judged as of its beginning."""
     moment = min(now, day_start(day))
     until = metering.portfolio(session, unit, moment, moment, moment).known_until
     known = metering.portfolio(session, unit, until - READINGS_WINDOW, until, moment).hours
@@ -103,14 +106,12 @@ def steps(
     versions = service.offers_of(session, unit, day)
     prepared = next((offer for offer in versions if offer.state is not OfferState.CANCELLED), None)
     approved = next((offer for offer in versions if offer.state is OfferState.APPROVED), None)
-    exported = next(
-        (
-            row
-            for row in (service.exports(session, approved) if approved else [])
-            if row.after and row.after["kind"] == FileKind.HOURLY_OFFER
-        ),
-        None,
-    )
+    files = service.exports(session, approved) if approved else []
+
+    def made(kind: FileKind) -> datetime | None:
+        return next((row.at for row in files if row.after and row.after["kind"] == kind), None)
+
+    exported, scheduled = made(FileKind.HOURLY_OFFER), made(FileKind.SCHEDULE)
     return [
         StepState(
             Step.READINGS,
@@ -141,7 +142,23 @@ def steps(
         StepState(
             Step.EXPORTED,
             done=exported is not None,
-            at=exported.at if exported else None,
+            at=exported,
             due_at=due_at(day, deadlines.exported),
         ),
+        _scheduled(day, deadlines, scheduled),
+    ]
+
+
+def _scheduled(day: date, deadlines: Deadlines, at: datetime | None) -> StepState:
+    due = due_at(day, deadlines.scheduled)
+    return StepState(Step.SCHEDULED, done=at is not None, at=at, due_at=due)
+
+
+def plant_steps(
+    session: Session, organization_id: int, day: date, deadlines: Deadlines
+) -> list[tuple[generation.UnitSchedule, StepState]]:
+    """The one step of a generation unit whose plants notify a schedule."""
+    return [
+        (found, _scheduled(day, deadlines, found.made_at))
+        for found in generation.schedules(session, organization_id, day)
     ]

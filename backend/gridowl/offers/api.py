@@ -257,18 +257,21 @@ class StepOut(BaseModel):
 class UnitDayOut(BaseModel):
     settlement_unit_id: int
     name: str
+    plant_id: int | None  # for a generation unit: the plant whose plan comes next
     steps: list[StepOut]
 
 
 @router.get("/today")
 def day_steps(day: date, user: CurrentUser, session: SessionDep) -> list[UnitDayOut]:
-    """The daily loop of a delivery day for every consumption unit."""
+    """The daily loop of a delivery day for every consumption unit, and for the plants that notify a
+    schedule."""
     now = utc_now()
     deadlines = today.deadlines_of(session, user.organization_id)
-    return [
+    units = [
         UnitDayOut(
             settlement_unit_id=unit.id,
             name=unit.name,
+            plant_id=None,
             steps=[
                 StepOut.model_validate(step)
                 for step in today.steps(session, unit, day, deadlines, now)
@@ -276,6 +279,16 @@ def day_steps(day: date, user: CurrentUser, session: SessionDep) -> list[UnitDay
         )
         for unit in forecast.units(session, user.organization_id)
     ]
+    plants = [
+        UnitDayOut(
+            settlement_unit_id=found.unit.id,
+            name=found.unit.name,
+            plant_id=found.plant_id,
+            steps=[StepOut.model_validate(step)],
+        )
+        for found, step in today.plant_steps(session, user.organization_id, day, deadlines)
+    ]
+    return units + plants
 
 
 @router.get("/deadlines")

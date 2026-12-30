@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from gridowl.conftest import SignIn
 from gridowl.core.models import AuditLog, Role, User
 from gridowl.core.time import market_day_period, utc_now
-from gridowl.metering.models import Direction, Plant, SettlementUnit
+from gridowl.metering.models import Direction, SettlementUnit
 from gridowl.settings import Settings
 from sim.demo.seed import seed_master_data
 
@@ -99,12 +99,8 @@ def test_a_plant_sells(
     session.commit()
     url = _offer(client, unit, day)
     assert [row[3] for row in _sheet(client.post(f"{url}/files/hourly_offer").content)][1] == -101
-    assert client.post(f"{url}/files/schedule").json()["code"] == "no_schedule"
-    plant = session.scalars(select(Plant).where(Plant.schedule_notification)).first()
-    assert plant is not None
-    plant.settlement_unit_id = unit.id
-    session.commit()
-    assert _csv(client.post(f"{url}/files/schedule").content)[2][3] == "10,1"
+    # what a plant will produce is its plan, not what it sells
+    assert client.post(f"{url}/files/schedule").json()["code"] == "schedule_from_plan"
 
 
 def test_only_the_approved_version(

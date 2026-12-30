@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PreferencesProvider } from "@/preferences";
-import { HourGrid, readPaste } from "./HourGrid";
+import { HourGrid, readPaste, TENTHS } from "./HourGrid";
 
 afterEach(cleanup);
 
@@ -35,6 +35,8 @@ it("reads the first column of a range", () => {
   expect(readPaste("12\n1,5")).toBeNull();
   expect(readPaste("12\n\n13")).toBeNull();
   expect(readPaste("-3")).toBeNull();
+  expect(readPaste("1,5\n2.0\n3", TENTHS)?.map(TENTHS.read)).toEqual([1.5, 2, 3]);
+  expect(readPaste("1,55", TENTHS)).toBeNull();
 });
 
 it("moves with the keyboard and takes a pasted range", () => {
