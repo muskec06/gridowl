@@ -64,6 +64,8 @@ copy of the guide was found (searched 2026-12-30), so these are **ASSUMED** unti
 - A SOAP write answers {status, errorCode, cause} like the REST one; status SUCCESS or ERROR.
 - `saat` 0–23; the reasons are MW, and with `miktar` they add up to the installed power.
 - A KGÜP takes the place of the stored one of its units only; a KGÜP above the EAK is refused.
+- `setGerekceliEak`: open from 15:30 the day before until the day ends; only for a stored EAK, with
+  `aciklama` beside `eakDetays`, and only hours that have not begun may change.
 - The REST address follows from the SOAP address (`rest_url`), so a connection holds one address.
 
 An answer to a write that is neither SUCCESS nor ERROR counts as unknown: read before sending again.

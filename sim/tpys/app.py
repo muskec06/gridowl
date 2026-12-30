@@ -46,6 +46,7 @@ class Eak(BaseModel):
     uevcbId: int
     gecerlilikDt: date
     eakDetays: list[EakDetail]
+    aciklama: str | None = None
 
 
 class Refused(Exception):
@@ -99,10 +100,25 @@ class TpysSimulator:
                 raise Refused("SIM-4", "KGÜP, EAK değerini aşamaz")
         self.kgup.setdefault(day, {}).update(units)
 
-    def _set_eak(self, rows: list[Eak]) -> None:
+    def _require_update(self, row: Eak, hours: Hours, code: str) -> None:
+        """After the window: a stored EAK, an explanation, and only hours that have not begun."""
+        begins, now = day_start(row.gecerlilikDt), self._clock()
+        if not begins - DAY + CLOSES <= now < day_start(row.gecerlilikDt + DAY):
+            raise Refused("SIM-1", "Bildirim zamanı dışında")
+        if not (row.aciklama or "").strip():
+            raise Refused("SIM-8", "Açıklama girilmelidir")
+        stored = self.eak.get(row.gecerlilikDt, {}).get(code)
+        if stored is None:
+            raise Refused("SIM-9", "Güncellenecek EAK bulunamadı")
+        for hour, (old, new) in enumerate(zip(stored, hours, strict=True)):
+            if old != new and begins + timedelta(hours=hour) <= now:
+                raise Refused("SIM-10", "Başlamış saat değiştirilemez")
+
+    def _set_eak(self, rows: list[Eak], *, update: bool) -> None:
         codes = {number: code for code, number in UNITS.items()}
         for row in rows:
-            self._require_open(row.gecerlilikDt, EAK_OPENS)
+            if not update:
+                self._require_open(row.gecerlilikDt, EAK_OPENS)
             if row.uevcbId not in codes:
                 raise Refused("SIM-3", "UEVÇB bulunamadı")
             if [detail.saat for detail in row.eakDetays] != list(range(24)):
@@ -111,6 +127,9 @@ class TpysSimulator:
                 lacking = sum(value for name, value in detail if name not in ("saat", "miktar"))
                 if detail.miktar < 0 or detail.miktar + lacking != CAPACITY[row.uevcbId]:
                     raise Refused("SIM-6", "Eksik gücün nedeni belirtilmelidir")
+            if update:
+                hours = tuple(detail.miktar for detail in row.eakDetays)
+                self._require_update(row, hours, codes[row.uevcbId])
         for row in rows:
             hours = tuple(detail.miktar for detail in row.eakDetays)
             self.eak.setdefault(row.gecerlilikDt, {})[codes[row.uevcbId]] = hours
@@ -151,13 +170,14 @@ class TpysSimulator:
             return Response(answer, media_type="text/xml")
 
         @app.post("/dgprest/DgpServiceRest/setEak")
+        @app.post("/dgprest/DgpServiceRest/setGerekceliEak")
         def set_eak(  # pyright: ignore[reportUnusedFunction]
-            rows: list[Eak], username: Name = None, password: Name = None
+            request: Request, rows: list[Eak], username: Name = None, password: Name = None
         ) -> dict[str, Any]:
             enter(username, password)
             self._arrives()
             try:
-                self._set_eak(rows)
+                self._set_eak(rows, update=request.url.path.endswith("/setGerekceliEak"))
             except Refused as error:
                 return {"status": "ERROR", "errorCode": error.code, "cause": str(error)}
             self._answers()

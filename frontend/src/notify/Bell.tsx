@@ -19,6 +19,7 @@ const LOOK: Record<Kind, { icon: typeof Clock; colour: string }> = {
   offer_due: { icon: CircleAlert, colour: "text-fail" },
   send_trouble: { icon: CircleAlert, colour: "text-fail" },
   notice_trouble: { icon: CircleAlert, colour: "text-fail" },
+  eak_outdated: { icon: Clock, colour: "text-wait" },
 };
 
 /** Where the matter is dealt with. */
@@ -32,6 +33,7 @@ export function placeOf({ kind, data }: Notification): string {
     case "offer_due":
       return `/offers${unitDay}`;
     case "notice_trouble":
+    case "eak_outdated":
       return data.plant_id
         ? `/generation/${data.plant_id}/plan?day=${data.day}`
         : `/offers${unitDay}`;

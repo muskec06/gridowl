@@ -5,7 +5,7 @@
 The same events are found again as long as they are true; service.py tells each person once."""
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -16,6 +16,7 @@ from gridowl.forecast.models import Method
 from gridowl.generation import service as generation
 from gridowl.jobs import service as jobs
 from gridowl.metering import service as metering
+from gridowl.metering.models import SettlementUnit
 from gridowl.notify.models import Kind
 from gridowl.offers import sending
 from gridowl.offers import service as offers
@@ -30,6 +31,14 @@ class Event:
     kind: Kind
     subject: str
     data: dict[str, Any]
+
+
+def _notice(session: Session, unit: SettlementUnit, day: date) -> dict[str, Any]:
+    about: dict[str, Any] = {"unit": unit.name, "unit_id": unit.id, "day": day.isoformat()}
+    plants = generation.notifying(session, unit.id)
+    if plants:
+        about["plant_id"] = plants[0].id
+    return about
 
 
 def current(session: Session, organization_id: int, now: datetime) -> list[Event]:
@@ -54,12 +63,13 @@ def current(session: Session, organization_id: int, now: datetime) -> list[Event
         about = {"day": row.day.isoformat()}
         found.append(Event(Kind.SEND_TROUBLE, f"sending {row.id}", about))
 
-    for unit, day in schedules.trouble(session, organization_id, tomorrow, now):
-        about = {"unit": unit.name, "unit_id": unit.id, "day": day.isoformat()}
-        plants = generation.notifying(session, unit.id)
-        if plants:
-            about["plant_id"] = plants[0].id
+    for unit, day in schedules.trouble(session, organization_id, today, now):
+        about = _notice(session, unit, day)
         found.append(Event(Kind.NOTICE_TROUBLE, f"notice {unit.id} {day}", about))
+    for day in (today, tomorrow):
+        for row in schedules.outdated(session, organization_id, day):
+            about = _notice(session, session.get_one(SettlementUnit, row.settlement_unit_id), day)
+            found.append(Event(Kind.EAK_OUTDATED, f"eak {row.id}", about))
 
     # before that hour a late reading is normal and helps nobody to know
     if now >= loop.due_at(tomorrow, targets.readings) - NEAR:

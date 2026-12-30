@@ -5,9 +5,10 @@
 from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Annotated
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from gridowl.connectors import service as connectors
 from gridowl.connectors.base import Shortfall, WriteMode
@@ -33,6 +34,7 @@ class SendingOut(BaseModel):
     checked_at: datetime | None
     found: bool  # it was at TPYS already, not sent from here
     megawatts: list[float]
+    explanation: str | None
     error: str | None
     message: str | None
 
@@ -57,6 +59,9 @@ class PreviewOut(BaseModel):
     limit: list[float] | None  # the EAK at TPYS, for a KGÜP
     lacking: list[float]  # MW per hour below the installed power, for an EAK
     needs_reason: bool
+    justified: bool  # an explanation is needed
+    fixed: int  # first hours that have begun and keep what TPYS holds
+    below: list[int]  # periods with an EAK lower than the KGÜP at TPYS
     problems: list[str]
     seen: str
 
@@ -71,6 +76,7 @@ class SendIn(NoticeIn):
     seen: str
     total_mwh: Decimal
     reason: Shortfall | None = None
+    explanation: Annotated[str, Field(max_length=250)] | None = None
 
 
 def _sending(session: SessionDep, row: ScheduleSending | None) -> SendingOut | None:
@@ -84,6 +90,7 @@ def _sending(session: SessionDep, row: ScheduleSending | None) -> SendingOut | N
         checked_at=row.checked_at,
         found=row.found,
         megawatts=row.megawatts,
+        explanation=row.explanation,
         error=row.error,
         message=row.message,
     )
@@ -137,6 +144,9 @@ def preview(
         limit=_floats(found.limit),
         lacking=[float(sum(hour.lacking.values())) for hour in found.wanted.hours],
         needs_reason=found.wanted.needs_reason,
+        justified=found.justified,
+        fixed=found.fixed,
+        below=found.below,
         problems=found.problems,
         seen=found.seen,
     )
@@ -153,6 +163,7 @@ def send(data: SendIn, user: OperatorUser, session: SessionDep, request: Request
         data.seen,
         data.total_mwh,
         data.reason,
+        (data.explanation or "").strip() or None,
         user,
         request.app.state.settings,
     )

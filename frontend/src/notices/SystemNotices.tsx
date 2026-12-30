@@ -28,12 +28,17 @@ function Outcome({ notice: { last, current } }: { notice: Notice }) {
       </StatusBadge>
       {last.error && <p>{explain({ field: null, code: last.error }, t)}</p>}
       {last.message && <p className="break-words text-muted">{last.message}</p>}
+      {last.explanation && <p className="break-words">{last.explanation}</p>}
       <p className="text-muted">
         {last.found ? t("notice.found", { at }) : t("send.by", { name: last.started_by ?? "–", at })}
       </p>
     </div>
   );
 }
+
+/** An EAK that TPYS holds can still change during the day. */
+const mayStillSend = (day: string, { kind, last }: Notice) =>
+  day > marketToday() || (day === marketToday() && kind === "availability" && last !== null);
 
 /** KGÜP and EAK of a unit at TPYS. Shows nothing while files are the only way. */
 export function SystemNotices({ at, basis }: { at: UnitDayKey; basis: string }) {
@@ -64,7 +69,7 @@ export function SystemNotices({ at, basis }: { at: UnitDayKey; basis: string }) 
               </div>
               {operator && (
                 <div className="flex flex-wrap gap-2">
-                  {mode === "approve" && at.day > marketToday() && (
+                  {mode === "approve" && mayStillSend(at.day, notice) && (
                     <Button variant="primary" icon={Send} onClick={() => setOpen(kind)}>
                       {t("notice.open", { name })}
                     </Button>

@@ -4,7 +4,7 @@ import { ArrowLeft, CalendarClock, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useMe } from "@/api/auth";
-import { AVAILABILITY_DAYS, useAvailability } from "@/api/generation";
+import { AVAILABILITY_DAYS, useAvailability, useOutages } from "@/api/generation";
 import { type Plant, useCollection } from "@/api/masterData";
 import { usePlantReadings, usePlantStatus } from "@/api/readings";
 import { Button, LinkButton } from "@/components/Button";
@@ -19,6 +19,7 @@ import { formatNumber } from "@/lib/format";
 import { daysIn, stepFor, useDayRange } from "@/lib/range";
 import { RecordDrawer } from "@/masterData/RecordDrawer";
 import { Readings } from "@/meters/MeterReadings";
+import { OutdatedAvailability } from "@/notices/OutdatedAvailability";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { usePreferences } from "@/preferences";
 import { Page } from "@/shell/Page";
@@ -54,6 +55,7 @@ export function PlantPage() {
   const dayLink = useDayLink();
   const plants = useCollection("plants");
   const status = usePlantStatus();
+  const basis = String(useOutages().dataUpdatedAt); // asks again after an outage was changed
   const canEdit = useMe().data?.role !== "viewer";
   const [editing, setEditing] = useState(false);
 
@@ -89,6 +91,9 @@ export function PlantPage() {
       {figures?.metered && <PlantFigures plant={plant} status={figures} />}
       {figures && !figures.metered && <p className="text-muted">{t("plant.noMeter")}</p>}
       {figures?.metered && <PlantIncome plant={plant} />}
+      {plant.settlement_unit_id !== null && plant.schedule_notification && (
+        <OutdatedAvailability plantId={id} unitId={plant.settlement_unit_id} basis={basis} />
+      )}
       <Outages plant={plant} />
       <PlantReadings plant={plant} />
       {editing && (

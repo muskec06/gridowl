@@ -673,4 +673,12 @@ export const tr: Record<MessageKey, string> = {
   "notice.reason.force_majeure": "Mücbir sebep",
   "notice.reason.external": "Dışsal nedenler",
   "notice.reason.safety": "Güvenlik",
+  "notify.eak_outdated": "TPYS'deki EAK güncel değil",
+  "error.eak_nothing_stored": "TPYS'de bu gün için EAK yok ve bildirim saati geçti. Yalnızca kayıtlı bir EAK değiştirilebilir.",
+  "error.explanation_missing": "Değişiklik için açıklama yazın.",
+  "notice.explanation": "Açıklama. Bildirim saati geçti; TPYS değişikliği yalnızca açıklamayla kabul eder.",
+  "notice.fixed": "Başlamış saatler TPYS'deki değerde kalır: ilk {count} saat.",
+  "notice.below": "TPYS'deki KGÜP bu EAK'nın üstünde. Saatler: {hours}",
+  "notice.outdated": "TPYS'deki EAK, kesinti kayıtlarına uymuyor: {day}.",
+  "notice.update": "İncele ve gönder",
 };

@@ -113,7 +113,11 @@ class TpysClient:
         _accepted({tpys_xml.local(field): field.text for field in answer})
 
     def send_availability(
-        self, day: date, unit_number: int, hours: Sequence[AvailableHour]
+        self,
+        day: date,
+        unit_number: int,
+        hours: Sequence[AvailableHour],
+        explanation: str | None = None,
     ) -> None:
         self._require_sending()
         if len(hours) != tpys_xml.HOURS:
@@ -123,8 +127,12 @@ class TpysClient:
             | {name: float(row.lacking.get(reason, 0)) for reason, name in REASONS.items()}
             for hour, row in enumerate(hours)
         ]
-        body = [{"uevcbId": unit_number, "gecerlilikDt": day.isoformat(), "eakDetays": details}]
-        response = self._post(f"{rest_url(self._url)}/setEak", writes=True, json=body)
+        row = {"uevcbId": unit_number, "gecerlilikDt": day.isoformat(), "eakDetays": details}
+        method = "setEak"
+        if explanation is not None:
+            method = "setGerekceliEak"
+            row["aciklama"] = explanation
+        response = self._post(f"{rest_url(self._url)}/{method}", writes=True, json=[row])
         try:
             answer: Any = response.json()
         except ValueError:

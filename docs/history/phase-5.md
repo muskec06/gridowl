@@ -39,3 +39,10 @@ Left in 05: contract tests and one day on the test environment, phase-end report
 - Decision: D-057, D-058 (migrations on SQLite with data; test in core/tests/test_db.py).
 - Open/problem: step 05 needs the owner: test account, permission for the test hosts, a server IP.
 
+### phase-6/01-tpys-gateway — done (f4e821c)
+- What exists: `ScheduleGateway` in connectors/base.py, `connectors/tpys.py` (`TpysClient`, `rest_url`), `connectors/tpys_xml.py`, `sim/tpys` (`TpysSimulator`, `lose_next_answer`, `drop_next_message`), account kind `tpys`, `Party.role`, `SettlementUnit.tpys_number`.
+- Next step will use: `connectors.service.schedule_gateway(account, settings, mode)`, `market_account(session, party_id, ConnectorKind.TPYS)`, `send_schedules(day, Participant(code, role), {eic: 24 MW})`, `send_availability(day, tpys_number, [AvailableHour])`.
+- Run: `cd backend && uv run pytest -q gridowl/connectors/tests/test_schedule_gateway.py`
+- Decision: D-059.
+- Open/problem: element names, namespace and answers of TPYS are assumed; the guide or the WSDL is needed from the owner.
+

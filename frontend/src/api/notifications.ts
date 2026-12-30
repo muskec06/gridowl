@@ -11,6 +11,7 @@ export const KINDS = [
   "offer_due",
   "send_trouble",
   "notice_trouble",
+  "eak_outdated",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 

@@ -16,6 +16,8 @@ export interface NoticeSending
   found: boolean;
   /** Per hour; production positive, consumption negative. */
   megawatts: number[];
+  /** Of an EAK that was changed after its window. */
+  explanation: string | null;
 }
 
 export interface Notice {
@@ -53,6 +55,12 @@ export interface NoticePreview {
   /** MW below the installed power, for an EAK. */
   lacking: number[];
   needs_reason: boolean;
+  /** The window has closed: the stored EAK changes only with an explanation. */
+  justified: boolean;
+  /** First hours that have begun and keep what TPYS holds. */
+  fixed: number;
+  /** Periods with an EAK lower than the KGÜP at TPYS. */
+  below: number[];
   problems: string[];
   seen: string;
 }
@@ -92,6 +100,13 @@ function useNoticeAction<T>(path: string) {
 }
 
 export const useSendNotice = () =>
-  useNoticeAction<NoticeKey & { seen: string; total_mwh: number; reason: Reason | null }>("send");
+  useNoticeAction<
+    NoticeKey & {
+      seen: string;
+      total_mwh: number;
+      reason: Reason | null;
+      explanation: string | null;
+    }
+  >("send");
 
 export const useCheckNotice = () => useNoticeAction<NoticeKey>("check");

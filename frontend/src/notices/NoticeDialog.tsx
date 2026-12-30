@@ -16,9 +16,10 @@ import { type HourColumn, HourGrid } from "@/components/HourGrid";
 import { explainError } from "@/components/RecordForm";
 import { Obstacles, TypeToSend } from "@/components/SendConfirm";
 import { SkeletonRows } from "@/components/Skeleton";
+import { StatusBadge } from "@/components/StatusBadge";
 import { useToast } from "@/components/Toast";
 import { formatDay } from "@/lib/format";
-import { decimals, totalOf } from "@/notices/numbers";
+import { decimals, hoursOf, totalOf } from "@/notices/numbers";
 import { usePreferences } from "@/preferences";
 
 function Confirm({ at, seen, onDone }: { at: NoticeKey; seen: NoticePreview; onDone: () => void }) {
@@ -27,6 +28,7 @@ function Confirm({ at, seen, onDone }: { at: NoticeKey; seen: NoticePreview; onD
   const toast = useToast();
   const send = useSendNotice();
   const [reason, setReason] = useState<Reason | null>(null);
+  const [explanation, setExplanation] = useState("");
   const total = totalOf(seen.megawatts);
   const digits = decimals([seen.megawatts, seen.held ?? [], seen.limit ?? [], seen.lacking]);
   const { held, limit } = seen;
@@ -45,7 +47,7 @@ function Confirm({ at, seen, onDone }: { at: NoticeKey; seen: NoticePreview; onD
   }
   const go = () =>
     send.mutate(
-      { ...at, seen: seen.seen, total_mwh: total, reason },
+      { ...at, seen: seen.seen, total_mwh: total, reason, explanation: explanation.trim() || null },
       {
         onSuccess: ({ notices }) => {
           const last = notices.find((notice) => notice.kind === at.kind)?.last;
@@ -79,6 +81,24 @@ function Confirm({ at, seen, onDone }: { at: NoticeKey; seen: NoticePreview; onD
           </select>
         </label>
       )}
+      {seen.justified && (
+        <label className="block border-b border-line p-4 text-xs text-muted">
+          {t("notice.explanation")}
+          <textarea
+            className={`${INPUT_CLASS} mt-1 h-16 py-2 text-ink`}
+            maxLength={250}
+            value={explanation}
+            onChange={(event) => setExplanation(event.target.value)}
+          />
+          {seen.fixed > 0 && <span>{t("notice.fixed", { count: seen.fixed })}</span>}
+        </label>
+      )}
+      {seen.below.length > 0 && (
+        <p className="flex items-start gap-2 border-b border-line p-4">
+          <StatusBadge status="wait">{t("offer.warning")}</StatusBadge>
+          <span>{t("notice.below", { hours: hoursOf(seen.below) })}</span>
+        </p>
+      )}
       <HourGrid
         caption={t("notice.hours")}
         header={t("notice.new")}
@@ -93,7 +113,9 @@ function Confirm({ at, seen, onDone }: { at: NoticeKey; seen: NoticePreview; onD
           label="notice.type"
           total={total}
           pending={send.isPending}
-          waiting={seen.needs_reason && reason === null}
+          waiting={
+            (seen.needs_reason && reason === null) || (seen.justified && explanation.trim() === "")
+          }
           onSend={go}
         />
       )}

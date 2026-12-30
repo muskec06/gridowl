@@ -118,6 +118,27 @@ def test_the_windows_of_the_day(
     assert not taken(lambda: gateway.send_schedules(TODAY, SENDER, plan))
 
 
+def test_an_update_during_the_day(gateway: ScheduleGateway, sim_clock: SimClock) -> None:
+    def refused(hours: list[AvailableHour], why: str | None = "Test") -> str:
+        code, said = _fails(lambda: gateway.send_availability(TOMORROW, 2, hours, why))
+        assert code == "connector_refused"
+        return said.partition("(")[2].rstrip(")")
+
+    full, less = _available(300), _available(200, Shortfall.EXTERNAL)
+    assert refused(less) == "SIM-1"  # the ordinary window is still open
+    sim_clock.now = day_start(TODAY) + timedelta(hours=16)
+    assert refused(less) == "SIM-9"
+    sim_clock.now -= timedelta(hours=2)
+    gateway.send_availability(TOMORROW, 2, full)
+    sim_clock.now = day_start(TOMORROW) + timedelta(hours=9, minutes=30)
+    assert refused(full[:10] + less[10:], " ") == "SIM-8"
+    assert refused(full[:9] + less[9:]) == "SIM-10"  # the hour from nine has begun
+    gateway.send_availability(TOMORROW, 2, full[:10] + less[10:], "Test")
+    assert gateway.availabilities(TOMORROW) == {HYDRO: _day(*["300"] * 10, "200")}
+    sim_clock.now = day_start(TOMORROW + DAY)
+    assert refused(full) == "SIM-1"
+
+
 def test_unknown_units_are_refused(gateway: ScheduleGateway) -> None:
     plan = {"NOBODY": _day("7")}
     assert _fails(lambda: gateway.send_schedules(TOMORROW, SENDER, plan))[0] == "connector_refused"

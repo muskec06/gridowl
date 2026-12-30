@@ -671,6 +671,14 @@ export const en = {
   "notice.reason.force_majeure": "Force majeure",
   "notice.reason.external": "External cause",
   "notice.reason.safety": "Safety",
+  "notify.eak_outdated": "The EAK at TPYS is out of date",
+  "error.eak_nothing_stored": "TPYS holds no EAK for this day, and its window has closed. Only a stored one can be changed.",
+  "error.explanation_missing": "Write an explanation for the change.",
+  "notice.explanation": "Explanation. The window has closed; TPYS takes a change only with a reason in words.",
+  "notice.fixed": "Hours that have begun keep what TPYS holds: the first {count}.",
+  "notice.below": "The KGÜP at TPYS is above this availability. Hours: {hours}",
+  "notice.outdated": "The EAK at TPYS no longer fits the outages: {day}.",
+  "notice.update": "Look and send",
 } as const;
 
 export type MessageKey = keyof typeof en;

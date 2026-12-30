@@ -327,6 +327,77 @@ def test_the_availability_tells_why(
     assert [float(mw) for mw in simulator.eak[DAY]["DEMO-HYDRO-1"][:3]] == [50, 100.5, 300]
 
 
+def _outdated(session: Session, plant: Plant, clock: SimClock) -> bool:
+    found = events.current(session, plant.organization_id, clock.now)
+    return any(event.kind == "eak_outdated" for event in found)
+
+
+def test_an_outage_that_begins_is_shortened_and_ends(
+    eak: Desk,
+    kgup: Desk,
+    plant: Plant,
+    session: Session,
+    simulator: TpysSimulator,
+    clock: SimClock,
+) -> None:
+    def stored() -> list[float]:
+        return [float(mw) for mw in simulator.eak[DAY]["DEMO-HYDRO-1"]]
+
+    _approve(session, plant, 200)
+    eak.send()
+    kgup.send()
+    clock.now = day_start(DAY) + timedelta(hours=9, minutes=30)
+    assert (eak.now()["current"], _outdated(session, plant, clock)) == (True, False)
+
+    # it begins: from half past nine nothing works, until eight in the evening
+    outage = Outage(
+        organization_id=plant.organization_id,
+        plant_id=plant.id,
+        start_at=clock.now,
+        end_at=day_start(DAY) + timedelta(hours=20),
+        available_mw=0,
+        reason=OutageReason.FAULT,
+    )
+    session.add(outage)
+    session.commit()
+    assert (eak.now()["current"], _outdated(session, plant, clock)) == (False, True)
+    seen = eak.look()
+    assert (seen["justified"], seen["fixed"], seen["problems"]) == (True, 10, [])
+    assert seen["below"] == list(range(11, 21))  # the KGÜP of 200 MW stands above it
+    assert seen["megawatts"] == [MW] * 10 + [0] * 10 + [MW] * 4  # the running hour stays
+    body = eak.body(reason="external")
+    assert eak.send(body)["code"] == "explanation_missing"
+    assert eak.send(body | {"explanation": "  "})["code"] == "explanation_missing"
+    sent = eak.send(body | {"explanation": "Turbine tripped"})
+    assert (sent["current"], sent["last"]["explanation"]) == (True, "Turbine tripped")
+    assert stored() == [MW] * 10 + [0] * 10 + [MW] * 4
+    assert _outdated(session, plant, clock) is False
+
+    # it is shortened: the plant is back at two
+    outage.end_at = day_start(DAY) + timedelta(hours=14)
+    session.commit()
+    clock.now += timedelta(hours=2)
+    assert _outdated(session, plant, clock) is True
+    assert eak.send(eak.body(reason="external", explanation="Back earlier"))["current"] is True
+    assert stored() == [MW] * 10 + [0] * 4 + [MW] * 10
+
+    # it ends while the hour from one is running: only that hour differs, and it cannot change
+    clock.now = day_start(DAY) + timedelta(hours=13, minutes=15)
+    outage.end_at = clock.now
+    session.commit()
+    assert (eak.now()["current"], _outdated(session, plant, clock)) == (True, False)
+    assert eak.look()["problems"] == ["send_same"]
+
+
+def test_after_the_window_only_a_stored_availability_changes(
+    eak: Desk, plant: Plant, session: Session, clock: SimClock
+) -> None:
+    clock.now = day_start(DAY) - timedelta(hours=2)
+    assert eak.look()["problems"] == ["eak_nothing_stored"]
+    clock.now = day_start(DAY + timedelta(days=1))
+    assert eak.look()["problems"] == ["send_closed"]
+
+
 def test_no_schedule_above_the_availability(
     eak: Desk, kgup: Desk, plant: Plant, session: Session
 ) -> None:

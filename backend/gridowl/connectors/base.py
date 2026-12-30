@@ -286,9 +286,14 @@ class ScheduleGateway(Protocol):
         ...
 
     def send_availability(
-        self, day: date, unit_number: int, hours: Sequence[AvailableHour]
+        self,
+        day: date,
+        unit_number: int,
+        hours: Sequence[AvailableHour],
+        explanation: str | None = None,
     ) -> None:
-        """EAK of the unit with this number."""
+        """EAK of the unit with this number. After the window has closed the stored one can still
+        be changed, with an explanation."""
         ...
 
 
