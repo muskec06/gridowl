@@ -1,0 +1,15 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+build/
+*.log
+.env
+*.env
+out/
+# real meter, market or customer data never enters the repo (CLAUDE.md)
+data/private/
+*.joblib
+*.pkl

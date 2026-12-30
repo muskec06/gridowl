@@ -1,0 +1,48 @@
+# TEİAŞ TPYS — balancing market (DGP) web service
+
+Source: TEİAŞ "DGP Web Servis Kullanım Kılavuzu", document TPYS-0014 v2.0,
+and the web-service catalogue inside TPYS.
+
+Access: only the organization's TPYS admin can request a web-service user
+(Admin user management → web-service user request); the password arrives by
+e-mail. Server IPs are registered, at most 20 per organization. The web
+service is reachable only from registered IPs.
+
+- SOAP live `https://ws.teias.gov.tr/apigateway/prod/dgp` (`?wsdl`),
+  SOAP test `https://ws.teias.gov.tr/apigateway/dgptest`.
+- REST live `https://ws.teias.gov.tr/apigateway/prod/dgprest/DgpServiceRest/`,
+  REST test `https://ws.teias.gov.tr/apigateway/test/dgprest/DgpServiceRest/`.
+- Auth: `username` and `password` sent as two HTTP headers (the guide's text
+  says "basic authentication"; confirm on the test system).
+- Windows on the day before delivery: EAK 09:00–15:30, KGÜP 14:00–15:30.
+- Participant = EIC "X" code, settlement unit (UEVÇB) = EIC "W" code in SOAP
+  messages; REST methods use the numeric `uevcbId`. Keep both.
+- Receiver `10X1001A1001A56W`, domain `10YTR-1001A0006O`, coding scheme A01.
+- `DocumentIdentification`: 35 characters = sender EIC (16) +
+  `0000000000000001` + `001`. `DocumentVersion` "1".
+- Time interval `YYYY-MM-DDTHH:MMZ/YYYY-MM-DDTHH:MMZ`, whole day
+  `T00:00Z/T23:59Z`; a message must cover at least the whole next day;
+  past days are rejected.
+
+| Method | Type | Use | Key fields |
+| --- | --- | --- | --- |
+| setDGPKesinGunlukUretimPlan | SOAP | KGÜP | DocumentType A14, ProcessType A01; sender/subject role: generator A06, wholesale A01, retail A02; BusinessType A01 production, A04 consumption (counted as negative); product 8716867000030; unit MAW; 24 periods per unit |
+| setEak | REST POST | EAK + reasons for shortfall | list of {uevcbId, gecerlilikDt yyyy-MM-dd, eakDetays[{saat, miktar, kaynakYetersizligi, iklim, icTuketim, mucbir, dissal, guvenlik}]}; response {status, errorCode, cause} |
+| setGerekceliEak | REST POST | justified EAK update | as setEak + aciklama |
+| setDGPTeklif | SOAP | up/down regulation offers | later |
+| getKgupOrg, getEakOrg | SOAP | read back stored KGÜP / EAK per unit and hour | verification after sending |
+| getTalimat, getDGPTalimat | SOAP | instructions (YAL/YAT) | later |
+| getSmf | SOAP | hourly SMF and system state (1 deficit, 2 balanced, 3 surplus) | imbalance view |
+| getArizaBakimBildirim | SOAP | outages and maintenance | later |
+
+KGÜP rule: if an hour's value exceeds the previous hour by more than 200 MW
+that period carries four PT15M intervals, otherwise one PT1H interval with
+Pos 1. Values are average power (MW), not energy.
+
+Validation shown on the entry screen: per hour KGÜP + YAL offer + PFK + SFK
+≤ EAK and MKÜD + YAT offer + PFK + SFK ≤ KGÜP.
+
+Fallback without web service: the entry screen accepts CSV upload
+(templates EAK.csv, KGUP.csv); gridowl produces these in `prepare` mode.
+
+Error codes are not documented; collect them on the test system.
