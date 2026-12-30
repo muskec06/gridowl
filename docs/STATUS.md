@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-6/01-tpys-gateway.md
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-6/02-send-schedule.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-5-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md)
 
@@ -12,7 +12,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 TPYS gateway and simulator | docs/steps/phase-6/01-tpys-gateway.md | pending |
+| 01 TPYS gateway and simulator | docs/steps/phase-6/01-tpys-gateway.md | done |
 | 02 Send an approved schedule | docs/steps/phase-6/02-send-schedule.md | pending |
 | 03 Availability that changes | docs/steps/phase-6/03-eak-during-the-day.md | pending |
 | 04 Instructions and system state | docs/steps/phase-6/04-instructions.md | pending |
@@ -22,13 +22,6 @@ Rules: CLAUDE.md → "Session routine".
 owner: EPİAŞ test account, permission to call the test hosts, a server IP. Table: docs/history/phase-5.md.
 
 ## Handoff notes (last 3)
-
-### phase-5/02-gop-gateway — done (97e01fe)
-- What exists: `OfferGateway` in connectors/base.py (`is_open`, `price_limits`, `trading_limit`, `offer`, `history`, `send_offer(day, periods, transaction)`), `connectors/gop.py`, `connectors.service.offer_gateway(account, settings, mode)`, `http.send_once`, `sim/gop` (`GopSimulator.lose_next_answer`, in tests `sim_http.app.state.gop`).
-- Next step will use: `offer_gateway(account, settings, WriteMode.APPROVE)`, `OfferPeriod(period, (OfferPoint(price, lots), …))`, error `connector_unknown`.
-- Run: `cd backend && uv run pytest -q gridowl/connectors/tests/test_offer_gateway.py`
-- Decision: D-054 (never sent twice).
-- Open/problem: an offer belongs to the participant, not to a unit: step 03 must net the units. Opening hours, limits and the 401 are assumed (epias-gop.md).
 
 ### phase-5/03-send-offer — done (7eb4df6)
 - What exists: `offers/sending.py` (`plan`, `preview`, `send`, `check`, `latest`, `at_market`, `trouble`), table `offer_sending`, `offers/sending_api.py` (`/api/market-offer`, `/preview`, `/send`, `/check`), `ConnectorAccount.party_id` and `.mode`, notification `send_trouble`, frontend `offers/MarketOffer`, `offers/SendDialog`, simulator switches `drop_next_offer`, `refuse_next_offer`.
@@ -43,6 +36,13 @@ owner: EPİAŞ test account, permission to call the test hosts, a server IP. Tab
 - Run: `cd backend && uv run pytest -q gridowl/offers/tests/market`
 - Decision: D-057, D-058 (migrations on SQLite with data; test in core/tests/test_db.py).
 - Open/problem: step 05 needs the owner: test account, permission for the test hosts, a server IP.
+
+### phase-6/01-tpys-gateway — done (f4e821c)
+- What exists: `ScheduleGateway` in connectors/base.py, `connectors/tpys.py` (`TpysClient`, `rest_url`), `connectors/tpys_xml.py`, `sim/tpys` (`TpysSimulator`, `lose_next_answer`, `drop_next_message`), account kind `tpys`, `Party.role`, `SettlementUnit.tpys_number`.
+- Next step will use: `connectors.service.schedule_gateway(account, settings, mode)`, `market_account(session, party_id, ConnectorKind.TPYS)`, `send_schedules(day, Participant(code, role), {eic: 24 MW})`, `send_availability(day, tpys_number, [AvailableHour])`.
+- Run: `cd backend && uv run pytest -q gridowl/connectors/tests/test_schedule_gateway.py`
+- Decision: D-059.
+- Open/problem: element names, namespace and answers of TPYS are assumed; the guide or the WSDL is needed from the owner.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
