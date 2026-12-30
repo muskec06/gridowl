@@ -14,6 +14,7 @@ import { ROLE_LABEL } from "@/i18n/labels";
 import { formatDateTime } from "@/lib/format";
 import { CollectionCard } from "@/masterData/CollectionCard";
 import { Connections } from "@/masterData/Connections";
+import { Holidays } from "@/masterData/Holidays";
 import { Sites } from "@/masterData/Sites";
 import { COLLECTIONS } from "@/masterData/collections";
 import { usePreferences } from "@/preferences";
@@ -61,6 +62,7 @@ export function SettingsPage() {
   const admin = useMe().data?.role === "admin";
   const tabs = [
     ...MASTER_DATA.map((name) => ({ id: name as string, label: t(COLLECTIONS[name].title) })),
+    { id: "holidays", label: t("holiday.title") },
     { id: "connections", label: t("conn.title") },
     ...(admin ? [{ id: "users", label: t("users.title") }] : []),
   ];
@@ -77,6 +79,8 @@ export function SettingsPage() {
         </Card>
       ) : tab === "connections" ? (
         <Connections canEdit={admin} />
+      ) : tab === "holidays" ? (
+        <Holidays />
       ) : tab === "sites" ? (
         <Sites />
       ) : (
