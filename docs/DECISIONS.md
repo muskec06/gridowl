@@ -20,3 +20,6 @@ D-015 | 2026-12-30 | plan | The unlicensed solar plant is monitoring only for no
 D-016 | 2026-12-30 | phase-0/01 | HTTP client is httpx2 (the maintained successor of httpx) instead of httpx | the test client deprecates httpx; also avoids the MPL-licensed certifi
 D-017 | 2026-12-30 | phase-0/02 | PostgreSQL driver is pg8000; database access is synchronous SQLAlchemy sessions | psycopg is LGPL (not allowed); one operator, small data, simpler code
 D-018 | 2026-12-30 | phase-0/02 | One linear, numbered migration history in gridowl/migrations (not one per module); CI also runs the migration check on PostgreSQL | foreign keys cross modules; per-module branches bring only merge work
+D-019 | 2026-12-30 | phase-0/03 | Frontend lint is oxlint, not ESLint; Tailwind stays on 3 and Vite on 7 | their alternatives pull packages outside the allowed licenses (BlueOak, MPL)
+D-020 | 2026-12-30 | phase-0/03 | Inter is first in the font stack but its file is not shipped; the system font is the fallback | font license is OFL-1.1, the owner decides
+D-021 | 2026-12-30 | phase-0/03 | Own typed message files (src/i18n) instead of an i18n library; the delivery day lives in the address as `?day=` | two languages, no plural rules needed; a missing TR string is a type error

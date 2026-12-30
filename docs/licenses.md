@@ -15,3 +15,11 @@ LGPL code is not imported, linked or copied (D-002).
 | pg8000 (with scramp, asn1crypto) | BSD-3-Clause, MIT | PostgreSQL driver |
 | python-dateutil, tzdata | Apache-2.0/BSD, Apache-2.0 | dates (transitive) |
 | anyio, h11, idna, click, MarkupSafe and other transitive packages | MIT, BSD-3-Clause | runtime support |
+| React, react-router, TanStack Query | MIT | user interface, routing, server state |
+| Lucide | ISC | icons |
+| Vite 7, plugin-react-swc, SWC, Tailwind CSS 3, PostCSS | MIT, Apache-2.0 | frontend build (development only) |
+| TypeScript, Playwright | Apache-2.0 | types, page checks (development only) |
+| oxlint, vitest, happy-dom, Testing Library | MIT | lint and tests (development only) |
+
+Not added on purpose: ESLint 9 + typescript-eslint (pulls BlueOak-1.0.0),
+Tailwind 4 and Vite 8 (Lightning CSS, MPL-2.0), the Inter font file (OFL-1.1).

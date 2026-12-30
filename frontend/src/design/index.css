@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: LicenseRef-gridowl-Proprietary */
+/* Copyright (C) 2026 Mustafa Keceli */
+@import "./tokens.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-canvas font-sans text-sm text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-accent;
+  }
+  :disabled {
+    @apply cursor-not-allowed;
+  }
+}

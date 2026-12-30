@@ -4,12 +4,13 @@
 # Lint, types and fast tests. One summary line per check; logs in /tmp/check-*.log.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-fail=0
-step() {  # name, directory, command...
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+names=()
+step() {  # name, directory, command...   (steps run at the same time)
   local name=$1 dir=$2; shift 2
-  local log=/tmp/check-$name.log
-  if (cd "$dir" && "$@") >"$log" 2>&1; then echo "$name: ok ($(grep -vE '^\s*$|UV_NATIVE_TLS' "$log" | tail -1 | cut -c1-80))"
-  else echo "$name: FAIL ($log)"; grep -vE '^\s*$|UV_NATIVE_TLS' "$log" | head -20; fail=1; fi
+  names+=("$name")
+  ( (cd "$dir" && "$@") >"/tmp/check-$name.log" 2>&1; echo $? >"$tmp/$name" ) &
 }
 run="uv run --frozen --no-sync"
 step docs . python3 scripts/check_docs.py
@@ -18,5 +19,18 @@ step ruff backend $run ruff check --quiet . ../scripts ../sim
 step format backend $run ruff format --check . ../scripts ../sim
 step pyright backend $run pyright
 step pytest backend $run pytest -q
+step oxlint frontend npm run -s lint
+step tsc frontend npm run -s types
+step vitest frontend npm run -s test
+step build frontend npm run -s build
+wait
+
+fail=0
+for name in "${names[@]}"; do
+  log=/tmp/check-$name.log
+  lines=$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -vE '^\s*$|UV_NATIVE_TLS')
+  if [ "$(cat "$tmp/$name")" = 0 ]; then echo "$name: ok ($(tail -1 <<<"$lines" | sed 's/^ *//' | cut -c1-80))"
+  else echo "$name: FAIL ($log)"; head -20 <<<"$lines"; fail=1; fi
+done
 if [ "$fail" = 0 ]; then echo "check: OK"; else echo "check: FAIL"; fi
 exit "$fail"

@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+// Copyright (C) 2026 Mustafa Keceli
+import {
+  CalendarCheck,
+  ChartCandlestick,
+  Gauge,
+  ListChecks,
+  type LucideIcon,
+  Settings,
+  TableProperties,
+  TrendingUp,
+  Zap,
+} from "lucide-react";
+
+export type PageKey =
+  | "today"
+  | "meters"
+  | "forecast"
+  | "offers"
+  | "generation"
+  | "market"
+  | "jobs"
+  | "settings";
+
+export const PAGES: { key: PageKey; path: string; icon: LucideIcon }[] = [
+  { key: "today", path: "/", icon: CalendarCheck },
+  { key: "meters", path: "/meters", icon: Gauge },
+  { key: "forecast", path: "/forecast", icon: TrendingUp },
+  { key: "offers", path: "/offers", icon: TableProperties },
+  { key: "generation", path: "/generation", icon: Zap },
+  { key: "market", path: "/market", icon: ChartCandlestick },
+  { key: "jobs", path: "/jobs", icon: ListChecks },
+  { key: "settings", path: "/settings", icon: Settings },
+];
