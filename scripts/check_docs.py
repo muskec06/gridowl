@@ -13,7 +13,9 @@ for path in re.findall(r"docs/steps/[\w\-/]+\.md", status):
     if not (root / path).exists():
         bad.append(f"STATUS names a missing step file: {path}")
 for md in [root / "README.md", root / "CLAUDE.md", *sorted((root / "docs").rglob("*.md"))]:
-    for target in re.findall(r"\]\((?!https?://|#|mailto:)([^)#]+)", md.read_text(encoding="utf-8")):
+    for target in re.findall(
+        r"\]\((?!https?://|#|mailto:)([^)#]+)", md.read_text(encoding="utf-8")
+    ):
         if not (md.parent / target).exists():
             bad.append(f"{md.relative_to(root)}: broken link {target}")
 for line in bad:
