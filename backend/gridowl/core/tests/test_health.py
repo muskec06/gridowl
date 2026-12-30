@@ -3,10 +3,9 @@
 from fastapi.testclient import TestClient
 
 from gridowl import __version__
-from gridowl.app import create_app
 
 
-def test_health_reports_status_and_version() -> None:
-    response = TestClient(create_app()).get("/api/health")
+def test_health_reports_status_and_version(client: TestClient) -> None:
+    response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "version": __version__}

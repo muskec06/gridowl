@@ -11,3 +11,7 @@ LGPL code is not imported, linked or copied (D-002).
 | pytest, ruff, pyright | MIT | tests, lint, types (development only) |
 | httpx2 (with httpcore2, truststore) | BSD-3-Clause, MIT | HTTP client; API tests |
 | hatchling, uv | MIT, Apache-2.0/MIT | build, environment (development only) |
+| SQLAlchemy, Alembic, Mako | MIT | database access and migrations |
+| pg8000 (with scramp, asn1crypto) | BSD-3-Clause, MIT | PostgreSQL driver |
+| python-dateutil, tzdata | Apache-2.0/BSD, Apache-2.0 | dates (transitive) |
+| anyio, h11, idna, click, MarkupSafe and other transitive packages | MIT, BSD-3-Clause | runtime support |

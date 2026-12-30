@@ -3,15 +3,20 @@
 """Application settings, read from the environment (prefix GRIDOWL_)."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="GRIDOWL_")
 
     environment: Literal["development", "production"] = "development"
+    # deployment: postgresql+pg8000://user:password@host/database
+    database_url: str = f"sqlite:///{REPO_ROOT / 'out' / 'gridowl.db'}"
 
 
 @lru_cache

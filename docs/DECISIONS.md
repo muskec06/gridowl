@@ -18,3 +18,5 @@ D-013 | 2026-12-30 | plan | The solar plant is unlicensed: model plant license t
 D-014 | 2026-12-30 | plan | Deployment server and fixed IP are decided later; nothing before phase 5 depends on them | owner's answer
 D-015 | 2026-12-30 | plan | The unlicensed solar plant is monitoring only for now (meter data, generation pages): no offer, KGÜP or EAK flow for it; the license type stays in the model and schedule notification per plant is a setting, off by default for unlicensed plants | owner does not enter KGÜP for it at present
 D-016 | 2026-12-30 | phase-0/01 | HTTP client is httpx2 (the maintained successor of httpx) instead of httpx | the test client deprecates httpx; also avoids the MPL-licensed certifi
+D-017 | 2026-12-30 | phase-0/02 | PostgreSQL driver is pg8000; database access is synchronous SQLAlchemy sessions | psycopg is LGPL (not allowed); one operator, small data, simpler code
+D-018 | 2026-12-30 | phase-0/02 | One linear, numbered migration history in gridowl/migrations (not one per module); CI also runs the migration check on PostgreSQL | foreign keys cross modules; per-module branches bring only merge work
