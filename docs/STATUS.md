@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-3/01-offer-model.md
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-3/02-offer-grid.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-2-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md)
 
@@ -12,7 +12,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 Offer model | docs/steps/phase-3/01-offer-model.md | pending |
+| 01 Offer model | docs/steps/phase-3/01-offer-model.md | done |
 | 02 Offer grid page | docs/steps/phase-3/02-offer-grid.md | pending |
 | 03 Export files | docs/steps/phase-3/03-exports.md | pending |
 | 04 Today | docs/steps/phase-3/04-today.md | pending |
@@ -20,14 +20,6 @@ Rules: CLAUDE.md → "Session routine".
 | 06 Supplier loop (gate) | docs/steps/phase-3/06-supplier-loop-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### phase-2/05-backtest — done (8db902f)
-- What exists: forecast/bias.py (`factor(actual, forecast, before)`), forecast/backtest.py (`run(source, begin, first, last, now)`, `summarize`, `store`, `database_source`), `Backtest` table, scripts/backtest.{sh,py}, sim/demo/backtest.py, CI job `backtest`.
-- Measured (demo, 15 Mar–31 May 2026, D+1): hourly MAPE 2.57 %, without correction 2.78 %, last known day 7.30 %: 65 % less error (gate 35 %); bias −0.6 %; first day of a religious holiday 21 %.
-- Next step will use: `bias.factor`, `data.collect` + `features.build` + `load_ensemble` as in `backtest.run`.
-- Run: bash scripts/backtest.sh --demo --first 2026-03-15 --last 2026-05-31 --require 35
-- Decision: D-038.
-- Open/problem: the demo database holds 3 months only (20 % better, bias −2 %; two years in memory: 1.8 % MAPE for the same days) → a longer demo history in 06.
 
 ### phase-2/06-daily-run — done (312578a)
 - What exists: forecast/service.py (`units`, `delivery_days`, `issue(session, unit, moment, days, settings, user)`, `runs_of`, `latest(session, unit, day)`), `ForecastRun`/`ForecastValue`, job `forecast-issue`, GET/POST /api/forecast/runs; the demo has 14 months of readings, a trained model (2.0 % on its test days) and two weeks of forecasts.
@@ -42,6 +34,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bash scripts/demo.sh, then Tahmin / Forecast
 - Decision: D-040.
 - Open/problem: a backtest is started on the server only, not from the page.
+
+### phase-3/01-offer-model — done (8a2db59)
+- What exists: offers/lots.py (`to_lots`, `to_mwh`), offers/models.py (`Offer`, `OfferHour`, `OfferSettings`), offers/service.py (`create`, `change`, `check`, `approve`, `approved(session, unit, day)`, `compare`), API /api/offers (GET, POST, PUT /{id}, POST /{id}/approve), /api/offer-settings.
+- Next step will use: `OfferOut` (hours with lots, forecast and last week; issues with code, level, periods).
+- Run: cd backend && uv run pytest -q gridowl/offers
+- Decision: D-041.
+- Open/problem: price levels have no page yet; until they are set nothing can be approved. Sale offers of plants can be made by hand, their sign is decided at export.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
