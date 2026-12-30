@@ -47,6 +47,15 @@ export function formatDay(day: string, locale: Locale): string {
   }).format(new Date(`${day}T00:00:00Z`));
 }
 
+/** 2026, 2 → "Şubat 2026". */
+export function formatMonth(year: number, month: number, locale: Locale): string {
+  return new Intl.DateTimeFormat(TAG[locale], {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
 const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 /** Period 1 → "00:00–01:00". */

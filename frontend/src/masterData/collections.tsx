@@ -115,7 +115,10 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
         choices: { excel: "md.sourceExcel", aril: "md.sourceAril" },
       },
       { name: "serial", label: "md.serial", type: "text", hidden: true },
-      { name: "multiplier", label: "md.multiplier", type: "number", required: true, digits: 0, hidden: true },
+      {
+        name: "multiplier",
+        hint: "md.multiplierHint",
+        label: "md.multiplier", type: "number", required: true, digits: 0, hidden: true },
       { name: "site_id", label: "md.site", type: "select", reference: "sites" },
       { name: "settlement_unit_id", label: "md.unit", type: "select", reference: "settlement-units" },
       { name: "active", label: "users.active", type: "check" },

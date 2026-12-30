@@ -43,10 +43,13 @@ interface DataTableProps<T> {
   rowId: (row: T) => string;
   /** Shown when there are no rows at all; a filter without a match has its own message. */
   empty: ReactNode;
+  /** Without it: no filter, column picker or export, for short tables in panels. */
+  toolbar?: boolean;
 }
 
 /** The one table of the app: sort, text filter, column picker, Excel export. */
-export function DataTable<T>({ name, rows, columns, rowId, empty }: DataTableProps<T>) {
+export function DataTable<T>(props: DataTableProps<T>) {
+  const { name, rows, columns, rowId, empty, toolbar = true } = props;
   const { t, locale } = usePreferences();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
@@ -116,6 +119,7 @@ export function DataTable<T>({ name, rows, columns, rowId, empty }: DataTablePro
 
   return (
     <div>
+      {toolbar && (
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
         <div className="relative w-64">
           <Search size={16} aria-hidden className="absolute left-2.5 top-2 text-muted" />
@@ -154,6 +158,7 @@ export function DataTable<T>({ name, rows, columns, rowId, empty }: DataTablePro
           Excel
         </Button>
       </div>
+      )}
       {shown.length === 0 ? (
         <EmptyState
           icon={SearchX}

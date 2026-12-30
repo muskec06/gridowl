@@ -125,3 +125,26 @@ class BucketOut(BaseModel):
     complete: bool
     consumption_mwh: float | None
     generation_mwh: float | None
+
+
+class FileReportOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    file_name: str
+    problem: str | None
+    problem_row: int | None
+    external_id: str | None
+    meter_id: int | None
+    meter_name: str | None
+    year: int | None
+    month: int | None
+    new: int
+    changed: int
+    unchanged: int
+    not_arrived: int
+    total_mwh: float
+
+
+class ImportOut(BaseModel):
+    stored: bool
+    files: list[FileReportOut]

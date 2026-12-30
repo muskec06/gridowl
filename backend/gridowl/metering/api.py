@@ -5,13 +5,14 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, UploadFile, status
 
 from gridowl.core import records
 from gridowl.core.auth import CurrentUser, OperatorUser
 from gridowl.core.db import SessionDep
 from gridowl.core.errors import Problem
-from gridowl.metering import readings, schemas, service
+from gridowl.core.time import utc_now
+from gridowl.metering import imports, readings, schemas, service
 from gridowl.metering.models import (
     Direction,
     Meter,
@@ -190,3 +191,26 @@ def total_readings(
     ids = [m.id for m in records.list_own(session, Meter, user) if m.active and m.kind is kind]
     buckets = readings.total(session, ids, first, last, step)
     return [schemas.BucketOut.model_validate(b) for b in buckets]
+
+
+MAX_FILES = 100
+MAX_FILE_BYTES = 5_000_000
+
+
+@router.post("/imports/meter-excel")
+def import_meter_excel(
+    files: list[UploadFile], user: OperatorUser, session: SessionDep, confirm: bool = False
+) -> schemas.ImportOut:
+    """Preview of the files; the same files again with `confirm` are stored."""
+    if len(files) > MAX_FILES:
+        raise Problem("too_many_files", "too many files at once", status=422, field="files")
+    contents: list[tuple[str, bytes]] = []
+    for file in files:
+        content = file.file.read(MAX_FILE_BYTES + 1)
+        if len(content) > MAX_FILE_BYTES:
+            raise Problem("file_too_large", "a file is too large", status=422, field="files")
+        contents.append((file.filename or "", content))
+    reports = imports.import_workbooks(session, contents, user, utc_now(), confirm=confirm)
+    return schemas.ImportOut(
+        stored=confirm, files=[schemas.FileReportOut.model_validate(r) for r in reports]
+    )

@@ -23,6 +23,7 @@ LGPL code is not imported, linked or copied (D-002).
 | oxlint, vitest, happy-dom, Testing Library | MIT | lint and tests (development only) |
 | pandas, NumPy | BSD-3-Clause (NumPy also 0BSD, MIT, CC0-1.0 parts) | time series |
 | openpyxl (with et-xmlfile) | MIT | Excel files |
+| python-multipart | Apache-2.0 | file uploads |
 | pandas-stubs, types-openpyxl | BSD-3-Clause, Apache-2.0 | types (development only) |
 
 Not added on purpose: ESLint 9 + typescript-eslint (pulls BlueOak-1.0.0),

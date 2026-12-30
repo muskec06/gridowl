@@ -41,7 +41,7 @@ test("filter and sort live in the address, export gives a workbook", async ({ pa
   await page.getByRole("button", { name: "Ad", exact: true }).click();
   await expect(page).toHaveURL(/meters\.sort=name/);
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Excel" }).click();
+  await page.getByRole("button", { name: "Excel", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("meters.xlsx");
 });
 

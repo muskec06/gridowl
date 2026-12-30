@@ -44,3 +44,10 @@
 - Decision: D-022 (database sessions), D-023 (backend serves the frontend).
 - Open/problem: users can be listed but not yet created or edited in the UI; one organization per user, the switcher comes with the second organization (phase 8).
 
+### 05-simulators-demo (gate) — done (ea55932)
+- What exists: sim/demo (weather `archive`/`forecast`, consumption `METERS`/`arrived`, generation `PLANTS`, excel `write_months`), sim/aril/app.py (`create_app(clock)`, portals a and b), connectors/base.py (all interfaces), scripts/demo.sh.
+- Gate result: demo.sh --check signs in to the app and lists the portal's subscriptions; workbooks for three months are written.
+- Next step will use: `METERS`, `PLANTS` for the demo seed; the simulator's answer format has assumptions listed at the top of sim/aril/app.py.
+- Run: bash scripts/demo.sh (or --check)
+- Decision: D-024 (demo values depend on seed and hour only).
+
