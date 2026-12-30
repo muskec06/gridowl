@@ -60,7 +60,9 @@ export interface OfferSettings {
 /** Lot size of the day-ahead market. */
 export const MWH_PER_LOT = 0.1;
 
-export type StepName = "readings" | "forecast" | "prepared" | "approved" | "exported" | "scheduled";
+type DeadlineName = "readings" | "forecast" | "prepared" | "approved" | "exported" | "scheduled";
+/** `sent` stands in the place of `exported` where the connection may send. */
+export type StepName = DeadlineName | "sent";
 
 export interface LoopStep {
   step: StepName;
@@ -82,7 +84,7 @@ export interface UnitDay {
 }
 
 /** Local clock time per step, HH:MM. */
-export type Deadlines = Record<StepName, string>;
+export type Deadlines = Record<DeadlineName, string>;
 
 const KEY = "offers";
 const send = (method: string, body?: unknown) => ({

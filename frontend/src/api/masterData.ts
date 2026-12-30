@@ -68,6 +68,8 @@ export interface ConnectorAccount {
   base_url: string;
   user_name: string;
   enabled: boolean;
+  party_id: number | null;
+  mode: "prepare" | "approve" | "auto";
   last_ok_at: string | null;
   last_error_at: string | null;
   last_error: string | null;

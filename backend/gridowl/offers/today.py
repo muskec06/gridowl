@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from gridowl.connectors import service as connectors
+from gridowl.connectors.base import WriteMode
 from gridowl.core import audit, records
 from gridowl.core.models import User
 from gridowl.core.time import MARKET_TZ, day_start, to_utc
@@ -19,7 +21,7 @@ from gridowl.forecast.models import Method
 from gridowl.generation import service as generation
 from gridowl.metering import service as metering
 from gridowl.metering.models import SettlementUnit
-from gridowl.offers import service
+from gridowl.offers import sending, service
 from gridowl.offers.files import FileKind
 from gridowl.offers.models import LoopDeadlines, OfferState
 
@@ -35,6 +37,7 @@ class Step(StrEnum):
     PREPARED = "prepared"
     APPROVED = "approved"
     EXPORTED = "exported"
+    SENT = "sent"  # in place of the file, where the connection may send
     SCHEDULED = "scheduled"  # KGÜP
 
 
@@ -107,6 +110,11 @@ def steps(
     prepared = next((offer for offer in versions if offer.state is not OfferState.CANCELLED), None)
     approved = next((offer for offer in versions if offer.state is OfferState.APPROVED), None)
     files = service.exports(session, approved) if approved else []
+    party_id = metering.acting_party_id(session, unit, day)
+    account = connectors.market_account(session, party_id)
+    sends = account is not None and account.enabled and account.mode is not WriteMode.PREPARE
+    last = sending.latest(session, party_id, day) if approved else None
+    sent = last if last and approved and sending.at_market(last, approved) else None
 
     def made(kind: FileKind) -> datetime | None:
         return next((row.at for row in files if row.after and row.after["kind"] == kind), None)
@@ -140,9 +148,9 @@ def steps(
             due_at=due_at(day, deadlines.approved),
         ),
         StepState(
-            Step.EXPORTED,
-            done=exported is not None,
-            at=exported,
+            Step.SENT if sends else Step.EXPORTED,
+            done=(sent if sends else exported) is not None,
+            at=(sent.checked_at if sent else None) if sends else exported,
             due_at=due_at(day, deadlines.exported),
         ),
         _scheduled(day, deadlines, scheduled),

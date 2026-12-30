@@ -15,6 +15,7 @@ import type { MessageKey } from "@/i18n/en";
 import { formatNumber } from "@/lib/format";
 import { unsavedOf, useKeepUnsaved } from "@/lib/unsaved";
 import { Files } from "@/offers/Files";
+import { MarketOffer } from "@/offers/MarketOffer";
 import { usePreferences } from "@/preferences";
 import { Card } from "@/shell/Page";
 
@@ -209,6 +210,7 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
         />
       </Card>
       <div className="flex min-w-0 flex-col gap-4">
+        {offer.state === "approved" && <MarketOffer offer={offer} />}
         {offer.state !== "draft" && <Files offer={offer} />}
         {offer.state === "draft" && (
           <Card>

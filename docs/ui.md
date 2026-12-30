@@ -37,6 +37,7 @@ Grep the section you need.
 - Top bar: organization switcher, delivery-day picker (today / tomorrow /
   date), connector health dots, notifications, language, theme, user.
 - Command palette (Ctrl+K) for navigation and "go to day".
+- Sending to a market: a wide drawer shows what goes out next to what the market holds, every obstacle in words, and asks to type the net total; outcome, person and transaction id stay on the page.
 
 ## Components (built once in phase 0–1)
 

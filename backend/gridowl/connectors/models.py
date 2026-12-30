@@ -6,9 +6,10 @@ from datetime import datetime
 from enum import StrEnum
 from typing import ClassVar
 
-from sqlalchemy import String, UniqueConstraint
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
+from gridowl.connectors.base import WriteMode
 from gridowl.core.db import UtcDateTime, str_enum
 from gridowl.core.records import OwnedRecord
 
@@ -31,6 +32,12 @@ class ConnectorAccount(OwnedRecord):
     user_name: Mapped[str] = mapped_column(String(200))
     secret: Mapped[str] = mapped_column(String(1000))  # encrypted, see core/secrets.py
     enabled: Mapped[bool] = mapped_column(default=True)
+    # the market participant it belongs to; needed to send
+    party_id: Mapped[int | None] = mapped_column(ForeignKey("party.id"))
+    # whether a person may send through it; only an admin changes this, never code
+    mode: Mapped[WriteMode] = mapped_column(
+        str_enum(WriteMode), default=WriteMode.PREPARE, server_default=WriteMode.PREPARE.value
+    )
     last_ok_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     last_error_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     last_error: Mapped[str | None] = mapped_column(String(64))  # ConnectorError.code

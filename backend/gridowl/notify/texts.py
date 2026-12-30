@@ -17,6 +17,7 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.READINGS_LATE: "Geciken okumalar var",
         Kind.JOB_FAILED: "Bir görev başarısız oldu",
         Kind.OFFER_DUE: "Onaylı teklif yok",
+        Kind.SEND_TROUBLE: "Teklif gönderimi tamamlanmadı",
     },
     Locale.EN: {
         Kind.FORECAST_READY: "Forecast ready",
@@ -24,6 +25,7 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.READINGS_LATE: "Readings are late",
         Kind.JOB_FAILED: "A job failed",
         Kind.OFFER_DUE: "No approved offer",
+        Kind.SEND_TROUBLE: "The offer was not sent properly",
     },
 }
 LINES: dict[Locale, dict[Kind, str]] = {
@@ -34,6 +36,7 @@ LINES: dict[Locale, dict[Kind, str]] = {
         Kind.READINGS_LATE: "Okuması geciken sayaç sayısı: {count}.",
         Kind.JOB_FAILED: "Başarısız görev: {job}.",
         Kind.OFFER_DUE: "{unit}, teslim günü {day}: onaylı teklif yok, hedef saat {time}.",
+        Kind.SEND_TROUBLE: "Teslim günü {day}: piyasadaki teklif gönderilenle doğrulanamadı.",
     },
     Locale.EN: {
         Kind.FORECAST_READY: "{unit}, delivery day {day}: the forecast is ready.",
@@ -42,6 +45,7 @@ LINES: dict[Locale, dict[Kind, str]] = {
         Kind.READINGS_LATE: "Meters with late readings: {count}.",
         Kind.JOB_FAILED: "Failed job: {job}.",
         Kind.OFFER_DUE: "{unit}, delivery day {day}: no approved offer, target time {time}.",
+        Kind.SEND_TROUBLE: "Delivery day {day}: the offer at the market could not be confirmed.",
     },
 }
 JOBS: dict[Locale, dict[str, str]] = {

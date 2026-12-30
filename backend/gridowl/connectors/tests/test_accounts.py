@@ -130,6 +130,25 @@ def test_a_market_account_is_tested_by_signing_in(
     assert row["last_error"] == "connector_login"
 
 
+def test_a_participant_has_one_market_connection(client: TestClient, sign_in: SignIn) -> None:
+    sign_in()
+    url = "/api/connector-accounts"
+    unnamed = client.post(url, json=GOP | {"mode": "approve"}).json()
+    assert (unnamed["code"], unnamed["field"]) == ("party_missing", "party_id")
+    portal = client.post(url, json=ACCOUNT | {"mode": "approve"}).json()
+    assert (portal["code"], portal["field"]) == ("mode_kind", "mode")
+    [mine, other] = [
+        {"party_id": client.post("/api/parties", json={"name": name}).json()["id"]}
+        for name in ("Demo Supply", "Demo Generation")
+    ]
+    first = client.post(url, json=GOP | mine | {"mode": "approve"}).json()
+    assert first["mode"] == "approve"
+    again = client.post(url, json=GOP | mine | {"name": "Second"}).json()
+    assert (again["code"], again["field"]) == ("one_market", "party_id")
+    assert client.post(url, json=GOP | other | {"name": "Second"}).json()["mode"] == "prepare"
+    assert client.put(f"{url}/{first['id']}", json=GOP | mine).json()["mode"] == "prepare"
+
+
 def test_the_kinds_do_not_mix(client: TestClient, sign_in: SignIn, sim_http: TestClient) -> None:
     sign_in()
     account = _create(client)

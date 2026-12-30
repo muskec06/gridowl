@@ -32,7 +32,7 @@ import { LateMeters } from "@/meters/LateMeters";
 import { usePreferences } from "@/preferences";
 import { Card, Page } from "@/shell/Page";
 
-const STEPS: StepName[] = ["readings", "forecast", "prepared", "approved", "exported", "scheduled"];
+const STEPS: (keyof Deadlines)[] = ["readings", "forecast", "prepared", "approved", "exported", "scheduled"];
 
 function DeadlinesForm({ initial, onClose }: { initial: Deadlines; onClose: () => void }) {
   const { t } = usePreferences();
@@ -87,6 +87,7 @@ const PLACE: Record<StepName, string> = {
   prepared: "/offers",
   approved: "/offers",
   exported: "/offers",
+  sent: "/offers",
   scheduled: "/offers",
 };
 

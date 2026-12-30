@@ -3,10 +3,11 @@
 """Request and response bodies of the connector endpoints."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from gridowl.connectors.base import WriteMode
 from gridowl.connectors.models import ConnectorKind
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -20,6 +21,9 @@ class AccountIn(BaseModel):
     # None keeps the stored password
     password: str | None = Field(default=None, min_length=1, max_length=200)
     enabled: bool = True
+    party_id: int | None = None
+    # `auto` is not offered
+    mode: Literal[WriteMode.PREPARE, WriteMode.APPROVE] = WriteMode.PREPARE
 
 
 class AccountOut(BaseModel):
@@ -33,6 +37,8 @@ class AccountOut(BaseModel):
     base_url: str
     user_name: str
     enabled: bool
+    party_id: int | None
+    mode: WriteMode
     last_ok_at: datetime | None
     last_error_at: datetime | None
     last_error: str | None

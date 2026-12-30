@@ -8,7 +8,7 @@ the status for a refused ticket and that quantities of the trading limit are lot
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from itertools import pairwise
 from typing import Annotated, Any
@@ -87,15 +87,10 @@ class Refused(Exception):
 
 
 @dataclass
-class _Kept:
+class Kept:
     version: int
     at: datetime
     details: list[Detail]
-
-
-@dataclass
-class _State:
-    offers: dict[date, list[_Kept]] = field(default_factory=dict[date, list[_Kept]])
 
 
 def _ok(body: Any) -> dict[str, Any]:
@@ -131,14 +126,14 @@ def _check(body: OfferBody) -> None:
 
 
 class GopSimulator:
-    """`app` answers the clients. `lose_next_answer` makes the next offer arrive and its answer
-    get lost, which is the worst that can happen to a sender."""
+    """`app` answers the clients. For the next offer a test can ask for trouble: the offer arrives
+    but its answer gets lost, neither arrives, or the market refuses it."""
 
     def __init__(self, cas: CasSimulator, clock: Clock = utc_now) -> None:
         self._cas = cas
         self._clock = clock
-        self._state = _State()
-        self.lose_next_answer = False
+        self.offers: dict[date, list[Kept]] = {}
+        self.lose_next_answer = self.drop_next_offer = self.refuse_next_offer = False
         self.app = self._make_app()
 
     def _open(self, day: date) -> bool:
@@ -153,7 +148,7 @@ class GopSimulator:
         if not {"transactionId", "application"} <= {entry.key for entry in header if entry.value}:
             raise Refused("SIM-0", "transactionId ve application zorunludur")
 
-    def _row(self, day: date, kept: _Kept) -> dict[str, Any]:
+    def _row(self, day: date, kept: Kept) -> dict[str, Any]:
         return {
             "deliveryDay": day_text(day),
             "offerType": HOURLY,
@@ -225,7 +220,7 @@ class GopSimulator:
             last = market_day_period(frame.body.end)[0]
             rows = [
                 self._row(day, kept)
-                for day, versions in sorted(self._state.offers.items())
+                for day, versions in sorted(self.offers.items())
                 if first <= day <= last
                 for kept in versions
                 if kept.version == (frame.body.version or versions[-1].version)
@@ -238,7 +233,7 @@ class GopSimulator:
         ) -> dict[str, Any]:
             self._enter(request, ticket, frame.header)
             day = market_day_period(frame.body.deliveryDay)[0]
-            return _ok({"offers": [self._row(day, k) for k in self._state.offers.get(day, [])]})
+            return _ok({"offers": [self._row(day, k) for k in self.offers.get(day, [])]})
 
         @app.post(f"{REST}/offer/create/hourly")
         def create(  # pyright: ignore[reportUnusedFunction]
@@ -249,8 +244,14 @@ class GopSimulator:
             if not self._open(day):
                 raise Refused("SIM-7", "Teslim günü teklife kapalı")
             _check(frame.body)
-            versions = self._state.offers.setdefault(day, [])
-            kept = _Kept(len(versions) + 1, self._clock(), frame.body.offerDetails)
+            if self.drop_next_offer:
+                self.drop_next_offer = False
+                raise HTTPException(504)
+            if self.refuse_next_offer:
+                self.refuse_next_offer = False
+                raise Refused("SIM-8", "Teklif kabul edilmedi")
+            versions = self.offers.setdefault(day, [])
+            kept = Kept(len(versions) + 1, self._clock(), frame.body.offerDetails)
             versions.append(kept)
             if self.lose_next_answer:
                 self.lose_next_answer = False

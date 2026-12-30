@@ -144,7 +144,7 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
   "connector-accounts": {
     title: "conn.title",
     add: "conn.add",
-    defaults: { kind: "aril", enabled: true },
+    defaults: { kind: "aril", mode: "prepare", enabled: true },
     fields: [
       { name: "name", label: "md.name", type: "text", required: true },
       {
@@ -157,6 +157,22 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
       { name: "base_url", label: "conn.url", type: "text", required: true },
       { name: "user_name", label: "conn.user", type: "text", required: true, hidden: true },
       { name: "password", label: "conn.password", type: "password", hint: "conn.passwordHint" },
+      {
+        name: "party_id",
+        label: "conn.party",
+        hint: "conn.partyHint",
+        type: "select",
+        reference: "parties",
+        hidden: true,
+      },
+      {
+        name: "mode",
+        label: "conn.mode",
+        hint: "conn.modeHint",
+        type: "select",
+        required: true,
+        choices: { prepare: "conn.prepare", approve: "conn.approve" },
+      },
       { name: "enabled", label: "conn.enabled", type: "check" },
     ],
   },

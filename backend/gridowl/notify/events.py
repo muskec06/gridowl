@@ -16,6 +16,7 @@ from gridowl.forecast.models import Method
 from gridowl.jobs import service as jobs
 from gridowl.metering import service as metering
 from gridowl.notify.models import Kind
+from gridowl.offers import sending
 from gridowl.offers import service as offers
 from gridowl.offers import today as loop
 
@@ -46,6 +47,10 @@ def current(session: Session, organization_id: int, now: datetime) -> list[Event
         if now >= offer_due - NEAR and offers.approved(session, unit, tomorrow) is None:
             due = about | {"due_at": offer_due.isoformat()}
             found.append(Event(Kind.OFFER_DUE, str(unit.id), due))
+
+    for row in sending.trouble(session, organization_id, tomorrow, now):
+        about = {"day": row.day.isoformat()}
+        found.append(Event(Kind.SEND_TROUBLE, f"sending {row.id}", about))
 
     # before that hour a late reading is normal and helps nobody to know
     if now >= loop.due_at(tomorrow, targets.readings) - NEAR:

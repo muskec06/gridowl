@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 import httpx2
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gridowl.connectors import base
@@ -52,6 +53,8 @@ class _Row(BaseModel):
     user_name: str
     secret: str
     enabled: bool
+    party_id: int | None
+    mode: WriteMode
 
 
 def save_account(
@@ -66,6 +69,17 @@ def save_account(
     except ConnectorError as error:
         raise Problem(error.code, str(error), status=422, field="base_url") from None
     old = records.get_own(session, ConnectorAccount, account_id, user) if account_id else None
+    if data.kind is ConnectorKind.GOP and data.party_id is not None:
+        other = market_account(session, data.party_id)
+        if other and other is not old:
+            text = "a participant has one connection to the market"
+            raise Problem("one_market", text, field="party_id")
+    if data.mode is not WriteMode.PREPARE:
+        if data.kind is not ConnectorKind.GOP:
+            raise Problem("mode_kind", "nothing is sent to this system", status=422, field="mode")
+        if data.party_id is None:
+            text = "an offer is sent in the name of a participant"
+            raise Problem("party_missing", text, status=422, field="party_id")
     if data.password is not None:
         secret = secrets.encrypt(settings, data.password)
     elif old is None:
@@ -81,6 +95,15 @@ def save_account(
     if data.password is not None:
         audit.record(session, "change_password", "connector_account", old.id, user=user)
     return records.update(session, ConnectorAccount, old.id, row, user)
+
+
+def market_account(session: Session, party_id: int) -> ConnectorAccount | None:
+    """The participant's connection to the day-ahead market."""
+    query = select(ConnectorAccount).where(
+        ConnectorAccount.party_id == party_id,
+        ConnectorAccount.kind == ConnectorKind.GOP,
+    )
+    return session.scalars(query.order_by(ConnectorAccount.id)).first()
 
 
 def make_http() -> httpx2.Client:

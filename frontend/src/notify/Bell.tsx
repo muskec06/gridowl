@@ -17,6 +17,7 @@ const LOOK: Record<Kind, { icon: typeof Clock; colour: string }> = {
   readings_late: { icon: Clock, colour: "text-wait" },
   job_failed: { icon: CircleAlert, colour: "text-fail" },
   offer_due: { icon: CircleAlert, colour: "text-fail" },
+  send_trouble: { icon: CircleAlert, colour: "text-fail" },
 };
 
 /** Where the matter is dealt with. */
@@ -29,6 +30,8 @@ export function placeOf({ kind, data }: Notification): string {
       return "/jobs";
     case "offer_due":
       return `/offers${unitDay}`;
+    case "send_trouble":
+      return `/offers?day=${data.day}`;
     default:
       return `/forecast${unitDay}`;
   }
