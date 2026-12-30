@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     secret_key: str = ""
     # host:port values a connector may call; only the simulators for now (D-003)
     connector_hosts: list[str] = ["127.0.0.1:8100", "localhost:8100"]
+    scheduler_enabled: bool = True
     session_idle_hours: int = 12
     session_max_days: int = 7
 

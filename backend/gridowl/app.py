@@ -2,7 +2,11 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Application factory."""
 
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from fastapi import APIRouter, Depends, FastAPI
+from fastapi.concurrency import run_in_threadpool
 
 from gridowl import __version__
 from gridowl.connectors import api as connectors_api
@@ -11,8 +15,21 @@ from gridowl.core import errors, export
 from gridowl.core.auth import LoginThrottle, current_user
 from gridowl.core.db import make_engine, make_session_factory
 from gridowl.core.spa import mount_frontend
+from gridowl.job_kinds import JOB_KINDS
+from gridowl.jobs import api as jobs_api
+from gridowl.jobs.scheduler import Scheduler
 from gridowl.metering import api as metering_api
 from gridowl.settings import Settings, get_settings
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    scheduler: Scheduler | None = app.state.scheduler
+    if scheduler:
+        scheduler.start()
+    yield
+    if scheduler:
+        await run_in_threadpool(scheduler.stop)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -24,9 +41,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url="/api/docs" if development else None,
         redoc_url=None,
         openapi_url="/api/openapi.json" if development else None,
+        lifespan=_lifespan,
     )
     app.state.settings = settings
-    app.state.session_factory = make_session_factory(make_engine(settings.database_url))
+    factory = make_session_factory(make_engine(settings.database_url))
+    app.state.session_factory = factory
+    app.state.scheduler = (
+        Scheduler(factory, JOB_KINDS, settings) if settings.scheduler_enabled else None
+    )
     app.state.login_throttle = LoginThrottle()
 
     errors.install(app)
@@ -34,7 +56,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(core_api.public_router, prefix="/api")
     # everything registered here needs a signed-in user
     protected = APIRouter(prefix="/api", dependencies=[Depends(current_user)])
-    for router in (core_api.router, export.router, metering_api.router, connectors_api.router):
+    for router in (
+        core_api.router,
+        export.router,
+        metering_api.router,
+        connectors_api.router,
+        jobs_api.router,
+    ):
         protected.include_router(router)
     app.include_router(protected)
 

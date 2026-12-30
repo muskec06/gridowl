@@ -34,7 +34,6 @@ def login(body: LoginRequest, request: Request, response: Response, session: Ses
         throttle.failed(key)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "wrong e-mail or password")
     throttle.succeeded(key)
-    auth.delete_expired(session, settings)
     user, token = result
     response.set_cookie(
         auth.COOKIE,

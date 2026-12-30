@@ -9,15 +9,14 @@ import type { PageKey } from "@/shell/nav";
 import { Card, Page } from "@/shell/Page";
 
 /** Pages of the menu that are not built yet. */
-export type PlannedKey = Exclude<PageKey, "meters" | "settings">;
+export type PlannedKey = Exclude<PageKey, "jobs" | "meters" | "settings">;
 
 /** A page of the menu whose content comes in a later phase. */
 export function PlaceholderPage({ page }: { page: { key: PlannedKey; icon: LucideIcon } }) {
   const { t, locale } = usePreferences();
   const [day] = useDeliveryDay();
-  const daily = page.key !== "jobs";
   return (
-    <Page title={t(`nav.${page.key}`)} subtitle={daily ? formatDay(day, locale) : undefined}>
+    <Page title={t(`nav.${page.key}`)} subtitle={formatDay(day, locale)}>
       <Card>
         <EmptyState
           icon={page.icon}

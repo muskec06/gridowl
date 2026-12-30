@@ -5,6 +5,7 @@ import { Route, Routes } from "react-router";
 import { useMe } from "@/api/auth";
 import { ErrorState } from "@/components/ErrorState";
 import { SkeletonRows } from "@/components/Skeleton";
+import { JobsPage } from "@/pages/JobsPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MeterPage } from "@/pages/MeterPage";
 import { MetersPage } from "@/pages/MetersPage";
@@ -16,6 +17,7 @@ import { PAGES, type PageKey } from "@/shell/nav";
 import { Shell } from "@/shell/Shell";
 
 const BUILT: Partial<Record<PageKey, ReactNode>> = {
+  jobs: <JobsPage />,
   meters: <MetersPage />,
   settings: <SettingsPage />,
 };

@@ -46,6 +46,7 @@ export function explain(problem: FieldProblem, t: Translate): string {
 interface RecordFormProps {
   fields: FormField[];
   initial: Values;
+  submitLabel?: string;
   pending: boolean;
   error: Error | null;
   onSubmit: (values: Values) => void;
@@ -148,7 +149,7 @@ export function RecordForm(props: RecordFormProps) {
       <div className="sticky bottom-0 flex justify-end gap-2 border-t border-line bg-surface p-4">
         <Button onClick={onCancel}>{t("form.cancel")}</Button>
         <Button type="submit" variant="primary" disabled={pending}>
-          {t("form.save")}
+          {props.submitLabel ?? t("form.save")}
         </Button>
       </div>
     </form>

@@ -8,3 +8,10 @@
 - Run: bash scripts/demo.sh
 - Decision: D-025 (floats), D-026 (aggregator relation), D-027 (no delete, server-side Excel export).
 
+### 02-readings-store — done (056b484)
+- What exists: metering/readings.py (`HourValue`, `compare`, `store(session, meter, values, source)` → `StoreResult`, `total(...)` → `Bucket`, `values(...)`), `MeterReading`, GET /api/meters/{id}/readings and /api/readings/total (`from`, `to`, `step`).
+- Measured, five meters × one year (43 800 rows): store 0.9 s SQLite / 2.9 s PostgreSQL; totals by hour, day or month under 0.2 s on both.
+- Next step will use: `compare` for the import preview, `store` for the confirm; the caller commits and writes one audit row per import.
+- Run: cd backend && uv run pytest -q gridowl/metering
+- Decision: D-028 (versions, newest real reading wins).
+

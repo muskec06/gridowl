@@ -98,17 +98,21 @@ def sign_out(session: Session, token: str) -> None:
     session.commit()
 
 
-def delete_expired(session: Session, settings: Settings) -> None:
+def delete_expired(session: Session, settings: Settings) -> int:
+    """Delete sessions that ended by time; return how many."""
     now = utc_now()
-    session.execute(
-        delete(AuthSession).where(
+    deleted = session.scalars(
+        delete(AuthSession)
+        .where(
             or_(
                 AuthSession.last_used_at < now - timedelta(hours=settings.session_idle_hours),
                 AuthSession.created_at < now - timedelta(days=settings.session_max_days),
             )
         )
-    )
+        .returning(AuthSession.id)
+    ).all()
     session.commit()
+    return len(deleted)
 
 
 def current_user(request: Request, session: SessionDep) -> User:

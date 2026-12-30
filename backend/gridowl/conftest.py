@@ -58,6 +58,7 @@ def settings(database_url: str) -> Settings:
         frontend_dir=Path("/nonexistent"),
         secret_key=Fernet.generate_key().decode(),
         connector_hosts=["sim"],
+        scheduler_enabled=False,
     )
 
 
