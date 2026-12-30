@@ -55,3 +55,10 @@
 - Decision: D-032 (when a meter is late, what stands in).
 - Open/problem: meters that are only fed by monthly workbooks are "late" between imports; raise their arrival time (at most 168 h).
 
+### phase-1/07-meter-status-gate — done (789d32b)
+- What exists: metering/gaps.py `reading_rate`, GET /api/readings/rate, HeatStrip, meters/Portfolio.tsx, last reading per meter; sim/demo/load.py: demo.sh starts with three imported months and the portals fetched.
+- Walkthrough on demo data: import → sync → late day → fill → replacement works (`test_late_day_of_the_demo_portal`, e2e import and gaps, `demo.sh --check`).
+- Next step will use: `ConnectorAccount`-style clients in connectors/, `JobKind`, `Site.latitude/longitude`; sim/demo/weather.py has `archive` and `forecast(issued_at, …)`.
+- Run: bash scripts/demo.sh → Meters
+- Open/problem: Open-Meteo's free service is for non-commercial use; the owner decides before it is switched on.
+
