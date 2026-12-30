@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""EPİAŞ's settlement system over the demo meters. Paths and fields are assumed, as the client's.
+
+A month is published on the 8th of the next one at noon and corrected a month later. The approved
+values are those of the meters, except:
+- the first version lacks the readings of one meter, the correction has them;
+- one meter counts 2 % more from the 10th to the 14th of every month;
+- one meter has no hours on the 20th.
+"""
+
+from collections.abc import Callable
+from datetime import date, datetime, timedelta
+from functools import lru_cache
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from gridowl.connectors.epys import METERS, READINGS, VERSIONS, month_text
+from gridowl.core.time import MARKET_TZ, day_start, next_month, utc_now
+from sim.cas.app import CasSimulator
+from sim.demo import consumption, generation
+
+UNREAD, HIGHER, GAP = "90000005", "90000003", "90000004"
+LOSS = 0.02  # share of the transmission losses
+
+
+def meter_code(meter_id: str) -> str:
+    return f"DEMO-METER-{meter_id}"
+
+
+def publications(period: date) -> list[tuple[date, datetime]]:
+    """Version month and moment of each settlement of the month."""
+    found: list[tuple[date, datetime]] = []
+    version = period
+    for _ in range(2):
+        out_at = day_start(next_month(version)) + timedelta(days=7, hours=12)
+        found.append((version, out_at))
+        version = next_month(version)
+    return found
+
+
+@lru_cache(maxsize=16)
+def _readings(period: date, corrected: bool) -> list[dict[str, Any]]:
+    start, end = day_start(period), day_start(next_month(period))
+    rows: list[dict[str, Any]] = []
+
+    def add(meter_id: str, frame: Any, *, supply: bool) -> None:
+        for stamp, kwh in frame.items():
+            local = stamp.to_pydatetime().astimezone(MARKET_TZ)
+            if meter_id == GAP and local.day == 20:
+                continue
+            higher = meter_id == HIGHER and 10 <= local.day <= 14
+            mwh = float(kwh) / 1000 * (1.02 if higher else 1)
+            settled = mwh * (1 - LOSS / 2 if supply else 1 + LOSS / 2)
+            rows.append(
+                {
+                    "meterEic": meter_code(meter_id),
+                    "date": local.isoformat(),
+                    "withdrawal": 0.0 if supply else round(mwh, 6),
+                    "supply": round(mwh, 6) if supply else 0.0,
+                    "withdrawalWithLoss": 0.0 if supply else round(settled, 6),
+                    "supplyWithLoss": round(settled, 6) if supply else 0.0,
+                }
+            )
+
+    for meter in consumption.METERS:
+        if corrected or meter.meter_id != UNREAD:
+            frame = consumption.consumption(meter.meter_id, start, end)
+            add(meter.meter_id, frame["consumption_kwh"], supply=False)
+    for plant in generation.PLANTS:
+        frame = generation.generation(plant.plant_id, start, end)
+        add(plant.plant_id, frame["generation_kwh"], supply=True)
+    return rows
+
+
+class EpysSimulator:
+    def __init__(self, cas: CasSimulator, clock: Callable[[], datetime] = utc_now) -> None:
+        self._cas = cas
+        self._clock = clock
+        self.republished: dict[date, datetime] = {}  # a month's first version came out again
+        self.requests: list[str] = []
+        self.app = self._make_app()
+
+    def _versions(self, period: date) -> dict[date, datetime]:
+        out = dict(publications(period))
+        if period in self.republished:
+            out[period] = self.republished[period]
+        return {version: at for version, at in out.items() if at <= self._clock()}
+
+    def _answer(self, path: str, body: dict[str, Any]) -> list[dict[str, Any]]:
+        period = datetime.fromisoformat(body["period"]).date()
+        versions = self._versions(period)
+        if path == VERSIONS:
+            return [
+                {
+                    "period": month_text(period),
+                    "version": month_text(version),
+                    "publishedAt": at.astimezone(MARKET_TZ).isoformat(),
+                }
+                for version, at in versions.items()
+            ]
+        version = datetime.fromisoformat(body["version"]).date()
+        if version not in versions:
+            raise ValueError("no such version")
+        corrected = version > period
+        if path == READINGS:
+            return _readings(period, corrected)
+        ids = [meter.meter_id for meter in consumption.METERS]
+        ids += [plant.plant_id for plant in generation.PLANTS]
+        return [{"meterEic": meter_code(one), "read": corrected or one != UNREAD} for one in ids]
+
+    def _make_app(self) -> FastAPI:
+        app = FastAPI()
+
+        @app.post("/{path:path}")
+        async def ask(path: str, request: Request) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]
+            if not self._cas.knows(request.headers.get("TGT")):
+                return JSONResponse({"message": "TGT"}, status_code=401)
+            if path not in (VERSIONS, METERS, READINGS):
+                return JSONResponse({"message": "path"}, status_code=404)
+            self.requests.append(path)
+            body: dict[str, Any] = await request.json()
+            try:
+                rows = self._answer(path, body)
+                number, size = int(body["page"]["number"]), int(body["page"]["size"])
+            except (ValueError, KeyError, TypeError) as error:
+                return JSONResponse({"message": str(error)}, status_code=400)
+            page = {"number": number, "size": size, "total": len(rows)}
+            return JSONResponse({"items": rows[(number - 1) * size : number * size], "page": page})
+
+        return app

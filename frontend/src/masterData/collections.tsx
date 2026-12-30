@@ -128,6 +128,7 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
         choices: { excel: "md.sourceExcel", aril: "md.sourceAril" },
       },
       { name: "serial", label: "md.serial", type: "text", hidden: true },
+      { name: "code", label: "md.eic", hint: "md.meterEicHint", type: "text", hidden: true },
       {
         name: "multiplier",
         hint: "md.multiplierHint",
@@ -166,7 +167,7 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
         label: "conn.kind",
         type: "select",
         required: true,
-        choices: { aril: "conn.aril", gop: "conn.gop", tpys: "conn.tpys" },
+        choices: { aril: "conn.aril", gop: "conn.gop", tpys: "conn.tpys", epys: "conn.epys" },
       },
       { name: "base_url", label: "conn.url", type: "text", required: true },
       { name: "user_name", label: "conn.user", type: "text", required: true, hidden: true },

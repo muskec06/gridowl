@@ -329,5 +329,37 @@ class ScheduleGateway(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class SettlementVersion:
+    """One settlement of an invoice period. A later version is a retroactive correction (GDDK)."""
+
+    period: date  # first day of the month that is settled
+    version: date  # first day of the month in whose settlement it was made
+    published_at: datetime
+
+
+@dataclass(frozen=True)
+class ApprovedHour:
+    start: datetime
+    consumption_mwh: float
+    generation_mwh: float
+    # with the share of the transmission losses, as it is settled
+    settled_consumption_mwh: float
+    settled_generation_mwh: float
+
+
+@dataclass(frozen=True)
+class ApprovedMeter:
+    code: str  # EIC
+    read: bool  # False: the period is settled without readings of this meter
+    hours: list[ApprovedHour]
+
+
 class SettlementSource(Protocol):
-    def approved_readings(self, unit_code: str, first: date, last: date) -> list[MeterReading]: ...
+    def versions(self, period: date) -> list[SettlementVersion]:
+        """What was published for the month, oldest first."""
+        ...
+
+    def approved_meters(self, version: SettlementVersion) -> list[ApprovedMeter]:
+        """All meters of the participant."""
+        ...

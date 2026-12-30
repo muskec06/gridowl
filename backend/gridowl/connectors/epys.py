@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""Client of the EPİAŞ settlement system (docs/integrations/epys.md). It only reads.
+
+The service's documentation is not public any more: every path and field name here is ASSUMED.
+"""
+
+import math
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from gridowl.connectors import base
+from gridowl.connectors.base import (
+    ApprovedHour,
+    ApprovedMeter,
+    ConnectorError,
+    SettlementVersion,
+)
+from gridowl.connectors.cas import CasClient
+from gridowl.core.time import MARKET_TZ, day_start, next_month, to_utc
+
+PAGE = 5000  # rows
+HOUR = timedelta(hours=1)
+VERSIONS, METERS, READINGS = (
+    "v1/settlement/versions",
+    "v1/metering/meters",
+    "v1/metering/approved-readings",
+)
+
+
+def month_text(month: date) -> str:
+    return day_start(month).astimezone(MARKET_TZ).isoformat()
+
+
+def _month(text: str) -> date:
+    local = to_utc(datetime.fromisoformat(text)).astimezone(MARKET_TZ)
+    if day_start(local.date()) != local or local.day != 1:
+        raise ValueError("not the start of a month")
+    return local.date()
+
+
+def _energy(row: dict[str, Any], name: str) -> float:
+    value = row[name]
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise TypeError(name)
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(name)
+    return float(value)
+
+
+class EpysClient:
+    """`SettlementSource` for one participant."""
+
+    def __init__(self, url: str, cas: CasClient) -> None:
+        self._url = url.rstrip("/")
+        self._cas = cas
+
+    def _rows(self, path: str, **body: str) -> list[dict[str, Any]]:
+        """All pages."""
+        rows: list[dict[str, Any]] = []
+        number = 1
+        while True:
+            page = {"number": number, "size": PAGE}
+            response = self._cas.post_json(f"{self._url}/{path}", {**body, "page": page})
+            if response.status_code != 200:
+                raise ConnectorError(base.REFUSED, f"{path}: status {response.status_code}")
+            try:
+                answer: dict[str, Any] = response.json()
+                items: list[dict[str, Any]] = answer["items"]
+                total = int(answer["page"]["total"])
+                rows += items
+            except (ValueError, KeyError, TypeError):
+                raise self._bad(path) from None
+            if len(rows) == total:
+                return rows
+            if not items or len(rows) > total:
+                raise self._bad(path)
+            number += 1
+
+    @staticmethod
+    def _bad(path: str) -> ConnectorError:
+        return ConnectorError(base.BAD_ANSWER, f"{path}: unexpected answer")
+
+    def versions(self, period: date) -> list[SettlementVersion]:
+        found: list[SettlementVersion] = []
+        rows = self._rows(VERSIONS, period=month_text(period))
+        try:
+            for row in rows:
+                published = to_utc(datetime.fromisoformat(row["publishedAt"]))
+                one = SettlementVersion(_month(row["period"]), _month(row["version"]), published)
+                if one.period != period or one.version < period:
+                    raise ValueError("another period")
+                found.append(one)
+            if len({one.version for one in found}) != len(found):
+                raise ValueError("a version twice")
+        except (ValueError, KeyError, TypeError):
+            raise self._bad(VERSIONS) from None
+        return sorted(found, key=lambda one: one.version)
+
+    def approved_meters(self, version: SettlementVersion) -> list[ApprovedMeter]:
+        month = {"period": month_text(version.period), "version": month_text(version.version)}
+        start, end = day_start(version.period), day_start(next_month(version.period))
+        meters: dict[str, ApprovedMeter] = {}
+        try:
+            for row in self._rows(METERS, **month):
+                code, read = row["meterEic"], row["read"]
+                if not isinstance(code, str) or not code or not isinstance(read, bool):
+                    raise TypeError("meter")
+                if code in meters:
+                    raise ValueError("a meter twice")
+                meters[code] = ApprovedMeter(code, read, [])
+            seen: set[tuple[str, datetime]] = set()
+            for row in self._rows(READINGS, **month):
+                hour = to_utc(datetime.fromisoformat(row["date"]))
+                meter = meters[row["meterEic"]]
+                whole = (hour - start) % HOUR == timedelta(0)
+                if not start <= hour < end or not whole or (meter.code, hour) in seen:
+                    raise ValueError("unexpected hour")
+                seen.add((meter.code, hour))
+                meter.hours.append(
+                    ApprovedHour(
+                        hour,
+                        _energy(row, "withdrawal"),
+                        _energy(row, "supply"),
+                        _energy(row, "withdrawalWithLoss"),
+                        _energy(row, "supplyWithLoss"),
+                    )
+                )
+        except (ValueError, KeyError, TypeError):
+            raise self._bad(READINGS) from None
+        for meter in meters.values():
+            meter.hours.sort(key=lambda hour: hour.start)
+        return list(meters.values())

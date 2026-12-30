@@ -12,12 +12,11 @@ import httpx2
 from gridowl.connectors import base
 from gridowl.connectors.base import ConnectorError, DirectionHour, MarketPrice, SystemDirection
 from gridowl.connectors.cas import CasClient
-from gridowl.connectors.http import Sleep, send
+from gridowl.connectors.http import Sleep
 from gridowl.core.time import MARKET_TZ, day_start, to_utc
 
 _CHUNK = timedelta(days=31)
 _DAY = timedelta(days=1)
-_NEEDS_LOGIN = (301, 302, 401)  # the guide speaks of a redirect without a ticket
 
 
 def _start(row: dict[str, Any]) -> datetime:
@@ -58,24 +57,8 @@ class TransparencyClient:
         self._http = http
         self._sleep = sleep
 
-    def _post(self, path: str, body: dict[str, str]) -> httpx2.Response:
-        for _ in range(2):
-            ticket = self._cas.ticket()
-            response = send(
-                self._http,
-                "POST",
-                f"{self._url}/v1/markets/{path}",
-                self._sleep,
-                json=body,
-                headers={"TGT": ticket, "Accept": "application/json"},
-            )
-            if response.status_code not in _NEEDS_LOGIN:
-                return response
-            self._cas.forget(ticket)
-        raise ConnectorError(base.LOGIN_REFUSED, "a new ticket was refused")
-
     def _rows(self, path: str, **body: str) -> list[tuple[datetime, dict[str, Any]]]:
-        response = self._post(path, body)
+        response = self._cas.post_json(f"{self._url}/v1/markets/{path}", body)
         if response.status_code != 200:
             raise ConnectorError(base.REFUSED, f"{path}: status {response.status_code}")
         try:

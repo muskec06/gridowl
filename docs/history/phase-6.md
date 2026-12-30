@@ -27,3 +27,10 @@ Left in 05: contract tests and one schedule on the test system, error codes.
 - Decision: D-060, D-061.
 - Open/problem: an EAK below a KGÜP that TPYS already holds is not stopped; whether TPYS accepts it is unknown (step 03).
 
+### phase-6/02b-send-schedule-page — done (d3dbd0c)
+- What exists: `notices/SystemNotices` (on the plan page and, for a consumption unit, the offers page), `notices/NoticeDialog`, `components/SendConfirm` (`Obstacles`, `TypeToSend`; the offer dialog uses it too), `api/systemNotice.ts`, step `notified` in offers/today.py, notification `notice_trouble`.
+- Next step will use: `schedules.service.latest/at_tpys/wanted/trouble`, `NoticeKind.AVAILABILITY`, `generation.service.unit_availability`, `Shortfall`.
+- Run: `cd frontend && npx playwright test notices --trace off`
+- Decision: none.
+- Open/problem: the page check uses made answers, because the simulated TPYS keeps its windows of the day; the way through the API is covered by gridowl/schedules/tests.
+

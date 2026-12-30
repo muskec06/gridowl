@@ -38,6 +38,7 @@ from sim.aril.app import PASSWORD, USER
 from sim.demo.consumption import METERS
 from sim.demo.generation import PLANTS
 from sim.demo.weather import LATITUDE, LONGITUDE
+from sim.epys.app import meter_code
 
 
 def _portal(
@@ -86,6 +87,7 @@ def seed_master_data(session: Session, user: User, settings: Settings) -> bool:
                 name=demo.name,
                 external_id=demo.meter_id,
                 serial=f"S{demo.meter_id}",
+                code=meter_code(demo.meter_id),
                 kind=Direction.CONSUMPTION,
                 source=ReadingSource.EXCEL,
                 site_id=site.id,
@@ -116,6 +118,7 @@ def seed_master_data(session: Session, user: User, settings: Settings) -> bool:
                 name=f"{plant.name} meter",
                 external_id=plant.plant_id,
                 serial=f"S{plant.plant_id}",
+                code=meter_code(plant.plant_id),
                 kind=Direction.GENERATION,
                 source=ReadingSource.ARIL,
                 site_id=site.id,

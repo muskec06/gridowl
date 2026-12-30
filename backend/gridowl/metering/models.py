@@ -98,6 +98,7 @@ class Meter(OwnedRecord):
     name: Mapped[str] = mapped_column(String(200))
     external_id: Mapped[str] = mapped_column(String(64))  # id in the metering portal
     serial: Mapped[str | None] = mapped_column(String(64))
+    code: Mapped[str | None] = mapped_column(String(32))  # EIC, its name in the settlement
     kind: Mapped[Direction] = mapped_column(str_enum(Direction))
     source: Mapped[ReadingSource] = mapped_column(str_enum(ReadingSource))
     multiplier: Mapped[float] = mapped_column(default=1.0)

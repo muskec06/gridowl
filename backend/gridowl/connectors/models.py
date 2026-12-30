@@ -18,10 +18,13 @@ class ConnectorKind(StrEnum):
     ARIL = "aril"  # metering portal
     GOP = "gop"  # EPİAŞ day-ahead market, signed in through CAS
     TPYS = "tpys"  # TEİAŞ balancing market: schedules and availability
+    EPYS = "epys"  # EPİAŞ settlement, signed in through CAS
 
 
 # systems to which something can be sent, in the name of a participant
 SENDING_KINDS = frozenset({ConnectorKind.GOP, ConnectorKind.TPYS})
+# systems in which every participant has a user of its own
+PARTICIPANT_KINDS = SENDING_KINDS | {ConnectorKind.EPYS}
 
 
 class ConnectorAccount(OwnedRecord):

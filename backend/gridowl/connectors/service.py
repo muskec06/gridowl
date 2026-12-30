@@ -21,12 +21,19 @@ from gridowl.connectors.base import (
     OfferGateway,
     RemoteMeter,
     ScheduleGateway,
+    SettlementSource,
     WeatherSource,
     WriteMode,
 )
 from gridowl.connectors.cas import CasClient, TicketStore
+from gridowl.connectors.epys import EpysClient
 from gridowl.connectors.gop import GopClient
-from gridowl.connectors.models import SENDING_KINDS, ConnectorAccount, ConnectorKind
+from gridowl.connectors.models import (
+    PARTICIPANT_KINDS,
+    SENDING_KINDS,
+    ConnectorAccount,
+    ConnectorKind,
+)
 from gridowl.connectors.openmeteo import OpenMeteoClient
 from gridowl.connectors.schemas import AccountIn
 from gridowl.connectors.smtp import SmtpNotifier
@@ -71,7 +78,10 @@ def save_account(
     except ConnectorError as error:
         raise Problem(error.code, str(error), status=422, field="base_url") from None
     old = records.get_own(session, ConnectorAccount, account_id, user) if account_id else None
-    if data.kind in SENDING_KINDS and data.party_id is not None:
+    if data.kind is ConnectorKind.EPYS and data.party_id is None:
+        text = "it is read for a participant"
+        raise Problem("party_missing", text, status=422, field="party_id")
+    if data.kind in PARTICIPANT_KINDS and data.party_id is not None:
         other = market_account(session, data.party_id, data.kind)
         if other and other is not old:
             text = "a participant has one connection to each system"
@@ -181,6 +191,14 @@ def schedule_gateway(
         raise ConnectorError("connector_kind", "this connection takes no schedules")
     with _using(account, settings) as (password, http):
         yield TpysClient(account.base_url, account.user_name, password, http, mode)
+
+
+@contextmanager
+def settlement_source(account: ConnectorAccount, settings: Settings) -> Generator[SettlementSource]:
+    if account.kind is not ConnectorKind.EPYS:
+        raise ConnectorError("connector_kind", "this connection has no settlement data")
+    with _using(account, settings) as (password, http):
+        yield EpysClient(account.base_url, _market_cas(account, password, http, settings))
 
 
 def test_account(

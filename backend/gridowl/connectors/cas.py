@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
 from threading import Lock
+from typing import Any
 
 import httpx2
 
@@ -21,6 +22,7 @@ from gridowl.connectors.http import Sleep, send
 # seconds; at the market services a TGT ends 45 minutes after its last use, at the Transparency
 # platform two hours after it was made
 _IDLE, _KEEP = 40 * 60.0, 115 * 60.0
+_NEEDS_LOGIN = (301, 302, 401)  # the guide speaks of a redirect without a ticket
 _HEADERS = {"Accept": "text/plain"}
 
 
@@ -121,4 +123,15 @@ class CasClient:
                     base.BAD_ANSWER, f"service ticket: status {response.status_code}"
                 )
             return answer
+        raise ConnectorError(base.LOGIN_REFUSED, "a new ticket was refused")
+
+    def post_json(self, url: str, body: dict[str, Any]) -> httpx2.Response:
+        """A request to a service that takes the TGT itself, not a service ticket."""
+        for _ in range(2):
+            ticket = self.ticket()
+            headers = {"TGT": ticket, "Accept": "application/json"}
+            response = send(self._http, "POST", url, self._sleep, json=body, headers=headers)
+            if response.status_code not in _NEEDS_LOGIN:
+                return response
+            self.forget(ticket)
         raise ConnectorError(base.LOGIN_REFUSED, "a new ticket was refused")

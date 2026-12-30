@@ -561,7 +561,7 @@ export const tr: Record<MessageKey, string> = {
   "error.connector_unknown": "İstek gönderildi ama açık bir yanıt gelmedi. Önce piyasadaki teklife bakın; ondan önce yeniden göndermeyin.",
   "error.connector_prepare_only": "Bu bağlantı yalnızca dosya hazırlar, gönderim yapmaz.",
   "conn.party": "Piyasa katılımcısı",
-  "conn.partyHint": "GÖP ve TPYS: adına gönderim yapılan tüzel kişi.",
+  "conn.partyHint": "GÖP, TPYS ve EPYS: kullanıcının bağlı olduğu tüzel kişi.",
   "conn.mode": "Gönderim",
   "conn.modeHint": "Onayla seçilirse her gönderimi bir kişi yapar; kendiliğinden bir şey gitmez.",
   "conn.prepare": "Yalnızca dosya",
@@ -695,4 +695,8 @@ export const tr: Record<MessageKey, string> = {
   "instruction.shared": "Birimde birden çok santral var; bu nedenle bu santralin planı talimatsız gösterilir.",
   "market.operatorDiffers": "TPYS'deki SMF ya da sistem yönü farklı. Saatler: {hours}",
   "market.operatorFirst": "{hour}: TPYS'de {price}",
+  "job.settlement-data": "Onaylı sayaç verilerini al",
+  "conn.epys": "EPİAŞ uzlaştırma (EPYS)",
+  "md.meterEicHint": "Sayacı EPYS'deki onaylı verilerle eşler.",
+  "count.versions": "yeni sürüm",
 };

@@ -41,6 +41,7 @@ export interface Meter {
   name: string;
   external_id: string;
   serial: string | null;
+  code: string | null;
   kind: Direction;
   source: "excel" | "aril";
   multiplier: number;
@@ -66,7 +67,7 @@ export interface Plant {
 export interface ConnectorAccount {
   id: number;
   name: string;
-  kind: "aril" | "gop" | "tpys";
+  kind: "aril" | "gop" | "tpys" | "epys";
   base_url: string;
   user_name: string;
   enabled: boolean;

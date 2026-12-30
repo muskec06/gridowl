@@ -84,6 +84,7 @@ class MeterIn(BaseModel):
     name: Name
     external_id: Identifier
     serial: Code = None
+    code: Code = None
     kind: Direction
     source: ReadingSource
     multiplier: float = Field(default=1.0, gt=0, le=1_000_000)

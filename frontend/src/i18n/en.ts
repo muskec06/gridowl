@@ -559,7 +559,7 @@ export const en = {
   "error.connector_unknown": "The system was asked, but no clear answer came. Look at the market first; do not send again before that.",
   "error.connector_prepare_only": "This connection prepares files only; it does not send.",
   "conn.party": "Participant",
-  "conn.partyHint": "GÖP and TPYS: the legal entity in whose name it is sent.",
+  "conn.partyHint": "GÖP, TPYS and EPYS: the legal entity to which the user belongs.",
   "conn.mode": "Sending",
   "conn.modeHint": "With approval, a person sends each one; nothing goes out by itself.",
   "conn.prepare": "Files only",
@@ -693,6 +693,10 @@ export const en = {
   "instruction.shared": "The unit has several plants, so the plan of this one is shown without the instructions.",
   "market.operatorDiffers": "TPYS has another SMF or direction. Hours: {hours}",
   "market.operatorFirst": "{hour}: {price} at TPYS",
+  "job.settlement-data": "Fetch approved meter data",
+  "conn.epys": "EPİAŞ settlement (EPYS)",
+  "md.meterEicHint": "Links the meter with the approved data of EPYS.",
+  "count.versions": "new versions",
 } as const;
 
 export type MessageKey = keyof typeof en;

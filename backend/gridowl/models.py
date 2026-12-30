@@ -13,6 +13,7 @@ from gridowl.metering import models as metering
 from gridowl.notify import models as notify
 from gridowl.offers import models as offers
 from gridowl.schedules import models as schedules
+from gridowl.settlement import models as settlement
 from gridowl.weather import models as weather
 
 __all__ = [
@@ -27,5 +28,6 @@ __all__ = [
     "notify",
     "offers",
     "schedules",
+    "settlement",
     "weather",
 ]

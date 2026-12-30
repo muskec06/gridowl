@@ -14,6 +14,7 @@ from gridowl.core.time import utc_now
 from sim.aril.app import Clock, create_portal, meter_owner, plant_owner
 from sim.cas.app import CasSimulator
 from sim.demo import consumption, generation
+from sim.epys.app import EpysSimulator
 from sim.gop.app import GopSimulator
 from sim.mail.server import KeptMessage, MailSimulator
 from sim.openmeteo.app import create_weather
@@ -44,6 +45,8 @@ def create_app(clock: Clock = utc_now) -> FastAPI:
     app.mount("/cas", cas.app)
     gop = app.state.gop = GopSimulator(cas, clock)
     app.mount("/gop-servis", gop.app)
+    epys = app.state.epys = EpysSimulator(cas, clock)
+    app.mount("/epys", epys.app)
     tpys = app.state.tpys = TpysSimulator(clock)
     app.mount("/tpys", tpys.app)
     app.mount("/transparency", create_transparency(cas, clock))

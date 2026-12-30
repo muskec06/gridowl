@@ -38,3 +38,8 @@ def market_day_period(instant: datetime) -> tuple[date, int]:
     """Market day and period (1..24) that contain an instant."""
     local = to_utc(instant).astimezone(MARKET_TZ)
     return local.date(), local.hour + 1
+
+
+def next_month(month: date) -> date:
+    """First day of the month after the one that holds the day."""
+    return (month.replace(day=1) + timedelta(days=32)).replace(day=1)
