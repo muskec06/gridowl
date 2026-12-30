@@ -104,6 +104,21 @@ class MeterStatusOut(BaseModel):
     since: datetime | None
 
 
+class DayRateOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    day: date
+    due: int
+    arrived: int
+
+
+class MeterRateOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    meter_id: int
+    days: list[DayRateOut]
+
+
 class PlantIn(BaseModel):
     name: Name
     technology: Technology

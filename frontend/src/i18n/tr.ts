@@ -256,4 +256,12 @@ export const tr: Record<MessageKey, string> = {
   "late.never": "hiç okuma gelmedi",
   "md.arrival": "Geliş süresi (saat)",
   "md.arrivalHint": "Saatinden bu kadar sonra gelmeyen okuma gecikmiş sayılır; gelene kadar yerine doldurma değeri kullanılır.",
+  "portfolio.consumption": "Toplam tüketim",
+  "portfolio.generation": "Toplam üretim",
+  "portfolio.complete": "Tam",
+  "portfolio.incomplete": "{hours} saat gelmedi",
+  "heat.title": "Gün gün gelen okumalar",
+  "heat.none": "Hiç",
+  "heat.all": "Tümü",
+  "readings.last": "Son okuma",
 };

@@ -44,5 +44,28 @@ export const useMeterStatus = () =>
     queryFn: () => api<MeterStatus[]>("/meters/status"),
   });
 
+export interface MeterRate {
+  meter_id: number;
+  /** Hours whose reading should have arrived, and those that have. */
+  days: { day: string; due: number; arrived: number }[];
+}
+
+/** Longest range of the reading rate. */
+export const RATE_DAYS = 400;
+
+export const useReadingRate = (range: DayRange) =>
+  useQuery({
+    ...shared,
+    queryKey: ["readings", "rate", range],
+    queryFn: () => api<MeterRate[]>(`/readings/rate?${query(range)}`),
+  });
+
+export const useTotalReadings = (kind: Direction, range: DayRange, step: Step) =>
+  useQuery({
+    ...shared,
+    queryKey: ["readings", "total", kind, range, step],
+    queryFn: () => api<Bucket[]>(`/readings/total?${query(range)}&kind=${kind}&step=${step}`),
+  });
+
 export const energy = (bucket: Bucket, kind: Direction) =>
   kind === "consumption" ? bucket.consumption_mwh : bucket.generation_mwh;

@@ -218,6 +218,17 @@ def total_readings(
     return [schemas.BucketOut.model_validate(b) for b in buckets]
 
 
+@router.get("/readings/rate")
+def reading_rate(
+    first: FirstDay, last: LastDay, user: CurrentUser, session: SessionDep
+) -> list[schemas.MeterRateOut]:
+    """Hours due and arrived per active meter and market day."""
+    _check_range(first, last, readings.Step.HOUR)
+    active = [m for m in records.list_own(session, Meter, user) if m.active]
+    rows = gaps.reading_rate(session, active, first, last, utc_now())
+    return [schemas.MeterRateOut.model_validate(r) for r in rows]
+
+
 MAX_FILES = 100
 MAX_FILE_BYTES = 5_000_000
 

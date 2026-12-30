@@ -6,9 +6,9 @@ for (const theme of ["dark", "light"] as const) {
   test(`meters: list, detail and form in the ${theme} theme`, async ({ page }) => {
     await page.addInitScript((value) => localStorage.setItem("gridowl.theme", value), theme);
     await page.goto("/meters");
-    await expect(page.getByRole("table").getByRole("link", { name: "Demo Mall" })).toBeVisible();
+    await expect(page.getByRole("table").last().getByRole("link", { name: "Demo Mall" })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/meters-${theme}.png` });
-    await page.getByRole("table").getByRole("link", { name: "Demo Mall" }).click();
+    await page.getByRole("table").last().getByRole("link", { name: "Demo Mall" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Demo Mall" })).toBeVisible();
     await expect(page.getByText("90000001", { exact: true })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/meter-${theme}.png` });
@@ -37,7 +37,7 @@ test("filter and sort live in the address, export gives a workbook", async ({ pa
   await page.goto("/meters");
   await page.getByRole("searchbox").fill("demo m");
   await expect(page).toHaveURL(/meters\.q=demo/);
-  await expect(page.getByRole("row")).toHaveCount(2);
+  await expect(page.getByRole("table").last().getByRole("row")).toHaveCount(2);
   await page.getByRole("button", { name: "Ad", exact: true }).click();
   await expect(page).toHaveURL(/meters\.sort=name/);
   const download = page.waitForEvent("download");

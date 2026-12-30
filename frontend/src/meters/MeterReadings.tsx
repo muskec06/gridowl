@@ -13,7 +13,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { TimeSeriesChart } from "@/components/TimeSeriesChart";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { stepFor, useDayRange } from "@/lib/range";
-import { isProvisional, QUALITY, qualityOf } from "@/meters/quality";
+import { arrivedSpan, isProvisional, QUALITY, qualityOf, stepOf } from "@/meters/quality";
 import { usePreferences } from "@/preferences";
 import { Card } from "@/shell/Page";
 
@@ -95,20 +95,16 @@ function ReadingTable({ buckets, meter, step }: { buckets: Bucket[]; meter: Mete
 export function MeterReadings({ meter }: { meter: Meter }) {
   const { t } = usePreferences();
   const [range, setRange] = useDayRange();
-  const step = stepFor(range);
-  const readings = useMeterReadings(meter.id, range, step);
+  const readings = useMeterReadings(meter.id, range, stepFor(range));
 
   let content = <SkeletonRows rows={8} />;
   if (readings.isError) content = <ErrorState onRetry={() => void readings.refetch()} />;
   else if (readings.data) {
     // hours to come and hours before the first reading are not rows
-    const arrived = readings.data.filter((bucket) => bucket.present > 0);
-    const first = readings.data.indexOf(arrived[0] as Bucket);
-    const last = readings.data.indexOf(arrived.at(-1) as Bucket);
-    const buckets = readings.data.slice(first, last + 1);
-    // the step belongs to the data shown, which may still be that of the former range
-    const shownStep = readings.isPlaceholderData ? stepOf(readings.data) : step;
-    content = arrived.length ? (
+    const buckets = arrivedSpan(readings.data);
+    // the data shown may still be that of the former range
+    const shownStep = stepOf(readings.data);
+    content = buckets.length ? (
       <div className={readings.isPlaceholderData ? "opacity-60" : ""}>
         <EnergyChart buckets={buckets} kind={meter.kind} step={shownStep} />
         <div className="border-t border-line">
@@ -125,10 +121,4 @@ export function MeterReadings({ meter }: { meter: Meter }) {
       <Card>{content}</Card>
     </>
   );
-}
-
-function stepOf(buckets: Bucket[]): Step {
-  const expected = buckets[0]?.expected ?? 1;
-  if (expected === 1) return "hour";
-  return expected === 24 ? "day" : "month";
 }

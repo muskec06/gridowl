@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Late readings: who is late, and the stand-in values until they arrive (D-010, D-032)."""
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -9,7 +10,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from gridowl.core.time import day_start, to_utc
+from gridowl.core.time import day_start, market_day_period, to_utc
 from gridowl.metering import readings
 from gridowl.metering.models import Meter, MeterReading, Quality
 from gridowl.metering.readings import HourValue
@@ -95,3 +96,54 @@ def status(session: Session, meters: Sequence[Meter], now: datetime) -> list[Met
         late = awaited is None or awaited < due_until(meter, now)
         result.append(MeterStatus(meter.id, hour, late, awaited if late else None))
     return result
+
+
+@dataclass(frozen=True)
+class DayRate:
+    day: date
+    due: int  # hours whose reading should have arrived
+    arrived: int  # those of them that have; stand-ins do not count
+
+
+@dataclass(frozen=True)
+class MeterRate:
+    meter_id: int
+    days: list[DayRate]
+
+
+def reading_rate(
+    session: Session, meters: Sequence[Meter], first: date, last: date, now: datetime
+) -> list[MeterRate]:
+    """How much of each market day first..last has arrived, per meter."""
+    r = MeterReading
+    rows = session.execute(
+        select(r.meter_id, r.hour).where(
+            r.meter_id.in_([m.id for m in meters]),
+            r.current,
+            r.quality.in_(_REAL),
+            r.hour >= day_start(first),
+            r.hour < day_start(last + DAY),
+        )
+    )
+    edges = {meter.id: due_until(meter, now) for meter in meters}
+    day_of: dict[datetime, date] = {}  # the same hours come back for every meter
+    arrived: Counter[tuple[int, date]] = Counter()
+    for meter_id, hour in rows:
+        if hour < edges[meter_id]:
+            day = day_of.get(hour) or day_of.setdefault(hour, market_day_period(hour)[0])
+            arrived[meter_id, day] += 1
+    days = [first + timedelta(days=n) for n in range((last - first).days + 1)]
+    return [
+        MeterRate(
+            meter.id,
+            [
+                DayRate(
+                    day,
+                    max(0, min(24, (edges[meter.id] - day_start(day)) // HOUR)),
+                    arrived[meter.id, day],
+                )
+                for day in days
+            ],
+        )
+        for meter in meters
+    ]

@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Mustafa Keceli
 import {
   type ColumnDef,
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getSortedRowModel,
@@ -214,8 +213,10 @@ export function DataTable<T>(props: DataTableProps<T>) {
                       key={cell.id}
                       className={`whitespace-nowrap px-3 py-2 first:pl-4 last:pr-4 ${cell.column.columnDef.meta?.numeric ? "text-right tabular-nums" : ""}`}
                     >
-                      {cell.column.columnDef.cell
-                        ? flexRender(cell.column.columnDef.cell, cell.getContext())
+                      {/* called, not rendered as a component: columns are rebuilt on every render,
+                          and a new component type would remount the cell and lose its focus */}
+                      {typeof cell.column.columnDef.cell === "function"
+                        ? cell.column.columnDef.cell(cell.getContext())
                         : String(cell.getValue() ?? "–")}
                     </td>
                   ))}

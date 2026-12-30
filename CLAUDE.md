@@ -145,4 +145,4 @@ Before stopping because context is nearly full or a problem cannot be solved:
 - Reply to the user in Turkish.
 
 ## Current phase
-Phase 1 — Master data and metering (docs/STATUS.md).
+Phase 2 — Consumption forecasting (docs/STATUS.md).

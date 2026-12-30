@@ -254,6 +254,14 @@ export const en = {
   "late.never": "never had a reading",
   "md.arrival": "Arrival time (hours)",
   "md.arrivalHint": "A reading that is not here this long after its hour is late; a stand-in value is used until it arrives.",
+  "portfolio.consumption": "Total consumption",
+  "portfolio.generation": "Total generation",
+  "portfolio.complete": "Complete",
+  "portfolio.incomplete": "{hours} hours not arrived",
+  "heat.title": "Arrived readings by day",
+  "heat.none": "None",
+  "heat.all": "All",
+  "readings.last": "Last reading",
 } as const;
 
 export type MessageKey = keyof typeof en;

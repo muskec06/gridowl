@@ -32,4 +32,15 @@ test("drop workbooks, preview, store, import again", async ({ page }) => {
   const second = await open();
   await expect(second.getByText("Değişiklik yok")).toHaveCount(5);
   await expect(second.getByRole("button", { name: "Kaydet" })).toBeDisabled();
+
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Son 30 gün" }).click();
+  await expect(page.getByRole("img", { name: "Tüketim, MWh" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Gün gün gelen okumalar" })).toBeVisible();
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((value) => localStorage.setItem("gridowl.theme", value), theme);
+    await page.reload();
+    await expect(page.locator("canvas").first()).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/portfolio-${theme}.png` });
+  }
 });

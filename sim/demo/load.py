@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+"""Fill the demo with readings: python -m sim.demo.load <folder of workbooks>.
+
+Imports the workbooks and fetches the same months from the simulated portals, which must be
+running. Can be repeated; only newer readings are stored.
+"""
+
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+from sqlalchemy import select
+
+from gridowl.core import records
+from gridowl.core.db import make_engine, make_session_factory
+from gridowl.core.models import Role, User
+from gridowl.core.time import market_today, utc_now
+from gridowl.metering.gaps import fill_gaps
+from gridowl.metering.imports import import_workbooks
+from gridowl.metering.models import Meter
+from gridowl.metering.service import sync_meter
+from gridowl.settings import get_settings
+
+
+def main(folder: Path) -> None:
+    settings, now, today = get_settings(), utc_now(), market_today()
+    files = [(path.name, path.read_bytes()) for path in sorted(folder.glob("*.xlsx"))]
+    with make_session_factory(make_engine(settings.database_url))() as session:
+        admin = session.scalars(select(User).where(User.role == Role.ADMIN).limit(1)).one()
+        reports = import_workbooks(session, files, admin, now, confirm=True)
+        months = [date(r.year, r.month, 1) for r in reports if r.year and r.month]
+        first = min(months, default=today - timedelta(days=60))
+        fetched = 0
+        filled = 0
+        for meter in records.list_own(session, Meter, admin):
+            if meter.connector_account_id:
+                fetched += sync_meter(session, meter, first, today, settings, admin).new
+            filled += fill_gaps(session, meter, first, today, now).filled
+        session.commit()
+    print(f"demo readings: {sum(r.new for r in reports)} hours imported, {fetched} fetched")
+    print(f"demo gaps: {filled} hours filled until their readings arrive")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

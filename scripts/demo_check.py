@@ -18,6 +18,12 @@ with httpx2.Client(timeout=30) as http:
     me = http.get(f"{APP}/me").raise_for_status().json()
     print(f"app: signed in as {me['role']} of {me['organization']['name']}")
 
+    names = {row["id"]: row["name"] for row in http.get(f"{APP}/meters").json()}
+    status = http.get(f"{APP}/meters/status").raise_for_status().json()
+    late = [f"{names[row['meter_id']]} since {row['since']}" for row in status if row["late"]]
+    assert all(row["last_hour"] for row in status), "a meter has no reading"
+    print(f"meters: {len(status)}, late: {', '.join(late) or 'none'}")
+
     token = http.put(f"{PORTAL}/generate-token", json={"UserCode": "demo", "Password": "demo"})
     answer = http.post(
         f"{PORTAL}/proxy-aril/GetCustomerPortalSubscriptions",

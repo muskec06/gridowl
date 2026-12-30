@@ -26,7 +26,7 @@ test("add a portal, test it, fetch a plant's readings", async ({ page }) => {
   await page.screenshot({ path: `${SHOTS}/connections-dark.png` });
 
   await page.goto("/meters");
-  await page.getByRole("table").getByRole("link", { name: "Demo Solar Plant meter" }).click();
+  await page.getByRole("table").last().getByRole("link", { name: "Demo Solar Plant meter" }).click();
   await page.getByRole("button", { name: "Son 7 günü al" }).click();
   await expect(page.getByText(/saat kaydedildi/)).toBeVisible();
 });

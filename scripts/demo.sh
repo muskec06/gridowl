@@ -30,10 +30,10 @@ $run python -m sim.demo "$demo/meters" 3
 pids=()
 trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT
 backend/.venv/bin/uvicorn --factory sim.aril.app:create_app --port 8100 --log-level warning & pids+=($!)
+curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8100/docs
+$run python -m sim.demo.load "$demo/meters"
 backend/.venv/bin/uvicorn --factory gridowl.app:create_app --port 8000 --log-level warning & pids+=($!)
-for url in http://127.0.0.1:8000/api/health http://127.0.0.1:8100/docs; do
-  curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null "$url"
-done
+curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8000/api/health
 echo "app:        http://127.0.0.1:8000  ($GRIDOWL_ADMIN_EMAIL, password in out/demo/password)"
 echo "simulators: http://127.0.0.1:8100/portal-a and /portal-b"
 if [ "${1:-}" = --check ]; then $run python scripts/demo_check.py; else wait; fi

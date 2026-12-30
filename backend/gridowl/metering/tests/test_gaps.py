@@ -12,7 +12,7 @@ from gridowl.connectors.models import ConnectorAccount
 from gridowl.core.models import Organization, Role
 from gridowl.core.time import day_start
 from gridowl.metering import readings
-from gridowl.metering.gaps import Gaps, MeterStatus, fill_gaps, status
+from gridowl.metering.gaps import DayRate, Gaps, MeterStatus, fill_gaps, reading_rate, status
 from gridowl.metering.models import Meter, MeterReading, Quality
 from gridowl.metering.readings import HourValue
 from gridowl.metering.service import sync_meter
@@ -110,6 +110,17 @@ def test_status(session: Session, organization: Organization, meter: Meter) -> N
     ]
 
 
+def test_reading_rate(session: Session, organization: Organization, meter: Meter) -> None:
+    silent = make_meter(session, organization, 2)
+    now = day_start(later(1)) + timedelta(hours=9)
+    fill_gaps(session, meter, DAY, later(1), now)
+    rates = reading_rate(session, [meter, silent], DAY, later(2), now)
+    assert [rate.days for rate in rates] == [
+        [DayRate(DAY, 24, 24), DayRate(later(1), 6, 0), DayRate(later(2), 0, 0)],
+        [DayRate(DAY, 24, 0), DayRate(later(1), 6, 0), DayRate(later(2), 0, 0)],
+    ]
+
+
 def test_status_api(client: TestClient, session: Session, sign_in: SignIn) -> None:
     user = sign_in(Role.VIEWER)
     meter = make_meter(session, user.organization)
@@ -117,6 +128,9 @@ def test_status_api(client: TestClient, session: Session, sign_in: SignIn) -> No
     session.commit()
     assert client.get("/api/meters/status").json() == [
         {"meter_id": meter.id, "last_hour": None, "late": True, "since": None}
+    ]
+    assert client.get("/api/readings/rate?from=2026-03-02&to=2026-03-02").json() == [
+        {"meter_id": meter.id, "days": [{"day": "2026-03-02", "due": 24, "arrived": 0}]}
     ]
 
 

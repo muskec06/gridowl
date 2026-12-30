@@ -21,10 +21,10 @@ export function LateMeters() {
         <Clock size={16} className="text-wait" aria-hidden />
         {t("late.title", { count: late.length })}
       </h2>
-      <ul className="grid gap-x-8 gap-y-2 px-4 py-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-x-8 gap-y-2 px-4 py-3 lg:grid-cols-2">
         {late.map(({ meter_id: id, since }) => (
-          <li key={id} className="flex justify-between gap-4">
-            <Link to={`/meters/${id}`} className="truncate text-accent hover:underline">
+          <li key={id} className="flex max-w-xl justify-between gap-4">
+            <Link to={`/meters/${id}`} className="min-w-0 truncate text-accent hover:underline">
               {meters.data.find((meter) => meter.id === id)?.name}
             </Link>
             <span className="whitespace-nowrap tabular-nums text-muted">
