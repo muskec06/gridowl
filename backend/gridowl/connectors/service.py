@@ -14,6 +14,7 @@ from gridowl.connectors import base
 from gridowl.connectors.aril import ArilClient
 from gridowl.connectors.base import (
     ConnectorError,
+    MarketData,
     MeterSource,
     Notifier,
     RemoteMeter,
@@ -23,6 +24,7 @@ from gridowl.connectors.models import ConnectorAccount, ConnectorKind
 from gridowl.connectors.openmeteo import OpenMeteoClient
 from gridowl.connectors.schemas import AccountIn
 from gridowl.connectors.smtp import SmtpNotifier
+from gridowl.connectors.transparency import TransparencyClient
 from gridowl.core import audit, records, secrets
 from gridowl.core.errors import Problem
 from gridowl.core.models import User
@@ -126,3 +128,18 @@ def weather_source(settings: Settings) -> Generator[WeatherSource]:
     """The weather service of the installation."""
     with make_http() as http:
         yield OpenMeteoClient(settings.weather_forecast_url, settings.weather_archive_url, http)
+
+
+@contextmanager
+def market_data(settings: Settings) -> Generator[MarketData]:
+    """The published prices; only the simulator until the owner allows another host (D-003)."""
+    for url in (settings.transparency_url, settings.transparency_ticket_url):
+        check_host(url, settings)
+    with make_http() as http:
+        yield TransparencyClient(
+            settings.transparency_url,
+            settings.transparency_ticket_url,
+            settings.transparency_user,
+            settings.transparency_password,
+            http,
+        )

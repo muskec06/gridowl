@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     # by the owner here: its free use excludes commercial purposes.
     weather_forecast_url: str = "http://127.0.0.1:8100/weather/v1/forecast"
     weather_archive_url: str = "http://127.0.0.1:8100/weather/v1/archive"
+    # Published market prices: the simulator. The real service needs an account, and its hosts in
+    # connector_hosts (docs/integrations/epias-transparency.md).
+    transparency_url: str = "http://127.0.0.1:8100/transparency/electricity-service"
+    transparency_ticket_url: str = "http://127.0.0.1:8100/transparency/cas/v1/tickets"
+    transparency_user: str = "demo"
+    transparency_password: str = "demo"
     # Mail server for notifications: the simulator by default; a real one is an owner setting.
     # Empty host: no mail, the list in the app only.
     smtp_host: str = "127.0.0.1"

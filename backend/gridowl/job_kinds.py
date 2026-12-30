@@ -5,6 +5,7 @@
 from gridowl.core.jobs import SESSION_CLEANUP
 from gridowl.forecast.jobs import FORECAST_ISSUE, FORECAST_TRAIN
 from gridowl.jobs.registry import JobKind
+from gridowl.market.jobs import MARKET_BALANCING, MARKET_DAY_AHEAD
 from gridowl.metering.jobs import FILL_GAPS, METER_SYNC
 from gridowl.weather.jobs import WEATHER_ARCHIVE, WEATHER_FORECAST
 
@@ -17,6 +18,8 @@ JOB_KINDS: dict[str, JobKind] = {
         WEATHER_ARCHIVE,
         FORECAST_TRAIN,
         FORECAST_ISSUE,
+        MARKET_DAY_AHEAD,
+        MARKET_BALANCING,
         SESSION_CLEANUP,
     )
 }

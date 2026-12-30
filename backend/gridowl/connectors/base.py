@@ -84,6 +84,21 @@ class WeatherHour:
 class MarketPrice:
     start: datetime
     value: float  # TRY/MWh
+    final: bool = True  # False: published, but still open to objections
+
+
+class SystemDirection(StrEnum):
+    """What the whole system had too much or too little of in an hour."""
+
+    DEFICIT = "deficit"
+    BALANCED = "balanced"
+    SURPLUS = "surplus"
+
+
+@dataclass(frozen=True)
+class DirectionHour:
+    start: datetime
+    direction: SystemDirection
 
 
 @dataclass(frozen=True)
@@ -137,9 +152,17 @@ class WeatherSource(Protocol):
 
 
 class MarketData(Protocol):
-    def day_ahead_prices(self, day: date) -> list[MarketPrice]: ...
+    """Market days first..last, both included; hours not published yet are left out."""
 
-    def system_marginal_prices(self, day: date) -> list[MarketPrice]: ...
+    def day_ahead_prices(self, first: date, last: date) -> list[MarketPrice]:
+        """PTF; for the last day the provisional price where the final one is not out."""
+        ...
+
+    def system_marginal_prices(self, first: date, last: date) -> list[MarketPrice]:
+        """SMF."""
+        ...
+
+    def system_directions(self, first: date, last: date) -> list[DirectionHour]: ...
 
 
 class OfferGateway(Protocol):

@@ -60,6 +60,8 @@ def settings(database_url: str, tmp_path: Path) -> Settings:
         connector_hosts=["sim"],
         weather_forecast_url="http://sim/weather/v1/forecast",
         weather_archive_url="http://sim/weather/v1/archive",
+        transparency_url="http://sim/transparency/electricity-service",
+        transparency_ticket_url="http://sim/transparency/cas/v1/tickets",
         scheduler_enabled=False,
         model_dir=tmp_path / "models",
     )

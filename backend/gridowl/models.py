@@ -8,6 +8,7 @@ from gridowl.core.db import Base
 from gridowl.forecast import models as forecast
 from gridowl.generation import models as generation
 from gridowl.jobs import models as jobs
+from gridowl.market import models as market
 from gridowl.metering import models as metering
 from gridowl.notify import models as notify
 from gridowl.offers import models as offers
@@ -20,6 +21,7 @@ __all__ = [
     "forecast",
     "generation",
     "jobs",
+    "market",
     "metering",
     "notify",
     "offers",

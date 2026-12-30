@@ -12,11 +12,12 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from gridowl.connectors.service import weather_source
+from gridowl.connectors.service import market_data, weather_source
 from gridowl.core import records
 from gridowl.core.db import make_engine, make_session_factory
 from gridowl.core.models import Role, User
 from gridowl.core.time import market_today, utc_now
+from gridowl.market import service as market
 from gridowl.metering.gaps import fill_gaps
 from gridowl.metering.imports import import_workbooks
 from gridowl.metering.models import Meter, Site
@@ -45,10 +46,16 @@ def main(folder: Path) -> None:
             for site in records.list_own(session, Site, admin):
                 hours += fetch_archive(session, site, source, first, today, now)
                 hours += fetch_forecast(session, site, source, now)
+        with market_data(settings) as prices:
+            year_ago = today - timedelta(days=400)
+            stored = market.fetch_day_ahead(
+                session, prices, year_ago, today + timedelta(days=1), now
+            ) + market.fetch_balancing(session, prices, year_ago, today, now)
         session.commit()
         prepare(session, admin, now, settings)
     print(f"demo readings: {sum(r.new for r in reports)} hours imported, {fetched} fetched")
     print(f"demo weather: {hours} hours")
+    print(f"demo prices: {stored.new} values")
     print(f"demo gaps: {filled} hours filled until their readings arrive")
 
 

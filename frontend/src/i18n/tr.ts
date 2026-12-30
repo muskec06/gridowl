@@ -532,4 +532,6 @@ export const tr: Record<MessageKey, string> = {
   "error.plan_day_passed": "Teslim günü başlamış.",
   "error.unit_plan_missing": "Uzlaştırma birimindeki başka bir santralin onaylı planı yok.",
   "error.schedule_from_plan": "Santralin KGÜP'ü üretim planından alınır.",
+  "job.market-day-ahead": "PTF'yi al",
+  "job.market-balancing": "SMF ve sistem yönünü al",
 };

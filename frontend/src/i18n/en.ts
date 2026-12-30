@@ -530,6 +530,8 @@ export const en = {
   "error.plan_day_passed": "The delivery day has begun.",
   "error.unit_plan_missing": "Another plant of the settlement unit has no approved plan.",
   "error.schedule_from_plan": "The KGÜP of a plant comes from its plan.",
+  "job.market-day-ahead": "Fetch the day-ahead price",
+  "job.market-balancing": "Fetch SMF and system direction",
 } as const;
 
 export type MessageKey = keyof typeof en;

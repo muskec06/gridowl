@@ -80,7 +80,7 @@ One note per system in docs/integrations/. Summary:
 | EPİAŞ GÖP | read + write | CAS TGT + service ticket, REST | epias-gop.md |
 | TEİAŞ TPYS (DGP) | read + write | web-service user per IP; SOAP + REST | tpys-dgp.md |
 | EPİAŞ EPYS | read | CAS TGT, REST | epys.md |
-| EPİAŞ Transparency | read | TGT, REST | (written in phase 4) |
+| EPİAŞ Transparency | read | TGT, REST | epias-transparency.md |
 
 ## 6. Quality bars
 
