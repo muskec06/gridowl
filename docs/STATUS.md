@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-2/02-holidays.md
-**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-2/03-features.md
+**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-1-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md)
 
@@ -13,7 +13,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | State |
 | --- | --- | --- |
 | 01 Weather | docs/steps/phase-2/01-weather.md | done |
-| 02 Holiday calendar | docs/steps/phase-2/02-holidays.md | pending |
+| 02 Holiday calendar | docs/steps/phase-2/02-holidays.md | done |
 | 03 Feature builder | docs/steps/phase-2/03-features.md | pending |
 | 04 Training and model registry | docs/steps/phase-2/04-training.md | pending |
 | 05 Backtest | docs/steps/phase-2/05-backtest.md | pending |
@@ -21,13 +21,6 @@ Rules: CLAUDE.md → "Session routine".
 | 07 Forecast page (gate) | docs/steps/phase-2/07-forecast-page-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### 06-gap-handling — done (8095334)
-- What exists: metering/gaps.py (`fill_gaps(session, meter, first, last, now)` → `Gaps`, `status(...)`), `Meter.arrival_hours`, job `fill-gaps` (*:25), GET /api/meters/status; TimeSeriesChart (ECharts, lazy), DateRangePicker + lib/range.ts, meters/{MeterReadings,LateMeters,quality}.
-- Next step will use: `EnergyChart(buckets, kind, step)`, `useDayRange`, `stepFor`, `qualityOf`; the detail page already has chart, table, filter and export.
-- Run: cd backend && uv run pytest -q gridowl/metering/tests/test_gaps.py (sync → late day → fill → replacement)
-- Decision: D-032 (when a meter is late, what stands in).
-- Open/problem: meters that are only fed by monthly workbooks are "late" between imports; raise their arrival time (at most 168 h).
 
 ### phase-1/07-meter-status-gate — done (789d32b)
 - What exists: metering/gaps.py `reading_rate`, GET /api/readings/rate, HeatStrip, meters/Portfolio.tsx, last reading per meter; sim/demo/load.py: demo.sh starts with three imported months and the portals fetched.
@@ -43,6 +36,13 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-033 (issues are kept, known at T, one weather service per installation).
 - Fixed on the way: DataTable kept old values when names or states arrived after the rows (now tested).
 - Open/problem: the first archive run fetches three years per site; the real service is off until the owner decides.
+
+### phase-2/02-holidays — done (8511909)
+- What exists: forecast/models.py (`DayType`, `HolidayChange`), forecast/calendar.py (`special_days`, `day_types(session, organization_id, first, last)`), GET/PUT/DELETE /api/holidays, Settings → Holidays.
+- Next step will use: `day_types` as features.
+- Run: cd backend && uv run pytest -q gridowl/forecast
+- Decision: D-034 (calendar in code, changes per organization).
+- Open/problem: religious holidays of 2028 and later must be added when they are published; the page says so.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
