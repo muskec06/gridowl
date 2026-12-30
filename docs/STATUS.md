@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-1/06-gap-handling.md
-**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-1/07-meter-status-gate.md
+**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-1-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md)
 
@@ -17,17 +17,10 @@ Rules: CLAUDE.md → "Session routine".
 | 03 Meter Excel import | docs/steps/phase-1/03-excel-import.md | done |
 | 04 Aril connector | docs/steps/phase-1/04-aril-connector.md | done |
 | 05 Jobs | docs/steps/phase-1/05-jobs.md | done |
-| 06 Gap handling | docs/steps/phase-1/06-gap-handling.md | pending |
+| 06 Gap handling | docs/steps/phase-1/06-gap-handling.md | done |
 | 07 Meter status page (gate) | docs/steps/phase-1/07-meter-status-gate.md | pending |
 
 ## Handoff notes (last 3)
-
-### 03-excel-import — done (49dae12)
-- What exists: connectors/meter_excel.py (`parse_name`, `parse`, `arrived`), metering/imports.py (`import_workbooks(..., confirm)`), POST /api/imports/meter-excel, FileDrop, meters/ImportDrawer.tsx.
-- Next step will use: the pattern "values → `readings.store` → one audit row"; `FileProblem`/`Problem` codes → `error.<code>` strings.
-- Run: bash scripts/demo.sh, then import the files of out/demo/meters on the Meters page.
-- Decision: D-029 (stateless import, which zeros count as not arrived).
-- Open/problem: a consumption meter that is really at 0 while others run is treated as late; if the owner has such a meter it needs a per-meter setting.
 
 ### 04-aril-connector — done (b2f6c98)
 - What exists: connectors/aril.py (`ArilClient`), connectors/service.py (`meter_source(account, settings)`, `remote_meters`, `make_http`), `ConnectorAccount`, core/secrets.py, metering/service.py `sync_meter(session, meter, first, last, settings, user)`, POST /api/meters/{id}/sync, Settings → Connections, health dots; contract tests in connectors/tests/test_meter_source.py.
@@ -42,6 +35,13 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bash scripts/demo.sh → Jobs → Run now
 - Decision: D-031 (schedule text, database queue).
 - Open/problem: one app process is assumed; two would share the queue safely but have not been tested.
+
+### 06-gap-handling — done (8095334)
+- What exists: metering/gaps.py (`fill_gaps(session, meter, first, last, now)` → `Gaps`, `status(...)`), `Meter.arrival_hours`, job `fill-gaps` (*:25), GET /api/meters/status; TimeSeriesChart (ECharts, lazy), DateRangePicker + lib/range.ts, meters/{MeterReadings,LateMeters,quality}.
+- Next step will use: `EnergyChart(buckets, kind, step)`, `useDayRange`, `stepFor`, `qualityOf`; the detail page already has chart, table, filter and export.
+- Run: cd backend && uv run pytest -q gridowl/metering/tests/test_gaps.py (sync → late day → fill → replacement)
+- Decision: D-032 (when a meter is late, what stands in).
+- Open/problem: meters that are only fed by monthly workbooks are "late" between imports; raise their arrival time (at most 168 h).
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
