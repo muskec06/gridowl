@@ -14,7 +14,8 @@ from gridowl.core.records import OwnedRecord
 
 
 class ConnectorKind(StrEnum):
-    ARIL = "aril"
+    ARIL = "aril"  # metering portal
+    GOP = "gop"  # EPİAŞ day-ahead market, signed in through CAS
 
 
 class ConnectorAccount(OwnedRecord):

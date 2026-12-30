@@ -25,6 +25,19 @@ test("add a portal, test it, fetch a plant's readings", async ({ page }) => {
   await expect(page.getByText("Demo Portal B çalışıyor: 2 sayaç bulundu")).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/connections-dark.png` });
 
+  // the market: only the sign-in is tried
+  await page.getByRole("button", { name: "Bağlantı ekle" }).click();
+  await form.getByLabel("Ad", { exact: false }).first().fill("Demo GÖP");
+  await form.getByLabel("Sistem").selectOption("EPİAŞ Gün Öncesi Piyasası (GÖP)");
+  await form.getByLabel("Adres").fill("http://127.0.0.1:4174/gop-servis/rest");
+  await form.getByLabel("Kullanıcı adı").fill("demo");
+  await form.getByLabel("Parola").fill("demo");
+  await form.getByRole("button", { name: "Kaydet" }).click();
+  await expect(form).toBeHidden();
+  await page.getByRole("row", { name: /Demo GÖP/ }).getByRole("button", { name: "Dene" }).click();
+  await expect(page.getByText("Demo GÖP: EPİAŞ girişi yapıldı, hiçbir şey gönderilmedi")).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/connections-gop-dark.png` });
+
   await page.goto("/meters");
   await page.getByRole("table").last().getByRole("link", { name: "Demo Solar Plant meter" }).click();
   await page.getByRole("button", { name: "Son 7 günü al" }).click();

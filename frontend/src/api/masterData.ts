@@ -64,7 +64,7 @@ export interface Plant {
 export interface ConnectorAccount {
   id: number;
   name: string;
-  kind: "aril";
+  kind: "aril" | "gop";
   base_url: string;
   user_name: string;
   enabled: boolean;

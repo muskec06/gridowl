@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 # Copyright (C) 2026 Mustafa Keceli
 """Every simulator in one process: /portal-a (hydro), /portal-b (solar and one meter), /weather,
-/transparency (prices), and a mail server on its own port, whose messages are shown at
-/mail/messages."""
+/cas (sign-in to EPİAŞ), /transparency (prices), and a mail server on its own port, whose messages
+are shown at /mail/messages."""
 
 import os
 from collections.abc import AsyncGenerator
@@ -12,6 +12,7 @@ from fastapi import FastAPI
 
 from gridowl.core.time import utc_now
 from sim.aril.app import Clock, create_portal, meter_owner, plant_owner
+from sim.cas.app import CasSimulator
 from sim.demo import consumption, generation
 from sim.mail.server import KeptMessage, MailSimulator
 from sim.openmeteo.app import create_weather
@@ -37,5 +38,7 @@ def create_app(clock: Clock = utc_now) -> FastAPI:
     portal_b = [plant_owner(generation.SOLAR), meter_owner(consumption.METERS[2])]
     app.mount("/portal-b", create_portal(portal_b, clock))
     app.mount("/weather", create_weather(clock))
-    app.mount("/transparency", create_transparency(clock))
+    cas = CasSimulator(clock)
+    app.mount("/cas", cas.app)
+    app.mount("/transparency", create_transparency(cas, clock))
     return app

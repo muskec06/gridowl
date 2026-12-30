@@ -6,10 +6,9 @@ seffaflik.epias.com.tr/electricity-service/technical/en/index.html, read
 `sim/transparency/app.py`. The real service has never been called.
 
 - Base path `https://seffaflik.epias.com.tr/electricity-service`, JSON.
-- Sign-in: `POST https://giris.epias.com.tr/cas/v1/tickets` (test
-  `giris-prp.epias.com.tr`), form fields `username`, `password`,
-  `Accept: text/plain` → 201 with `TGT-…` as text. Valid for 2 hours for
-  every service; sent in the header `TGT`.
+- Sign-in: EPİAŞ CAS (epias-cas.md) at `giris.epias.com.tr` (test
+  `giris-prp.epias.com.tr`). The TGT is valid for 2 hours for every service
+  and is sent in the header `TGT`.
 - Dates in requests and answers: `2023-01-01T00:00:00+03:00`.
 - 200, 400 (bad request), 500; no body is documented for errors.
 

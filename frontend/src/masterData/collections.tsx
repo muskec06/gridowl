@@ -23,8 +23,8 @@ interface FieldSpec {
   choices?: Record<string, MessageKey>;
   /** The value is the id of a record in another collection. */
   reference?: Reference;
-  /** Only records of this direction can be chosen. */
-  direction?: "consumption" | "generation";
+  /** Only records of this direction or kind can be chosen. */
+  only?: "consumption" | "generation" | "aril";
   digits?: number;
   /** Column shown only when picked. */
   hidden?: boolean;
@@ -135,6 +135,7 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
         hint: "md.connectionHint",
         type: "select",
         reference: "connector-accounts",
+        only: "aril",
         hidden: true,
       },
       { name: "active", label: "users.active", type: "check" },
@@ -146,7 +147,13 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
     defaults: { kind: "aril", enabled: true },
     fields: [
       { name: "name", label: "md.name", type: "text", required: true },
-      { name: "kind", label: "conn.kind", type: "select", required: true, choices: { aril: "conn.aril" } },
+      {
+        name: "kind",
+        label: "conn.kind",
+        type: "select",
+        required: true,
+        choices: { aril: "conn.aril", gop: "conn.gop" },
+      },
       { name: "base_url", label: "conn.url", type: "text", required: true },
       { name: "user_name", label: "conn.user", type: "text", required: true, hidden: true },
       { name: "password", label: "conn.password", type: "password", hint: "conn.passwordHint" },
@@ -179,14 +186,14 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
         label: "md.meter",
         type: "select",
         reference: "meters",
-        direction: "generation",
+        only: "generation",
       },
       {
         name: "settlement_unit_id",
         label: "md.unit",
         type: "select",
         reference: "settlement-units",
-        direction: "generation",
+        only: "generation",
       },
       { name: "schedule_notification", label: "md.notify", type: "check" },
     ],
@@ -210,7 +217,7 @@ function useReferences(name: CollectionName) {
 export function useFormFields(name: CollectionName): FormField[] {
   const { t } = usePreferences();
   const references = useReferences(name);
-  return COLLECTIONS[name].fields.map(({ label, hint, choices, reference, direction, ...field }) => ({
+  return COLLECTIONS[name].fields.map(({ label, hint, choices, reference, only, ...field }) => ({
     ...field,
     label: t(label),
     hint: hint && t(hint),
@@ -218,7 +225,7 @@ export function useFormFields(name: CollectionName): FormField[] {
       ? Object.entries(choices).map(([value, key]) => ({ value, label: t(key) }))
       : reference &&
         (references.get(reference) ?? [])
-          .filter((r) => !direction || (r.direction ?? r.kind) === direction)
+          .filter((r) => !only || (r.direction ?? r.kind) === only)
           .map((r) => ({ value: r.id, label: r.name })),
   }));
 }

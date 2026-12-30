@@ -553,6 +553,9 @@ export const en = {
   "income.energy": "Energy counted",
   "income.hours": "{hours} hours with reading and price",
   "income.own": "Mean price of the plant",
+  "conn.gop": "EPİAŞ day-ahead market (GÖP)",
+  "conn.signedIn": "{name}: signed in to EPİAŞ, nothing was sent",
+  "error.connector_kind": "This connection has no meters.",
 } as const;
 
 export type MessageKey = keyof typeof en;

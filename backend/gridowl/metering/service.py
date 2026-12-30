@@ -8,7 +8,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from gridowl.connectors import service as connectors
-from gridowl.connectors.models import ConnectorAccount
+from gridowl.connectors.models import ConnectorAccount, ConnectorKind
 from gridowl.core import audit, records
 from gridowl.core.errors import Problem
 from gridowl.core.models import User
@@ -46,6 +46,18 @@ def _check_unit(session: Session, unit_id: int | None, direction: Direction, use
 
 def save_meter(session: Session, data: MeterIn, user: User, meter_id: int | None = None) -> Meter:
     _check_unit(session, data.settlement_unit_id, data.kind, user)
+    account = session.get(ConnectorAccount, data.connector_account_id or 0)
+    if (
+        account
+        and account.organization_id == user.organization_id
+        and account.kind is not ConnectorKind.ARIL
+    ):
+        raise Problem(
+            "connector_kind",
+            "this connection has no meters",
+            status=422,
+            field="connector_account_id",
+        )
     if meter_id is None:
         return records.create(session, Meter, data, user)
     return records.update(session, Meter, meter_id, data, user)

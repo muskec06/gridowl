@@ -1,29 +1,26 @@
 # SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 # Copyright (C) 2026 Mustafa Keceli
-"""The Transparency platform's ticket and market services over the demo prices.
+"""The Transparency platform's market services over the demo prices.
 
 Fields and paths follow the public guide. What the guide leaves open and this simulator assumes
 is listed in docs/integrations/epias-transparency.md: when values come out, that unpublished
 hours are left out, and the words for the direction of the system.
 """
 
-import secrets
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Annotated, Any
 
 import pandas as pd
-from fastapi import FastAPI, Form, Header, HTTPException
-from fastapi.responses import PlainTextResponse
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import AwareDatetime, BaseModel
 
 from gridowl.core.time import MARKET_TZ, day_start, market_day_period, utc_now
+from sim.cas.app import CasSimulator
 from sim.demo.market import DIRECTIONS, market
 
 Clock = Callable[[], datetime]
 Ticket = Annotated[str | None, Header(alias="TGT")]
-USER, PASSWORD = "demo", "demo"  # simulator only
-TICKET_LIFETIME = timedelta(hours=2)
 INTERIM_AT, FINAL_AT = timedelta(hours=13, minutes=30), timedelta(hours=14)  # the day before
 BALANCING_DELAY = timedelta(hours=4)  # after the end of the hour
 CORRECTED_AFTER = timedelta(days=1)
@@ -44,12 +41,11 @@ def _published(hour: datetime, at: timedelta) -> datetime:
     return day_start(market_day_period(hour)[0] - DAY) + at
 
 
-def create_transparency(clock: Clock = utc_now) -> FastAPI:
+def create_transparency(cas: CasSimulator, clock: Clock = utc_now) -> FastAPI:
     app = FastAPI()
-    tickets: dict[str, datetime] = {}
 
     def check(ticket: str | None) -> None:
-        if ticket is None or tickets.get(ticket, clock()) <= clock():
+        if not cas.knows(ticket):
             raise HTTPException(401)
 
     def answer(
@@ -67,16 +63,6 @@ def create_transparency(clock: Clock = utc_now) -> FastAPI:
                 local = stamp.tz_convert(str(MARKET_TZ))
                 items.append({"date": local.isoformat(), "hour": local.strftime("%H:%M"), **fields})
         return {"items": items, "page": None}
-
-    @app.post("/cas/v1/tickets", status_code=201)
-    def ticket(  # pyright: ignore[reportUnusedFunction]
-        username: Annotated[str, Form()], password: Annotated[str, Form()]
-    ) -> PlainTextResponse:
-        if (username, password) != (USER, PASSWORD):
-            raise HTTPException(401)
-        value = f"TGT-{secrets.token_hex(16)}"
-        tickets[value] = clock() + TICKET_LIFETIME
-        return PlainTextResponse(value, status_code=201)
 
     markets = "/electricity-service/v1/markets"
 

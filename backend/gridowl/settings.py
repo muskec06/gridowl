@@ -30,9 +30,11 @@ class Settings(BaseSettings):
     # Published market prices: the simulator. The real service needs an account, and its hosts in
     # connector_hosts (docs/integrations/epias-transparency.md).
     transparency_url: str = "http://127.0.0.1:8100/transparency/electricity-service"
-    transparency_ticket_url: str = "http://127.0.0.1:8100/transparency/cas/v1/tickets"
+    transparency_ticket_url: str = "http://127.0.0.1:8100/cas/v1/tickets"
     transparency_user: str = "demo"
     transparency_password: str = "demo"
+    # Sign-in of the EPİAŞ market services (docs/integrations/epias-cas.md): the simulator.
+    cas_url: str = "http://127.0.0.1:8100/cas/v1/tickets"
     # Mail server for notifications: the simulator by default; a real one is an owner setting.
     # Empty host: no mail, the list in the app only.
     smtp_host: str = "127.0.0.1"

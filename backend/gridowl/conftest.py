@@ -16,6 +16,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from gridowl.app import create_app
+from gridowl.connectors.cas import TicketStore
 from gridowl.core.db import make_engine, make_session_factory
 from gridowl.core.models import Organization, OrganizationKind, Role, User
 from gridowl.migrate import upgrade
@@ -61,7 +62,8 @@ def settings(database_url: str, tmp_path: Path) -> Settings:
         weather_forecast_url="http://sim/weather/v1/forecast",
         weather_archive_url="http://sim/weather/v1/archive",
         transparency_url="http://sim/transparency/electricity-service",
-        transparency_ticket_url="http://sim/transparency/cas/v1/tickets",
+        transparency_ticket_url="http://sim/cas/v1/tickets",
+        cas_url="http://sim/cas/v1/tickets",
         scheduler_enabled=False,
         model_dir=tmp_path / "models",
     )
@@ -93,6 +95,7 @@ def sim_http(sim_clock: SimClock, monkeypatch: pytest.MonkeyPatch) -> TestClient
     client = TestClient(create_simulator(sim_clock), base_url="http://sim")
     monkeypatch.setenv("SIM_MAIL_PORT", "0")  # any free port: tests run side by side
     monkeypatch.setattr("gridowl.connectors.service.make_http", lambda: client)
+    monkeypatch.setattr("gridowl.connectors.service._tickets", TicketStore())
     return client
 
 

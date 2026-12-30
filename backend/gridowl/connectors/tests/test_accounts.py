@@ -110,3 +110,40 @@ def test_sync_needs_an_enabled_connection(
     account = _create(client, enabled=False)
     client.put(url, json=SOLAR | {"connector_account_id": account["id"]})
     assert client.post(f"{url}/sync", json=days).json()["code"] == "connector_disabled"
+
+
+GOP = ACCOUNT | {"name": "GÖP", "kind": "gop", "base_url": "http://sim/gop"}
+
+
+def test_a_market_account_is_tested_by_signing_in(
+    client: TestClient, sign_in: SignIn, sim_http: TestClient
+) -> None:
+    sign_in()
+    account = client.post("/api/connector-accounts", json=GOP).json()
+    url = f"/api/connector-accounts/{account['id']}"
+    answer = client.post(f"{url}/test")
+    assert (answer.status_code, answer.json()) == (200, [])
+    # the kept ticket does not hide that the password is wrong now
+    client.put(url, json=GOP | {"password": "wrong"})
+    assert client.post(f"{url}/test").json()["code"] == "connector_login"
+    [row] = client.get("/api/connector-accounts").json()
+    assert row["last_error"] == "connector_login"
+
+
+def test_the_kinds_do_not_mix(client: TestClient, sign_in: SignIn, sim_http: TestClient) -> None:
+    sign_in()
+    account = _create(client)
+    url = f"/api/connector-accounts/{account['id']}"
+    # the stored password belongs to the portal, not to EPİAŞ
+    changed = ACCOUNT | {"kind": "gop", "password": None}
+    assert client.put(url, json=changed).json()["code"] == "password_again"
+    market = client.post("/api/connector-accounts", json=GOP).json()
+    body = SOLAR | {"connector_account_id": market["id"]}
+    answer = client.post("/api/meters", json=body)
+    assert (answer.status_code, answer.json()["code"]) == (422, "connector_kind")
+    # a portal that becomes a market account keeps its meters, but gives no readings
+    meter = client.post("/api/meters", json=SOLAR | {"connector_account_id": account["id"]}).json()
+    assert client.put(url, json=ACCOUNT | {"kind": "gop"}).status_code == 200
+    days = {"first": "2026-04-08", "last": "2026-04-08"}
+    answer = client.post(f"/api/meters/{meter['id']}/sync", json=days)
+    assert answer.json()["code"] == "connector_kind"

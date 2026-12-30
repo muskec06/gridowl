@@ -39,7 +39,7 @@ def update_account(
 def test_account(
     row_id: int, user: OperatorUser, session: SessionDep, request: Request
 ) -> list[schemas.RemoteMeterOut]:
-    """Sign in to the external system and list the meters it shows."""
+    """Sign in to the external system; a metering portal also lists the meters it shows."""
     account = records.get_own(session, ConnectorAccount, row_id, user)
-    found = service.remote_meters(session, account, request.app.state.settings)
+    found = service.test_account(session, account, request.app.state.settings)
     return [schemas.RemoteMeterOut.model_validate(m) for m in found]

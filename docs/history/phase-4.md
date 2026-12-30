@@ -26,3 +26,10 @@
 - Decision: D-048.
 - Open/problem: outages of a plant are not told to anybody yet (EAK is phase 6).
 
+### phase-4/03-schedules — done (d704e7a)
+- What exists: `generation/plans.py` (`create`, `change`, `check`, `approve`, `export`, `schedules`), tables `plan`/`plan_hour`, `/api/plans…`; `connectors/tpys_files.schedule` (KGÜP layout for plans and offers); `offers.today` step `scheduled` and `plant_steps`; `PlanPage`, `generation/PlanEditor`; `HourGrid` with `format={TENTHS}`; `lib/unsaved` for any draft; `LinkButton`.
+- Next step will use: `connectors/base.py` interface + `sim/` pattern for a market data source.
+- Run: `npx playwright test --trace off e2e/plan.spec.ts`
+- Decision: D-049, D-050.
+- Open/problem: KGÜP layout assumed (owner's template needed), 0.1 MW steps are coarse below 1 MW; nobody is notified yet when a plan is missing. Fixed: in-memory simulators shared mail port 8125, so parallel tests could collide.
+

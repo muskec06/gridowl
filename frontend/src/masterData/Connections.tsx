@@ -32,7 +32,12 @@ export function Connections({ canEdit }: { canEdit: boolean }) {
   const run = (account: ConnectorAccount) =>
     test.mutate(account, {
       onSuccess: (meters) =>
-        toast("ok", t("conn.ok", { name: account.name, count: meters.length })),
+        toast(
+          "ok",
+          account.kind === "aril"
+            ? t("conn.ok", { name: account.name, count: meters.length })
+            : t("conn.signedIn", { name: account.name }),
+        ),
       onError: (error) => toast("fail", `${account.name}: ${explainError(error, t)}`),
     });
 

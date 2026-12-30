@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from gridowl.conftest import SimClock
 from gridowl.connectors.base import ConnectorError, MarketData, SystemDirection
+from gridowl.connectors.cas import CasClient
 from gridowl.connectors.service import market_data
 from gridowl.connectors.transparency import TransparencyClient
 from gridowl.core.time import day_hours, day_start
@@ -18,13 +19,13 @@ from gridowl.settings import Settings
 
 HOUR, DAY = timedelta(hours=1), timedelta(days=1)
 URL = "http://sim/transparency/electricity-service"
-TICKETS = "http://sim/transparency/cas/v1/tickets"
+TICKETS = "http://sim/cas/v1/tickets"
 TODAY = date(2026, 4, 10)  # the simulators' clock: 09:00 in Istanbul
 
 
 @pytest.fixture
 def source(sim_http: TestClient) -> MarketData:
-    return TransparencyClient(URL, TICKETS, "demo", "demo", sim_http)
+    return TransparencyClient(URL, CasClient(TICKETS, "demo", "demo", sim_http), sim_http)
 
 
 def test_the_price_of_tomorrow_is_provisional_at_first(
@@ -70,7 +71,9 @@ def test_a_ticket_that_has_run_out_is_renewed(source: MarketData, sim_clock: Sim
 
 def test_a_wrong_password(sim_http: TestClient) -> None:
     with pytest.raises(ConnectorError) as caught:
-        TransparencyClient(URL, TICKETS, "demo", "no", sim_http).day_ahead_prices(TODAY, TODAY)
+        TransparencyClient(
+            URL, CasClient(TICKETS, "demo", "no", sim_http), sim_http
+        ).day_ahead_prices(TODAY, TODAY)
     assert caught.value.code == "connector_login"
 
 
@@ -87,9 +90,8 @@ def _answering(body: object) -> TransparencyClient:
             return httpx2.Response(201, text="TGT-1")
         return httpx2.Response(200, json=body)
 
-    return TransparencyClient(
-        URL, TICKETS, "u", "p", httpx2.Client(transport=httpx2.MockTransport(answer))
-    )
+    http = httpx2.Client(transport=httpx2.MockTransport(answer))
+    return TransparencyClient(URL, CasClient(TICKETS, "u", "p", http), http)
 
 
 def _row(**fields: object) -> dict[str, object]:

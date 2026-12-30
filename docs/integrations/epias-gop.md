@@ -6,10 +6,8 @@ documentation page was not reachable when this note was written; confirm
 differences before going live.
 
 - Base path `/gop-servis/rest`, all calls POST with JSON.
-- Auth: EPİAŞ CAS. Get a TGT from `cas.epias.com.tr/cas/v1/tickets`
-  (test: `testcas.epias.com.tr`), then a service ticket (ST) per request,
-  sent in header `gop-service-ticket`. Reuse the TGT; do not create one per
-  request. The same CAS module serves EPYS and Transparency.
+- Auth: EPİAŞ CAS (epias-cas.md); a service ticket (ST) per request in the header
+  `gop-service-ticket`.
 
 | Endpoint | Use |
 | --- | --- |

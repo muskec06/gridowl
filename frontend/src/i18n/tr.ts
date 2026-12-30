@@ -555,4 +555,7 @@ export const tr: Record<MessageKey, string> = {
   "income.energy": "Hesaba giren enerji",
   "income.hours": "okuması ve fiyatı olan {hours} saat",
   "income.own": "Santralin ortalama fiyatı",
+  "conn.gop": "EPİAŞ Gün Öncesi Piyasası (GÖP)",
+  "conn.signedIn": "{name}: EPİAŞ girişi yapıldı, hiçbir şey gönderilmedi",
+  "error.connector_kind": "Bu bağlantının sayacı yok.",
 };

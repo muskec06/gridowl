@@ -7,6 +7,7 @@ const day = (back: number) =>
   new Date(Date.now() + 3 * 3_600_000 - back * 86_400_000).toISOString().slice(0, 10);
 
 test("a plant's day: prices, income, outage, plan, KGÜP file", async ({ page }) => {
+  test.setTimeout(60_000); // a whole day in one walk
   const login = { email: "loop@example.com", password: "demo-only-password" };
   await page.request.post("/api/login", { data: login });
   await page.setViewportSize({ width: 1440, height: 1000 });

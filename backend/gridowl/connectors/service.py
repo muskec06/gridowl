@@ -20,6 +20,7 @@ from gridowl.connectors.base import (
     RemoteMeter,
     WeatherSource,
 )
+from gridowl.connectors.cas import CasClient, TicketStore
 from gridowl.connectors.models import ConnectorAccount, ConnectorKind
 from gridowl.connectors.openmeteo import OpenMeteoClient
 from gridowl.connectors.schemas import AccountIn
@@ -30,6 +31,8 @@ from gridowl.core.errors import Problem
 from gridowl.core.models import User
 from gridowl.core.time import utc_now
 from gridowl.settings import Settings
+
+_tickets = TicketStore()
 
 
 def check_host(url: str, settings: Settings) -> None:
@@ -64,8 +67,8 @@ def save_account(
         secret = secrets.encrypt(settings, data.password)
     elif old is None:
         raise Problem("missing", "password is required", status=422, field="password")
-    elif data.base_url != old.base_url:
-        # a stored password goes only to the address it was entered for
+    elif (data.base_url, data.kind) != (old.base_url, old.kind):
+        # a stored password goes only to the system and address it was entered for
         raise Problem("password_again", "enter the password again", status=422, field="password")
     else:
         secret = old.secret
@@ -83,28 +86,43 @@ def make_http() -> httpx2.Client:
 
 
 @contextmanager
-def meter_source(account: ConnectorAccount, settings: Settings) -> Generator[MeterSource]:
-    """The account's client. Notes on the account whether the system could be used."""
+def _using(account: ConnectorAccount, settings: Settings) -> Generator[tuple[str, httpx2.Client]]:
+    """The account's password and a client. Notes on the account whether the system could be
+    used."""
     if not account.enabled:
         raise ConnectorError("connector_disabled", "the connection is switched off")
     check_host(account.base_url, settings)
     password = secrets.decrypt(settings, account.secret)
     try:
         with make_http() as http:
-            yield ArilClient(account.base_url, account.user_name, password, http)
+            yield password, http
     except ConnectorError as error:
         account.last_error, account.last_error_at = error.code, utc_now()
         raise
     account.last_ok_at = utc_now()
 
 
-def remote_meters(
+@contextmanager
+def meter_source(account: ConnectorAccount, settings: Settings) -> Generator[MeterSource]:
+    if account.kind is not ConnectorKind.ARIL:
+        raise ConnectorError("connector_kind", "this connection has no meters")
+    with _using(account, settings) as (password, http):
+        yield ArilClient(account.base_url, account.user_name, password, http)
+
+
+def test_account(
     session: Session, account: ConnectorAccount, settings: Settings
 ) -> list[RemoteMeter]:
-    """Meters the account can see; also the connection test."""
+    """Use the connection without changing anything. Meters the account can see, if it is a
+    portal; at EPİAŞ only a new sign-in, which also proves a password that was just changed."""
     try:
-        with meter_source(account, settings) as source:
-            return source.meters()
+        if account.kind is ConnectorKind.ARIL:
+            with meter_source(account, settings) as source:
+                return source.meters()
+        with _using(account, settings) as (password, http):
+            check_host(settings.cas_url, settings)
+            CasClient(settings.cas_url, account.user_name, password, http, _tickets).sign_in()
+            return []
     finally:
         session.commit()  # keeps the health note, after an error too
 
@@ -136,10 +154,11 @@ def market_data(settings: Settings) -> Generator[MarketData]:
     for url in (settings.transparency_url, settings.transparency_ticket_url):
         check_host(url, settings)
     with make_http() as http:
-        yield TransparencyClient(
-            settings.transparency_url,
+        cas = CasClient(
             settings.transparency_ticket_url,
             settings.transparency_user,
             settings.transparency_password,
             http,
+            _tickets,
         )
+        yield TransparencyClient(settings.transparency_url, cas, http)

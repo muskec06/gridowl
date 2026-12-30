@@ -11,6 +11,7 @@ import httpx2
 
 from gridowl.connectors import base
 from gridowl.connectors.base import ConnectorError, DirectionHour, MarketPrice, SystemDirection
+from gridowl.connectors.cas import CasClient
 from gridowl.connectors.http import Sleep, send
 from gridowl.core.time import MARKET_TZ, day_start, to_utc
 
@@ -47,57 +48,34 @@ def _direction(text: str) -> SystemDirection:
 
 
 class TransparencyClient:
-    """`MarketData`. Signs in once; the ticket is reused for every request of the client."""
+    """`MarketData`. Every request carries the TGT itself, not a service ticket."""
 
     def __init__(
-        self,
-        url: str,
-        ticket_url: str,
-        user: str,
-        password: str,
-        http: httpx2.Client,
-        sleep: Sleep = time.sleep,
+        self, url: str, cas: CasClient, http: httpx2.Client, sleep: Sleep = time.sleep
     ) -> None:
         self._url = url.rstrip("/")
-        self._ticket_url = ticket_url
-        self._credentials = {"username": user, "password": password}
+        self._cas = cas
         self._http = http
         self._sleep = sleep
-        self._ticket: str | None = None
 
-    def _login(self) -> str:
-        response = send(
-            self._http,
-            "POST",
-            self._ticket_url,
-            self._sleep,
-            data=self._credentials,
-            headers={"Accept": "text/plain"},
-        )
-        if response.status_code in (400, 401, 403):
-            raise ConnectorError(base.LOGIN_REFUSED, "the transparency login was refused")
-        ticket = response.text.strip()
-        if response.status_code != 201 or not ticket.startswith("TGT-"):
-            raise ConnectorError(base.BAD_ANSWER, f"ticket: status {response.status_code}")
-        return ticket
+    def _post(self, path: str, body: dict[str, str]) -> httpx2.Response:
+        for _ in range(2):
+            ticket = self._cas.ticket()
+            response = send(
+                self._http,
+                "POST",
+                f"{self._url}/v1/markets/{path}",
+                self._sleep,
+                json=body,
+                headers={"TGT": ticket, "Accept": "application/json"},
+            )
+            if response.status_code not in _NEEDS_LOGIN:
+                return response
+            self._cas.forget(ticket)
+        raise ConnectorError(base.LOGIN_REFUSED, "a new ticket was refused")
 
     def _rows(self, path: str, **body: str) -> list[tuple[datetime, dict[str, Any]]]:
-        fresh = self._ticket is None
-        if self._ticket is None:
-            self._ticket = self._login()
-        response = send(
-            self._http,
-            "POST",
-            f"{self._url}/v1/markets/{path}",
-            self._sleep,
-            json=body,
-            headers={"TGT": self._ticket, "Accept": "application/json"},
-        )
-        if response.status_code in _NEEDS_LOGIN:
-            self._ticket = None
-            if not fresh:
-                return self._rows(path, **body)
-            raise ConnectorError(base.LOGIN_REFUSED, "a new ticket was refused")
+        response = self._post(path, body)
         if response.status_code != 200:
             raise ConnectorError(base.REFUSED, f"{path}: status {response.status_code}")
         try:
