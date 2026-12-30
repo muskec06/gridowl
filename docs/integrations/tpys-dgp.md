@@ -31,7 +31,7 @@ service is reachable only from registered IPs.
 | setGerekceliEak | REST POST | justified EAK update | as setEak + aciklama |
 | setDGPTeklif | SOAP | up/down regulation offers | later |
 | getKgupOrg, getEakOrg | SOAP | read back stored KGÜP / EAK per unit and hour | verification after sending |
-| getTalimat, getDGPTalimat | SOAP | instructions (YAL/YAT) | later |
+| getTalimat, getDGPTalimat | SOAP | instructions (YAL/YAT) | getTalimat is read by the job `operator-data` |
 | getSmf | SOAP | hourly SMF and system state (1 deficit, 2 balanced, 3 surplus) | imbalance view |
 | getArizaBakimBildirim | SOAP | outages and maintenance | later |
 
@@ -66,6 +66,9 @@ copy of the guide was found (searched 2026-12-30), so these are **ASSUMED** unti
 - A KGÜP takes the place of the stored one of its units only; a KGÜP above the EAK is refused.
 - `setGerekceliEak`: open from 15:30 the day before until the day ends; only for a stored EAK, with
   `aciklama` beside `eakDetays`, and only hours that have not begun may change.
+- `getTalimat` answers with `talimat` rows (`talimatNo`, `uevcb` EIC, `tip` YAL or YAT, `baslangic`,
+  `bitis` as local time, `miktar` MW as the change) that begin on the day; what differs between it
+  and `getDGPTalimat` is unknown. `getSmf` answers with `smf` rows (`saat` 0–23, `fiyat`, `durum`).
 - The REST address follows from the SOAP address (`rest_url`), so a connection holds one address.
 
 An answer to a write that is neither SUCCESS nor ERROR counts as unknown: read before sending again.

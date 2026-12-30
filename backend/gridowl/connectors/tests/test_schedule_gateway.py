@@ -3,7 +3,7 @@
 """Contract of `ScheduleGateway`, and what is special about TPYS."""
 
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import cast
@@ -18,14 +18,18 @@ from gridowl.connectors import tpys_xml
 from gridowl.connectors.base import (
     AvailableHour,
     ConnectorError,
+    Instruction,
     Participant,
     ParticipantRole,
+    Regulation,
     ScheduleGateway,
     Shortfall,
     WriteMode,
 )
+from gridowl.connectors.cas import CasClient, TicketStore
 from gridowl.connectors.tpys import TpysClient, rest_url
-from gridowl.core.time import day_start
+from gridowl.connectors.transparency import TransparencyClient
+from gridowl.core.time import day_hours, day_start
 from sim.tpys.app import TpysSimulator
 
 URL = "http://sim/tpys/dgp"
@@ -43,6 +47,7 @@ def _client(http: httpx2.Client, mode: WriteMode = WriteMode.APPROVE) -> TpysCli
 @pytest.fixture
 def gateway(sim_http: TestClient, sim_clock: SimClock) -> ScheduleGateway:
     """While both windows are open."""
+    cast(FastAPI, sim_http.app).state.tpys.capacity[2] = Decimal(300)
     sim_clock.now = day_start(TODAY) + timedelta(hours=14, minutes=30)
     return _client(sim_http)
 
@@ -137,6 +142,33 @@ def test_an_update_during_the_day(gateway: ScheduleGateway, sim_clock: SimClock)
     assert gateway.availabilities(TOMORROW) == {HYDRO: _day(*["300"] * 10, "200")}
     sim_clock.now = day_start(TOMORROW + DAY)
     assert refused(full) == "SIM-1"
+
+
+def test_instructions(
+    gateway: ScheduleGateway, simulator: TpysSimulator, sim_clock: SimClock
+) -> None:
+    at = day_start(TODAY) + timedelta(hours=15, minutes=10)
+    rows = [
+        Instruction("1", HYDRO, Regulation.UP, at, at + timedelta(minutes=80), Decimal("12.5")),
+        Instruction("2", SUPPLY, Regulation.DOWN, at + DAY, at + DAY * 2, Decimal(3)),
+    ]
+    simulator.instructions[TODAY] = rows
+    assert gateway.instructions(TODAY) == []  # not given yet
+    sim_clock.now = at
+    assert gateway.instructions(TODAY) == rows[:1]
+    sim_clock.now = at + DAY
+    assert gateway.instructions(TODAY) == rows
+
+
+def test_the_state_of_the_system(gateway: ScheduleGateway, sim_http: TestClient) -> None:
+    hours = gateway.system_hours(TODAY)
+    assert [hour.start for hour in hours] == day_hours(TODAY)[:10]  # it is half past two
+    cas = CasClient("http://sim/cas/v1/tickets", "demo", "demo", sim_http, TicketStore())
+    published = TransparencyClient("http://sim/transparency/electricity-service", cas, sim_http)
+    prices = published.system_marginal_prices(TODAY, TODAY)
+    assert [hour.price for hour in hours] == [price.value for price in prices]
+    ways = published.system_directions(TODAY, TODAY)
+    assert [hour.direction for hour in hours] == [way.direction for way in ways]
 
 
 def test_unknown_units_are_refused(gateway: ScheduleGateway) -> None:
@@ -267,3 +299,51 @@ def test_an_answer_that_cannot_be_read(raw: bytes) -> None:
     assert _fails(ask)[0] == "connector_unknown"
     ask = lambda: client.send_availability(TOMORROW, 2, _available(300))  # noqa: E731
     assert _fails(ask)[0] == "connector_unknown"
+
+
+INSTRUCTION = {
+    "talimatNo": "7",
+    "uevcb": HYDRO,
+    "tip": "YAL",
+    "baslangic": "2026-04-10T10:00",
+    "bitis": "2026-04-10T11:00",
+    "miktar": "5",
+}
+STATE = {"saat": "0", "fiyat": "1500", "durum": "1"}
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"tip": "?"},
+        {"miktar": "0"},
+        {"miktar": "NaN"},
+        {"talimatNo": ""},
+        {"bitis": "2026-04-10T10:00"},
+        {"bitis": "10.04.2026"},
+        {"saat": "24"},
+        {"saat": "x"},
+        {"fiyat": "Infinity"},
+        {"durum": "4"},
+    ],
+)
+def test_rows_that_cannot_be_read(change: dict[str, str]) -> None:
+    def rows(name: str, *many: dict[str, str]) -> list[ET.Element]:
+        made: list[ET.Element] = []
+        for fields in many:
+            made.append(ET.Element(name))
+            for field, text in fields.items():
+                ET.SubElement(made[-1], field).text = text
+        return made
+
+    good = INSTRUCTION if change.keys() <= INSTRUCTION.keys() else STATE
+    method, name = ("getTalimat", "talimat") if good is INSTRUCTION else ("getSmf", "smf")
+
+    def ask(*many: dict[str, str]) -> Sequence[object]:
+        client = _always(tpys_xml.request(f"{method}Response", *rows(name, *many)))
+        read = client.instructions if good is INSTRUCTION else client.system_hours
+        return read(TODAY)
+
+    assert len(ask(good)) == 1
+    assert _fails(lambda: ask(good | change))[0] == "connector_answer"
+    assert _fails(lambda: ask(good, good))[0] == "connector_answer"

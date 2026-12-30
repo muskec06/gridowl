@@ -266,6 +266,30 @@ class OfferGateway(Protocol):
         ...
 
 
+class Regulation(StrEnum):
+    UP = "up"  # YAL
+    DOWN = "down"  # YAT
+
+
+@dataclass(frozen=True)
+class Instruction:
+    """The system operator asks a unit to leave its schedule for a while."""
+
+    number: str
+    unit_code: str  # EIC
+    regulation: Regulation
+    start: datetime
+    end: datetime
+    megawatts: Decimal  # the change, always positive
+
+
+@dataclass(frozen=True)
+class SystemHour:
+    start: datetime
+    price: float  # SMF, TRY/MWh
+    direction: "SystemDirection"
+
+
 class ScheduleGateway(Protocol):
     """Notifications to the system operator in the name of one participant. Power is the mean of an
     hour in MW, always 24 values; production is positive, consumption negative. Neither write is
@@ -294,6 +318,14 @@ class ScheduleGateway(Protocol):
     ) -> None:
         """EAK of the unit with this number. After the window has closed the stored one can still
         be changed, with an explanation."""
+        ...
+
+    def instructions(self, day: date) -> list[Instruction]:
+        """Those that begin on the day, to all units of the participant."""
+        ...
+
+    def system_hours(self, day: date) -> list[SystemHour]:
+        """Hours without a published value are left out."""
         ...
 
 

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from gridowl.conftest import SignIn, SimClock
 from gridowl.connectors.service import weather_source
 from gridowl.core.models import Organization, Role
-from gridowl.core.time import day_start
+from gridowl.core.time import day_start, market_day_period
 from gridowl.job_kinds import JOB_KINDS
 from gridowl.jobs.registry import JobContext
 from gridowl.metering.models import Site
@@ -34,7 +34,7 @@ def _run(kind: str, session: Session, site: Site, settings: Settings, now: datet
         session=session,
         settings=settings,
         organization_id=site.organization_id,
-        day=now.date(),
+        day=market_day_period(now)[0],
         now=now,
         backfill=False,
         parameters={"days_back": 12, "history_days": 30},
@@ -96,6 +96,15 @@ def test_archive_history_once_then_the_last_days(
     sim_clock.now += DAY
     _run("weather-archive", session, site, settings, sim_clock.now)
     assert session.scalar(select(func.count()).select_from(WeatherActual)) == count + 24
+
+
+def test_the_archive_shortly_after_midnight(
+    session: Session, site: Site, settings: Settings, sim_clock: SimClock, sim_http: TestClient
+) -> None:
+    """Our day has begun, the day of the service has not."""
+    sim_clock.now = day_start(date(2026, 4, 11)) + timedelta(minutes=5)
+    context = _run("weather-archive", session, site, settings, sim_clock.now)
+    assert (context.day, context.error) == (date(2026, 4, 11), None)
 
 
 def test_one_bad_site_does_not_stop_the_others(

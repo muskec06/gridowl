@@ -19,6 +19,8 @@ class MarketHourOut(_Out):
     ptf_final: bool
     smf: float | None
     direction: SystemDirection | None
+    operator_smf: float | None
+    operator_differs: bool
 
 
 class MeanOut(_Out):

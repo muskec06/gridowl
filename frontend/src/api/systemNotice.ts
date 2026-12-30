@@ -110,3 +110,26 @@ export const useSendNotice = () =>
   >("send");
 
 export const useCheckNotice = () => useNoticeAction<NoticeKey>("check");
+
+export interface Instructions {
+  connected: boolean;
+  items: {
+    number: string;
+    regulation: "up" | "down";
+    start_at: string;
+    end_at: string;
+    megawatts: number;
+  }[];
+  /** MW per hour by which they move the schedule; less is negative. */
+  change: number[];
+  /** Plants that share the unit's schedule. */
+  plants: number;
+}
+
+export const useInstructions = (at: UnitDayKey, enabled: boolean) =>
+  useQuery({
+    queryKey: [KEY, "instructions", at],
+    queryFn: () => api<Instructions>(`/system-notice/instructions?${address(at)}`),
+    enabled,
+    refetchInterval: 60_000,
+  });

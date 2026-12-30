@@ -4,7 +4,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import and_, delete, func, insert, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
@@ -33,7 +33,11 @@ def fetch_forecast(session: Session, site: Site, source: WeatherSource, now: dat
 def fetch_archive(
     session: Session, site: Site, source: WeatherSource, first: date, last: date, now: datetime
 ) -> int:
-    """Store what happened on the market days first..last, as far as it is published."""
+    """Store what happened on the market days first..last, as far as it is published. The service
+    counts days in UTC and refuses one that has not begun, which happens after our midnight."""
+    last = min(last, now.astimezone(UTC).date())
+    if last < first:
+        return 0
     hours = source.archive(site.latitude, site.longitude, first, last)
     if hours:
         w = WeatherActual

@@ -7,6 +7,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from gridowl.connectors.base import ParticipantRole
 from gridowl.connectors.models import ConnectorAccount, ConnectorKind
 from gridowl.connectors.schemas import AccountIn
 from gridowl.connectors.service import save_account
@@ -56,9 +57,14 @@ def seed_master_data(session: Session, user: User, settings: Settings) -> bool:
     """Five consumption meters and two plants; False when the organization has meters already."""
     if records.list_own(session, Meter, user):
         return False
-    supplier = records.create(session, Party, PartyIn(name="Demo Supply"), user)
-    owner = records.create(session, Party, PartyIn(name="Demo Generation"), user)
-    aggregator = records.create(session, Party, PartyIn(name="Demo Aggregator"), user)
+    supplier, owner, aggregator = (
+        records.create(session, Party, PartyIn(name=name, code=code, role=role), user)
+        for name, code, role in (
+            ("Demo Supply", "DEMO-SUPPLY", ParticipantRole.RETAIL),
+            ("Demo Generation", "DEMO-GENERATION", ParticipantRole.GENERATOR),
+            ("Demo Aggregator", "DEMO-AGGREGATOR", ParticipantRole.WHOLESALE),
+        )
+    )
     place = SiteIn(name="Demo District", latitude=LATITUDE, longitude=LONGITUDE)
     site = records.create(session, Site, place, user)
     portfolio = records.create(
@@ -67,6 +73,7 @@ def seed_master_data(session: Session, user: User, settings: Settings) -> bool:
         SettlementUnitIn(
             name="Demo Portfolio",
             code="DEMO-UNIT-1",
+            tpys_number=1,
             direction=Direction.CONSUMPTION,
             party_id=supplier.id,
         ),
@@ -99,6 +106,7 @@ def seed_master_data(session: Session, user: User, settings: Settings) -> bool:
                 direction=Direction.GENERATION,
                 party_id=owner.id,
                 code=f"DEMO-{plant.kind.upper()}-1",
+                tpys_number=2 if plant.kind == "hydro" else 3,
             ),
             user,
         )

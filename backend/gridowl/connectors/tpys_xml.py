@@ -10,10 +10,18 @@ entities, and a limit on the size.
 
 import xml.etree.ElementTree as ET
 from collections.abc import Mapping, Sequence
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 
-from gridowl.connectors.base import Participant, ParticipantRole
+from gridowl.connectors.base import (
+    Instruction,
+    Participant,
+    ParticipantRole,
+    Regulation,
+    SystemDirection,
+    SystemHour,
+)
+from gridowl.core.time import MARKET_TZ, day_hours
 
 ENVELOPE = "http://schemas.xmlsoap.org/soap/envelope/"
 SERVICE = "http://dgp.tpys.teias.gov.tr/"  # ASSUMED
@@ -180,3 +188,60 @@ def read_schedules(answer: ET.Element, day: date) -> dict[str, tuple[Decimal, ..
         sign = 1 if kind == PRODUCTION else -1
         units[code] = tuple(sign * hours[hour] for hour in range(HOURS))
     return units
+
+
+def _rows(answer: ET.Element, name: str) -> list[dict[str, str]]:
+    return [
+        {local(field): (field.text or "").strip() for field in row}
+        for row in answer
+        if local(row) == name
+    ]
+
+
+def _number(text: str) -> Decimal:
+    value = Decimal(text)
+    if not value.is_finite():
+        raise ValueError(text)
+    return value
+
+
+def _moment(text: str) -> datetime:
+    local_time = datetime.strptime(text, "%Y-%m-%dT%H:%M").replace(tzinfo=MARKET_TZ)
+    return local_time.astimezone(UTC)
+
+
+REGULATIONS = {"YAL": Regulation.UP, "YAT": Regulation.DOWN}
+STATES = {"1": SystemDirection.DEFICIT, "2": SystemDirection.BALANCED, "3": SystemDirection.SURPLUS}
+
+
+def read_instructions(answer: ET.Element) -> list[Instruction]:
+    found: list[Instruction] = []
+    try:
+        for row in _rows(answer, "talimat"):
+            start, end = _moment(row["baslangic"]), _moment(row["bitis"])
+            megawatts = _number(row["miktar"])
+            if not row["talimatNo"] or not start < end or megawatts <= 0:
+                raise BadXml("unexpected instruction")
+            regulation = REGULATIONS[row["tip"]]
+            found.append(
+                Instruction(row["talimatNo"], row["uevcb"], regulation, start, end, megawatts)
+            )
+    except (KeyError, ValueError, InvalidOperation):
+        raise BadXml("unreadable instruction") from None
+    if len({row.number for row in found}) != len(found):
+        raise BadXml("a number twice")
+    return found
+
+
+def read_system_hours(answer: ET.Element, day: date) -> list[SystemHour]:
+    hours, found = day_hours(day), dict[int, SystemHour]()
+    try:
+        for row in _rows(answer, "smf"):
+            hour = int(row["saat"])
+            if not 0 <= hour < HOURS or hour in found:
+                raise BadXml("unexpected hour")
+            price = float(_number(row["fiyat"]))
+            found[hour] = SystemHour(hours[hour], price, STATES[row["durum"]])
+    except (KeyError, ValueError, InvalidOperation):
+        raise BadXml("unreadable hour") from None
+    return [found[hour] for hour in sorted(found)]

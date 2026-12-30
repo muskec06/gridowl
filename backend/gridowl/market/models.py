@@ -15,6 +15,9 @@ class Series(StrEnum):
     PTF = "ptf"  # day-ahead price, TRY/MWh
     SMF = "smf"  # system marginal price, TRY/MWh
     DIRECTION = "direction"  # -1 the system lacked energy, 0 balanced, 1 it had too much
+    # the same two as the system operator says them, to hold against the published ones
+    TPYS_SMF = "tpys_smf"
+    TPYS_DIRECTION = "tpys_direction"
 
 
 class MarketValue(Base):

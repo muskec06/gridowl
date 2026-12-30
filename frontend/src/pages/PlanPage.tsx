@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { useMe } from "@/api/auth";
 import { type Plan, useCreatePlan, usePlans } from "@/api/generation";
 import { type Plant, useCollection } from "@/api/masterData";
+import { useInstructions } from "@/api/systemNotice";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -15,6 +16,7 @@ import { useToast } from "@/components/Toast";
 import { PlanEditor } from "@/generation/PlanEditor";
 import { marketToday, useDayLink, useDeliveryDay } from "@/lib/day";
 import { formatDateTime, formatDay, formatNumber } from "@/lib/format";
+import { InstructionsCard } from "@/notices/InstructionsCard";
 import { SystemNotices } from "@/notices/SystemNotices";
 import { STATE } from "@/offers/OfferEditor";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -98,7 +100,15 @@ function Versions({ plans, shown, onShow }: VersionsProps) {
   );
 }
 
-function DayPlans({ plant, day, plans }: { plant: Plant; day: string; plans: Plan[] }) {
+interface DayPlansProps {
+  plant: Plant;
+  day: string;
+  plans: Plan[];
+  /** MW per hour by which instructions move the plan. */
+  change?: number[];
+}
+
+function DayPlans({ plant, day, plans, change }: DayPlansProps) {
   const { t } = usePreferences();
   const toast = useToast();
   const create = useCreatePlan();
@@ -146,7 +156,7 @@ function DayPlans({ plant, day, plans }: { plant: Plant; day: string; plans: Pla
   return (
     <>
       {buttons}
-      <PlanEditor key={shown.id} plan={shown} plant={plant} />
+      <PlanEditor key={shown.id} plan={shown} plant={plant} change={change} />
       <Versions plans={plans} shown={shown} onShow={show} />
     </>
   );
@@ -159,6 +169,8 @@ export function PlanPage() {
   const dayLink = useDayLink();
   const plants = useCollection("plants");
   const query = usePlans(id, day);
+  const unit = plants.data?.find((p) => p.id === id)?.settlement_unit_id ?? 0;
+  const told = useInstructions({ settlement_unit_id: unit, day }, unit > 0).data;
   if (plants.isPending) return <SkeletonRows />;
   if (plants.isError) return <ErrorState onRetry={() => void plants.refetch()} />;
   const plant = plants.data.find((p) => p.id === id);
@@ -179,7 +191,14 @@ export function PlanPage() {
     const approved = query.data.find((plan) => plan.state === "approved");
     content = (
       <>
-        <DayPlans plant={plant} day={day} plans={query.data} />
+        <DayPlans
+          plant={plant}
+          day={day}
+          plans={query.data}
+          // of a unit with several plants nobody can say which one follows
+          change={told && told.items.length > 0 && told.plants === 1 ? told.change : undefined}
+        />
+        {told && <InstructionsCard found={told} />}
         {plant.settlement_unit_id !== null && plant.schedule_notification && (
           <SystemNotices
             at={{ settlement_unit_id: plant.settlement_unit_id, day }}

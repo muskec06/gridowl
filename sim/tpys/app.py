@@ -16,14 +16,17 @@ from fastapi import FastAPI, Header, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from gridowl.connectors import tpys_xml
-from gridowl.connectors.base import Participant, ParticipantRole
-from gridowl.core.time import day_start, utc_now
+from gridowl.connectors.base import Instruction, Participant, ParticipantRole, Regulation
+from gridowl.core.time import MARKET_TZ, day_start, utc_now
+from sim.demo.generation import HYDRO, SOLAR
+from sim.demo.market import market
+from sim.transparency.app import BALANCING_DELAY, CORRECTED_AFTER
 
 Clock = Callable[[], datetime]
 Name = Annotated[str | None, Header()]
 USER, PASSWORD = "demo", "demo"  # simulator only
 UNITS = {"DEMO-UNIT-1": 1, "DEMO-HYDRO-1": 2, "DEMO-SOLAR-1": 3}
-CAPACITY = {1: Decimal(100), 2: Decimal(300), 3: Decimal(10)}  # MW
+CAPACITY = {2: HYDRO.capacity_kw, 3: SOLAR.capacity_kw}
 DAY = timedelta(days=1)
 # local, the day before delivery
 EAK_OPENS, KGUP_OPENS = timedelta(hours=9), timedelta(hours=14)
@@ -65,6 +68,9 @@ class TpysSimulator:
         self._clock = clock
         self.kgup: dict[date, dict[str, Hours]] = {}
         self.eak: dict[date, dict[str, Hours]] = {}
+        self.capacity = {number: Decimal(str(kw)) / 1000 for number, kw in CAPACITY.items()}  # MW
+        self.instructions: dict[date, list[Instruction]] = {}  # in place of the usual ones
+        self.smf_slip = 0.0  # added to the first hour of a day
         self.lose_next_answer = self.drop_next_message = False
         self.app = self._make_app()
 
@@ -125,7 +131,7 @@ class TpysSimulator:
                 raise Refused("SIM-5", "24 saat bildirilmelidir")
             for detail in row.eakDetays:
                 lacking = sum(value for name, value in detail if name not in ("saat", "miktar"))
-                if detail.miktar < 0 or detail.miktar + lacking != CAPACITY[row.uevcbId]:
+                if detail.miktar < 0 or detail.miktar + lacking != self.capacity.get(row.uevcbId):
                     raise Refused("SIM-6", "Eksik gücün nedeni belirtilmelidir")
             if update:
                 hours = tuple(detail.miktar for detail in row.eakDetays)
@@ -145,12 +151,52 @@ class TpysSimulator:
                 return _said("ERROR", error.code, str(error))
             self._answers()
             return _said("SUCCESS")
+        if method == "getTalimat":
+            return self._instructions(date.fromisoformat(content[0].text or ""))
+        if method == "getSmf":
+            return self._system_hours(date.fromisoformat(content[0].text or ""))
         stored = {"getKgupOrg": self.kgup, "getEakOrg": self.eak}.get(method)
         if stored is None:
             raise HTTPException(400)
         day = date.fromisoformat(content[0].text or "")
         somebody = Participant("DEMO", ParticipantRole.GENERATOR)
         return [tpys_xml.schedule_document(day, somebody, stored.get(day, {}), self._clock())]
+
+    def _instructions(self, day: date) -> list[ET.Element]:
+        """The river plant is asked for more in the evening and for less at night, on most days."""
+        words = {way: word for word, way in tpys_xml.REGULATIONS.items()}
+        rows = self.instructions.get(day)
+        if rows is None:
+            rows = _usual(day) if day.toordinal() % 3 else []
+        return [
+            _fields(
+                "talimat",
+                talimatNo=row.number,
+                uevcb=row.unit_code,
+                tip=words[row.regulation],
+                baslangic=f"{row.start.astimezone(MARKET_TZ):%Y-%m-%dT%H:%M}",
+                bitis=f"{row.end.astimezone(MARKET_TZ):%Y-%m-%dT%H:%M}",
+                miktar=str(row.megawatts),
+            )
+            for row in rows
+            if row.start - timedelta(minutes=15) <= self._clock()
+        ]
+
+    def _system_hours(self, day: date) -> list[ET.Element]:
+        """The same prices as the Transparency platform, which has them at the same time."""
+        states = {-1: "1", 0: "2", 1: "3"}
+        start, now = day_start(day), self._clock()
+        found: list[ET.Element] = []
+        for hour, row in enumerate(market(start, start + DAY).itertuples(index=False)):
+            out_at = start + timedelta(hours=hour + 1) + BALANCING_DELAY
+            if out_at > now:
+                break
+            values: Any = row
+            price = values.smf if out_at + CORRECTED_AFTER <= now else values.first_smf
+            price = float(price) + (0.0 if hour else self.smf_slip)
+            state = states[int(values.direction)]
+            found.append(_fields("smf", saat=str(hour), fiyat=repr(price), durum=state))
+        return found
 
     def _make_app(self) -> FastAPI:
         app = FastAPI()
@@ -184,6 +230,25 @@ class TpysSimulator:
             return {"status": "SUCCESS", "errorCode": None, "cause": None}
 
         return app
+
+
+def _fields(name: str, **values: str) -> ET.Element:
+    element = ET.Element(name)
+    for field, text in values.items():
+        ET.SubElement(element, field).text = text
+    return element
+
+
+def _usual(day: date) -> list[Instruction]:
+    def at(hour: int, minute: int) -> datetime:
+        return day_start(day) + timedelta(hours=hour, minutes=minute)
+
+    number, unit = f"{day:%Y%m%d}", "DEMO-HYDRO-1"
+    down, up = Regulation.DOWN, Regulation.UP
+    return [
+        Instruction(f"{number}-1", unit, down, at(3, 0), at(4, 30), Decimal("1.0")),
+        Instruction(f"{number}-2", unit, up, at(19, 20), at(20, 45), Decimal("1.5")),
+    ]
 
 
 def _said(status: str, code: str = "", cause: str = "") -> list[ET.Element]:

@@ -14,6 +14,10 @@ export interface MarketHour {
   ptf_final: boolean;
   smf: number | null;
   direction: SystemDirection | null;
+  /** SMF as TPYS says it, where a connection reads it. */
+  operator_smf: number | null;
+  /** TPYS has another price or direction than the published one. */
+  operator_differs: boolean;
 }
 
 /** Over the hours whose value is out. */

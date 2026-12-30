@@ -15,8 +15,10 @@ from gridowl.connectors import base, tpys_xml
 from gridowl.connectors.base import (
     AvailableHour,
     ConnectorError,
+    Instruction,
     Participant,
     Shortfall,
+    SystemHour,
     WriteMode,
 )
 from gridowl.connectors.http import Sleep, send, send_once
@@ -88,12 +90,21 @@ class TpysClient:
         if self._mode is WriteMode.PREPARE:
             raise ConnectorError(base.PREPARE_ONLY, "this connection does not send")
 
-    def _stored(self, method: str, day: date) -> dict[str, tuple[Decimal, ...]]:
+    def _read[T](self, method: str, day: date, reader: Callable[[ET.Element], T]) -> T:
         answer = self._soap(method, tpys_xml.day_argument(day))
         try:
-            return tpys_xml.read_schedules(answer, day)
+            return reader(answer)
         except tpys_xml.BadXml as error:
             raise ConnectorError(base.BAD_ANSWER, f"{method}: {error}") from None
+
+    def _stored(self, method: str, day: date) -> dict[str, tuple[Decimal, ...]]:
+        return self._read(method, day, lambda answer: tpys_xml.read_schedules(answer, day))
+
+    def instructions(self, day: date) -> list[Instruction]:
+        return self._read("getTalimat", day, tpys_xml.read_instructions)
+
+    def system_hours(self, day: date) -> list[SystemHour]:
+        return self._read("getSmf", day, lambda answer: tpys_xml.read_system_hours(answer, day))
 
     def schedules(self, day: date) -> dict[str, tuple[Decimal, ...]]:
         return self._stored("getKgupOrg", day)

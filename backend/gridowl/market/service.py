@@ -9,12 +9,15 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.orm import Session
 
-from gridowl.connectors.base import MarketData, MarketPrice, SystemDirection
+from gridowl.connectors.base import MarketData, MarketPrice, SystemDirection, SystemHour
 from gridowl.core.time import day_hours, day_start
 from gridowl.market.models import MarketValue, Series
 
 _CHUNK = 500
 _SIGN = {SystemDirection.DEFICIT: -1.0, SystemDirection.BALANCED: 0.0, SystemDirection.SURPLUS: 1.0}
+
+
+KURUS = 0.005  # below it two prices are the same
 
 
 @dataclass(frozen=True)
@@ -99,6 +102,15 @@ def fetch_balancing(
     )
 
 
+def store_operator(session: Session, found: Sequence[SystemHour], now: datetime) -> Stored:
+    """SMF and direction as TPYS says them."""
+    prices = [MarketPrice(hour.start, hour.price) for hour in found]
+    directions = [MarketPrice(hour.start, _SIGN[hour.direction]) for hour in found]
+    return store(session, Series.TPYS_SMF, prices, now) + store(
+        session, Series.TPYS_DIRECTION, directions, now
+    )
+
+
 @dataclass(frozen=True)
 class MarketHour:
     """What is known of an hour now; None: not published yet."""
@@ -108,6 +120,8 @@ class MarketHour:
     ptf_final: bool = False
     smf: float | None = None
     direction: SystemDirection | None = None
+    operator_smf: float | None = None  # as TPYS says it, where a connection reads it
+    operator_differs: bool = False  # price or direction are not the published ones
 
 
 def hours(session: Session, times: Sequence[datetime]) -> list[MarketHour]:
@@ -123,6 +137,12 @@ def hours(session: Session, times: Sequence[datetime]) -> list[MarketHour]:
     for hour in times:
         ptf, smf = found[Series.PTF].get(hour), found[Series.SMF].get(hour)
         way = found[Series.DIRECTION].get(hour)
+        said, said_way = found[Series.TPYS_SMF].get(hour), found[Series.TPYS_DIRECTION].get(hour)
+        differs = [
+            abs(published.value - told.value) >= KURUS
+            for published, told in ((smf, said), (way, said_way))
+            if published and told
+        ]
         answer.append(
             MarketHour(
                 hour,
@@ -130,6 +150,8 @@ def hours(session: Session, times: Sequence[datetime]) -> list[MarketHour]:
                 ptf.final if ptf else False,
                 smf.value if smf else None,
                 signs[way.value] if way else None,
+                said.value if said else None,
+                any(differs),
             )
         )
     return answer

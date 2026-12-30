@@ -9,11 +9,13 @@ import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { SkeletonRows } from "@/components/Skeleton";
 import { StatCard } from "@/components/StatCard";
+import { StatusBadge } from "@/components/StatusBadge";
 import { TimeSeriesChart } from "@/components/TimeSeriesChart";
 import { marketToday, useDeliveryDay } from "@/lib/day";
 import { formatDay, formatMonth, formatNumber, formatPeriod } from "@/lib/format";
 import { DIRECTION, DirectionStrip } from "@/market/DirectionStrip";
 import { mean } from "@/market/means";
+import { hoursOf } from "@/notices/numbers";
 import { usePreferences } from "@/preferences";
 import { Card, Page } from "@/shell/Page";
 
@@ -100,6 +102,26 @@ function HourTable({ hours }: { hours: MarketHour[] }) {
   );
 }
 
+/** TPYS and the Transparency platform should say the same. */
+function OperatorDiffers({ hours }: { hours: MarketHour[] }) {
+  const { t, locale } = usePreferences();
+  const other = hours.flatMap((hour, i) => (hour.operator_differs ? [i + 1] : []));
+  if (other.length === 0) return null;
+  const first = hours[other[0]! - 1]!;
+  return (
+    <p className="flex flex-wrap items-start gap-2 border-t border-line px-4 py-3">
+      <StatusBadge status="wait">{t("offer.warning")}</StatusBadge>
+      <span>{t("market.operatorDiffers", { hours: hoursOf(other) })}</span>
+      <span className="text-muted">
+        {t("market.operatorFirst", {
+          hour: formatPeriod(other[0]!),
+          price: formatNumber(first.operator_smf, locale),
+        })}
+      </span>
+    </p>
+  );
+}
+
 function Nothing({ day, onDay }: { day: string; onDay: (day: string) => void }) {
   const { t } = usePreferences();
   const today = marketToday();
@@ -164,6 +186,7 @@ export function MarketPage() {
             }
           />
           <DirectionStrip hours={hours} />
+          <OperatorDiffers hours={hours} />
           <div className="border-t border-line">
             <HourTable hours={hours} />
           </div>

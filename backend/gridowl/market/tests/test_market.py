@@ -172,6 +172,8 @@ def test_a_day_with_the_means_of_its_month(
         "ptf_final": True,
         "smf": None,
         "direction": "deficit",
+        "operator_smf": None,
+        "operator_differs": False,
     }
     assert answer["hours"][1]["ptf_final"] is False
     assert answer["ptf_month"] == {"value": 350, "hours": 3}

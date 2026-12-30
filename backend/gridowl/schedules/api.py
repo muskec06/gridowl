@@ -8,10 +8,10 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from gridowl.connectors import service as connectors
-from gridowl.connectors.base import Shortfall, WriteMode
+from gridowl.connectors.base import Regulation, Shortfall, WriteMode
 from gridowl.connectors.models import ConnectorKind
 from gridowl.connectors.outbox import SendState, state_of
 from gridowl.core import records
@@ -19,9 +19,10 @@ from gridowl.core.auth import CurrentUser, OperatorUser
 from gridowl.core.db import SessionDep
 from gridowl.core.models import User
 from gridowl.core.time import utc_now
+from gridowl.generation import service as generation
 from gridowl.metering import service as metering
 from gridowl.metering.models import Party, SettlementUnit
-from gridowl.schedules import service
+from gridowl.schedules import instructions, service
 from gridowl.schedules.models import NoticeKind, ScheduleSending
 
 router = APIRouter(prefix="/system-notice", tags=["system notice"])
@@ -176,3 +177,36 @@ def check(data: NoticeIn, user: OperatorUser, session: SessionDep, request: Requ
     unit = records.get_own(session, SettlementUnit, data.settlement_unit_id, user)
     service.check(session, unit, data.day, data.kind, user, request.app.state.settings)
     return _status(session, unit, data.day)
+
+
+class InstructionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    number: str
+    regulation: Regulation
+    start_at: datetime
+    end_at: datetime
+    megawatts: float
+
+
+class InstructionsOut(BaseModel):
+    connected: bool
+    items: list[InstructionOut]
+    change: list[float]  # MW per hour, less is negative
+    plants: int  # that share the unit's schedule
+
+
+@router.get("/instructions")
+def instructions_of(
+    settlement_unit_id: int, day: date, user: CurrentUser, session: SessionDep
+) -> InstructionsOut:
+    """Instructions to the unit, as the job fetched them."""
+    unit = records.get_own(session, SettlementUnit, settlement_unit_id, user)
+    party_id = metering.acting_party_id(session, unit, day)
+    rows = instructions.of_day(session, unit, day)
+    return InstructionsOut(
+        connected=connectors.market_account(session, party_id, ConnectorKind.TPYS) is not None,
+        items=[InstructionOut.model_validate(row) for row in rows],
+        change=instructions.mean_change(rows, day),
+        plants=len(generation.notifying(session, unit.id)),
+    )

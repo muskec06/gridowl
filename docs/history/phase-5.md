@@ -46,3 +46,10 @@ Left in 05: contract tests and one day on the test environment, phase-end report
 - Decision: D-059.
 - Open/problem: element names, namespace and answers of TPYS are assumed; the guide or the WSDL is needed from the owner.
 
+### phase-6/02a-send-schedule — done (5023aa7)
+- What exists: `connectors/outbox.py` (`SendState`, `SendingRecord`, `claim`, `transmit`, `settle`; offers use it too), module `schedules` (`service.preview/send/check/latest/at_tpys/kinds`, table `schedule_sending`), `generation.service.unit_plans/total_mw/unit_availability`.
+- Next step will use: `/api/system-notice` (status with `notices[{kind, current, last}]`), `/preview?kind=schedule|availability`, `/send` (`seen` from the preview, `total_mwh`, `reason`), `/check`; `service.at_tpys` for Today; error strings are there.
+- Run: `cd backend && uv run pytest -q gridowl/schedules`
+- Decision: D-060, D-061.
+- Open/problem: an EAK below a KGÜP that TPYS already holds is not stopped; whether TPYS accepts it is unknown (step 03).
+

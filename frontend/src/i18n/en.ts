@@ -679,6 +679,20 @@ export const en = {
   "notice.below": "The KGÜP at TPYS is above this availability. Hours: {hours}",
   "notice.outdated": "The EAK at TPYS no longer fits the outages: {day}.",
   "notice.update": "Look and send",
+  "job.operator-data": "Fetch instructions and the SMF of TPYS",
+  "instruction.card": "Instructions of the system operator",
+  "instruction.none": "No instruction was read for this day.",
+  "instruction.kind": "Instruction",
+  "instruction.up": "Up (YAL)",
+  "instruction.down": "Down (YAT)",
+  "instruction.start": "From",
+  "instruction.end": "Until",
+  "instruction.number": "Number",
+  "instruction.change": "Instructions (MW)",
+  "instruction.with": "Plan with instructions",
+  "instruction.shared": "The unit has several plants, so the plan of this one is shown without the instructions.",
+  "market.operatorDiffers": "TPYS has another SMF or direction. Hours: {hours}",
+  "market.operatorFirst": "{hour}: {price} at TPYS",
 } as const;
 
 export type MessageKey = keyof typeof en;

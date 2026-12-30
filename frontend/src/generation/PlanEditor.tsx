@@ -106,9 +106,16 @@ function PlanFiles({ plan, plant }: { plan: Plan; plant: Plant }) {
   );
 }
 
+interface PlanEditorProps {
+  plan: Plan;
+  plant: Plant;
+  /** MW per hour by which instructions move the plan. */
+  change?: number[];
+}
+
 /** One version of a plan. A draft can be edited; the caller gives a key per version, so typed
  * values survive a refresh and are dropped with the version. */
-export function PlanEditor({ plan, plant }: { plan: Plan; plant: Plant }) {
+export function PlanEditor({ plan, plant, change: told }: PlanEditorProps) {
   const { t, locale } = usePreferences();
   const toast = useToast();
   const change = useChangePlan();
@@ -205,6 +212,9 @@ export function PlanEditor({ plan, plant }: { plan: Plan; plant: Plant }) {
               digits: 2,
               total: false,
             },
+            ...(told
+              ? [{ id: "told", header: t("instruction.change"), values: told, digits: 2 }]
+              : []),
           ]}
         />
       </Card>
@@ -230,6 +240,12 @@ export function PlanEditor({ plan, plant }: { plan: Plan; plant: Plant }) {
               label: t("outage.availablePower"),
               values: plan.hours.map((hour) => hour.available_mw),
             }}
+            comparison={
+              told && {
+                label: t("instruction.with"),
+                values: told.map((more, i) => (values[i] ?? 0) + more),
+              }
+            }
             points={plan.hours.map((hour, i) => ({
               start: hour.hour,
               value: values[i] ?? null,

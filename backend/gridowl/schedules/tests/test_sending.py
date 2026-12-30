@@ -3,6 +3,7 @@
 """KGÜP and EAK against the simulated TPYS."""
 
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any, cast
 
 import pytest
@@ -59,7 +60,9 @@ def clock(sim_clock: SimClock, sim_http: TestClient, monkeypatch: pytest.MonkeyP
 
 @pytest.fixture
 def simulator(sim_http: TestClient) -> TpysSimulator:
-    return cast(FastAPI, sim_http.app).state.tpys
+    found: TpysSimulator = cast(FastAPI, sim_http.app).state.tpys
+    found.capacity[2] = Decimal(300)
+    return found
 
 
 @pytest.fixture
@@ -185,7 +188,7 @@ def kgup(client: TestClient, plant: Plant) -> Desk:
 
 
 @pytest.fixture
-def eak(client: TestClient, plant: Plant) -> Desk:
+def eak(client: TestClient, plant: Plant, simulator: TpysSimulator) -> Desk:
     return Desk(client, plant.settlement_unit_id or 0, "availability")
 
 
