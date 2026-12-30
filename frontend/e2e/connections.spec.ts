@@ -35,7 +35,7 @@ test("add a portal, test it, fetch a plant's readings", async ({ page }) => {
   await form.getByRole("button", { name: "Kaydet" }).click();
   await expect(form).toBeHidden();
   await page.getByRole("row", { name: /Demo GÖP/ }).getByRole("button", { name: "Dene" }).click();
-  await expect(page.getByText("Demo GÖP: EPİAŞ girişi yapıldı, hiçbir şey gönderilmedi")).toBeVisible();
+  await expect(page.getByText("Demo GÖP: giriş yapıldı, hiçbir şey gönderilmedi")).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/connections-gop-dark.png` });
 
   await page.goto("/meters");

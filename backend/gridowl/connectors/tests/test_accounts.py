@@ -149,6 +149,23 @@ def test_a_participant_has_one_market_connection(client: TestClient, sign_in: Si
     assert client.put(f"{url}/{first['id']}", json=GOP | mine).json()["mode"] == "prepare"
 
 
+def test_the_system_operator_is_tried_by_reading(
+    client: TestClient, sign_in: SignIn, sim_http: TestClient
+) -> None:
+    sign_in()
+    url = "/api/connector-accounts"
+    party = client.post("/api/parties", json={"name": "Demo", "role": "generator"}).json()
+    assert party["role"] == "generator"
+    named = {"party_id": party["id"], "mode": "approve"}
+    tpys = {"name": "TPYS", "kind": "tpys", "base_url": "http://sim/tpys/dgp"}
+    account = client.post(url, json=GOP | tpys | named).json()
+    assert account["mode"] == "approve"
+    assert client.post(url, json=GOP | named).status_code == 201  # another system, same party
+    assert client.post(f"{url}/{account['id']}/test").json() == []
+    client.put(f"{url}/{account['id']}", json=GOP | tpys | named | {"password": "wrong"})
+    assert client.post(f"{url}/{account['id']}/test").json()["code"] == "connector_login"
+
+
 def test_the_kinds_do_not_mix(client: TestClient, sign_in: SignIn, sim_http: TestClient) -> None:
     sign_in()
     account = _create(client)

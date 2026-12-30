@@ -9,6 +9,7 @@ export interface Party {
   id: number;
   name: string;
   code: string | null;
+  role: "generator" | "wholesale" | "retail" | null;
 }
 
 export interface Site {
@@ -22,6 +23,7 @@ export interface SettlementUnit {
   id: number;
   name: string;
   code: string | null;
+  tpys_number: number | null;
   direction: Direction;
   party_id: number;
 }
@@ -64,7 +66,7 @@ export interface Plant {
 export interface ConnectorAccount {
   id: number;
   name: string;
-  kind: "aril" | "gop";
+  kind: "aril" | "gop" | "tpys";
   base_url: string;
   user_name: string;
   enabled: boolean;

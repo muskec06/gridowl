@@ -20,20 +20,22 @@ from gridowl.connectors.base import (
     Notifier,
     OfferGateway,
     RemoteMeter,
+    ScheduleGateway,
     WeatherSource,
     WriteMode,
 )
 from gridowl.connectors.cas import CasClient, TicketStore
 from gridowl.connectors.gop import GopClient
-from gridowl.connectors.models import ConnectorAccount, ConnectorKind
+from gridowl.connectors.models import SENDING_KINDS, ConnectorAccount, ConnectorKind
 from gridowl.connectors.openmeteo import OpenMeteoClient
 from gridowl.connectors.schemas import AccountIn
 from gridowl.connectors.smtp import SmtpNotifier
+from gridowl.connectors.tpys import TpysClient
 from gridowl.connectors.transparency import TransparencyClient
 from gridowl.core import audit, records, secrets
 from gridowl.core.errors import Problem
 from gridowl.core.models import User
-from gridowl.core.time import utc_now
+from gridowl.core.time import market_day_period, utc_now
 from gridowl.settings import Settings
 
 _tickets = TicketStore()
@@ -69,16 +71,16 @@ def save_account(
     except ConnectorError as error:
         raise Problem(error.code, str(error), status=422, field="base_url") from None
     old = records.get_own(session, ConnectorAccount, account_id, user) if account_id else None
-    if data.kind is ConnectorKind.GOP and data.party_id is not None:
-        other = market_account(session, data.party_id)
+    if data.kind in SENDING_KINDS and data.party_id is not None:
+        other = market_account(session, data.party_id, data.kind)
         if other and other is not old:
-            text = "a participant has one connection to the market"
+            text = "a participant has one connection to each system"
             raise Problem("one_market", text, field="party_id")
     if data.mode is not WriteMode.PREPARE:
-        if data.kind is not ConnectorKind.GOP:
+        if data.kind not in SENDING_KINDS:
             raise Problem("mode_kind", "nothing is sent to this system", status=422, field="mode")
         if data.party_id is None:
-            text = "an offer is sent in the name of a participant"
+            text = "it is sent in the name of a participant"
             raise Problem("party_missing", text, status=422, field="party_id")
     if data.password is not None:
         secret = secrets.encrypt(settings, data.password)
@@ -108,11 +110,13 @@ def market_accounts(session: Session, organization_id: int) -> list[ConnectorAcc
     return list(session.scalars(query.order_by(ConnectorAccount.id)))
 
 
-def market_account(session: Session, party_id: int) -> ConnectorAccount | None:
-    """The participant's connection to the day-ahead market."""
+def market_account(
+    session: Session, party_id: int, kind: ConnectorKind = ConnectorKind.GOP
+) -> ConnectorAccount | None:
+    """The participant's connection to a system that takes its offers or schedules."""
     query = select(ConnectorAccount).where(
         ConnectorAccount.party_id == party_id,
-        ConnectorAccount.kind == ConnectorKind.GOP,
+        ConnectorAccount.kind == kind,
     )
     return session.scalars(query.order_by(ConnectorAccount.id)).first()
 
@@ -166,15 +170,31 @@ def offer_gateway(
         yield GopClient(account.base_url, cas, http, mode)
 
 
+@contextmanager
+def schedule_gateway(
+    account: ConnectorAccount, settings: Settings, mode: WriteMode = WriteMode.PREPARE
+) -> Generator[ScheduleGateway]:
+    """The system operator. It only reads, unless the caller hands over a mode that sends."""
+    if account.kind is not ConnectorKind.TPYS:
+        raise ConnectorError("connector_kind", "this connection takes no schedules")
+    with _using(account, settings) as (password, http):
+        yield TpysClient(account.base_url, account.user_name, password, http, mode)
+
+
 def test_account(
     session: Session, account: ConnectorAccount, settings: Settings
 ) -> list[RemoteMeter]:
     """Use the connection without changing anything. Meters the account can see, if it is a
-    portal; at EPİAŞ only a new sign-in, which also proves a password that was just changed."""
+    portal; at EPİAŞ only a new sign-in, which also proves a password that was just changed; at
+    TPYS, which knows no sign-in, today's schedules are read."""
     try:
         if account.kind is ConnectorKind.ARIL:
             with meter_source(account, settings) as source:
                 return source.meters()
+        if account.kind is ConnectorKind.TPYS:
+            with schedule_gateway(account, settings) as gateway:
+                gateway.schedules(market_day_period(utc_now())[0])
+            return []
         with _using(account, settings) as (password, http):
             _market_cas(account, password, http, settings).sign_in()
             return []

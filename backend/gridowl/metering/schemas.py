@@ -14,6 +14,7 @@ from pydantic import (
     model_validator,
 )
 
+from gridowl.connectors.base import ParticipantRole
 from gridowl.metering.models import Direction, LicenseType, ReadingSource, Technology
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -39,6 +40,7 @@ class Out(BaseModel):
 class PartyIn(BaseModel):
     name: Name
     code: Code = None
+    role: ParticipantRole | None = None
 
 
 class PartyOut(PartyIn, Out):
@@ -58,6 +60,7 @@ class SiteOut(SiteIn, Out):
 class SettlementUnitIn(BaseModel):
     name: Name
     code: Code = None
+    tpys_number: int | None = Field(default=None, ge=1, le=2_000_000_000)
     direction: Direction
     party_id: int
 

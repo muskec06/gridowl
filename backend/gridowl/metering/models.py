@@ -8,6 +8,7 @@ from enum import StrEnum
 from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
+from gridowl.connectors.base import ParticipantRole
 from gridowl.core.db import Base, UtcDateTime, str_enum
 from gridowl.core.records import OwnedRecord
 from gridowl.core.time import utc_now
@@ -52,6 +53,7 @@ class Party(OwnedRecord):
 
     name: Mapped[str] = mapped_column(String(200))
     code: Mapped[str | None] = mapped_column(String(32))  # EIC of the participant
+    role: Mapped[ParticipantRole | None] = mapped_column(str_enum(ParticipantRole))
 
 
 class Site(OwnedRecord):
@@ -73,6 +75,7 @@ class SettlementUnit(OwnedRecord):
 
     name: Mapped[str] = mapped_column(String(200))
     code: Mapped[str | None] = mapped_column(String(32))  # EIC of the unit
+    tpys_number: Mapped[int | None]  # its id in TPYS, which the EAK message uses
     direction: Mapped[Direction] = mapped_column(str_enum(Direction))
     party_id: Mapped[int] = mapped_column(ForeignKey("party.id"))
 

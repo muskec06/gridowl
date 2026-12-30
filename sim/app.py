@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 # Copyright (C) 2026 Mustafa Keceli
 """Every simulator in one process: /portal-a (hydro), /portal-b (solar and one meter), /weather,
-/cas (sign-in to EPİAŞ), /gop-servis (day-ahead offers), /transparency (prices), and a mail server
-on its own port, whose messages are shown at /mail/messages."""
+/cas (sign-in to EPİAŞ), /gop-servis (day-ahead offers), /tpys (schedules), /transparency (prices),
+and a mail server on its own port, whose messages are shown at /mail/messages."""
 
 import os
 from collections.abc import AsyncGenerator
@@ -17,6 +17,7 @@ from sim.demo import consumption, generation
 from sim.gop.app import GopSimulator
 from sim.mail.server import KeptMessage, MailSimulator
 from sim.openmeteo.app import create_weather
+from sim.tpys.app import TpysSimulator
 from sim.transparency.app import create_transparency
 
 
@@ -43,5 +44,7 @@ def create_app(clock: Clock = utc_now) -> FastAPI:
     app.mount("/cas", cas.app)
     gop = app.state.gop = GopSimulator(cas, clock)
     app.mount("/gop-servis", gop.app)
+    tpys = app.state.tpys = TpysSimulator(clock)
+    app.mount("/tpys", tpys.app)
     app.mount("/transparency", create_transparency(cas, clock))
     return app

@@ -51,3 +51,19 @@ power in MW; production positive, consumption negative (docs/PROJECT.md,
 section 2; a supplier notifies its consumption too, until 15:30).
 
 Error codes are not documented; collect them on the test system.
+
+## Client and simulator (phase 6)
+`connectors/tpys.py` (`TpysClient`), XML in `connectors/tpys_xml.py`, simulator `sim/tpys`. No public
+copy of the guide was found (searched 2026-12-30), so these are **ASSUMED** until the WSDL is seen:
+- SOAP 1.1 envelope, service namespace, `SOAPAction` = method; the day of a query as `tarih`.
+- Element names after ENTSO-E's planned resource schedule (values in the attribute `v`); receiver
+  role A04; a read answers with the same series as a KGÜP message.
+- Time intervals are local clock times although they end in Z.
+- KGÜP has one TimeSeries per unit and one Period per hour; quarter hours carry the hour's mean.
+- "Exceeds the previous hour" compares amounts, so also for a consumption unit.
+- A SOAP write answers {status, errorCode, cause} like the REST one; status SUCCESS or ERROR.
+- `saat` 0–23; the reasons are MW, and with `miktar` they add up to the installed power.
+- A KGÜP takes the place of the stored one of its units only; a KGÜP above the EAK is refused.
+- The REST address follows from the SOAP address (`rest_url`), so a connection holds one address.
+
+An answer to a write that is neither SUCCESS nor ERROR counts as unknown: read before sending again.

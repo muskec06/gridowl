@@ -18,3 +18,10 @@ Left in 05: contract tests and one day on the test environment, phase-end report
 - Run: `cd backend && uv run pytest -q gridowl/connectors`
 - Decision: D-053.
 - Open/problem: what `service` must be for GÖP is assumed. The HTTP library logged addresses, which hold the TGT: silenced in `connectors/http.py`, guarded by a test.
+### phase-5/02-gop-gateway — done (97e01fe)
+- What exists: `OfferGateway` in connectors/base.py (`is_open`, `price_limits`, `trading_limit`, `offer`, `history`, `send_offer(day, periods, transaction)`), `connectors/gop.py`, `connectors.service.offer_gateway(account, settings, mode)`, `http.send_once`, `sim/gop` (`GopSimulator.lose_next_answer`, in tests `sim_http.app.state.gop`).
+- Next step will use: `offer_gateway(account, settings, WriteMode.APPROVE)`, `OfferPeriod(period, (OfferPoint(price, lots), …))`, error `connector_unknown`.
+- Run: `cd backend && uv run pytest -q gridowl/connectors/tests/test_offer_gateway.py`
+- Decision: D-054 (never sent twice).
+- Open/problem: an offer belongs to the participant, not to a unit: step 03 must net the units. Opening hours, limits and the 401 are assumed (epias-gop.md).
+

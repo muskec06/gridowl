@@ -51,6 +51,12 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
     fields: [
       { name: "name", label: "md.name", type: "text", required: true },
       { name: "code", label: "md.eic", type: "text" },
+      {
+        name: "role",
+        label: "md.role",
+        type: "select",
+        choices: { generator: "md.generator", wholesale: "md.wholesale", retail: "md.retail" },
+      },
     ],
   },
   sites: {
@@ -72,6 +78,14 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
       { name: "direction", label: "md.direction", type: "select", required: true, choices: DIRECTION },
       { name: "party_id", label: "md.owner", type: "select", required: true, reference: "parties" },
       { name: "code", label: "md.eic", type: "text" },
+      {
+        name: "tpys_number",
+        label: "md.tpysNumber",
+        hint: "md.tpysNumberHint",
+        type: "number",
+        digits: 0,
+        hidden: true,
+      },
     ],
   },
   memberships: {
@@ -152,7 +166,7 @@ export const COLLECTIONS: Record<CollectionName, CollectionSpec> = {
         label: "conn.kind",
         type: "select",
         required: true,
-        choices: { aril: "conn.aril", gop: "conn.gop" },
+        choices: { aril: "conn.aril", gop: "conn.gop", tpys: "conn.tpys" },
       },
       { name: "base_url", label: "conn.url", type: "text", required: true },
       { name: "user_name", label: "conn.user", type: "text", required: true, hidden: true },

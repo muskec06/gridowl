@@ -5,9 +5,10 @@
 Times are aware UTC datetimes and mark the start of an hour; ranges are start <= hour < end.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Protocol
 
@@ -104,19 +105,35 @@ class DirectionHour:
     direction: SystemDirection
 
 
-@dataclass(frozen=True)
-class HourlyVolume:
-    """Energy of period 1..24 of a delivery day; purchases are positive, sales negative."""
-
-    period: int
-    volume_mwh: float
+class ParticipantRole(StrEnum):
+    GENERATOR = "generator"
+    WHOLESALE = "wholesale"
+    RETAIL = "retail"
 
 
 @dataclass(frozen=True)
-class SendResult:
-    accepted: bool
-    reference: str | None
-    messages: Sequence[str] = field(default_factory=tuple)
+class Participant:
+    """In whose name a message goes to the system operator."""
+
+    code: str  # EIC
+    role: ParticipantRole
+
+
+class Shortfall(StrEnum):
+    """Why a unit cannot give its installed power (EAK)."""
+
+    SOURCE = "source"  # not enough water, sun, fuel
+    CLIMATE = "climate"
+    OWN_USE = "own_use"
+    FORCE_MAJEURE = "force_majeure"
+    EXTERNAL = "external"
+    SAFETY = "safety"
+
+
+@dataclass(frozen=True)
+class AvailableHour:
+    megawatts: Decimal
+    lacking: Mapping[Shortfall, Decimal] = field(default_factory=dict[Shortfall, Decimal])
 
 
 @dataclass(frozen=True)
@@ -250,11 +267,29 @@ class OfferGateway(Protocol):
 
 
 class ScheduleGateway(Protocol):
-    def send_schedule(
-        self, unit_code: str, day: date, hours: Sequence[HourlyVolume], mode: WriteMode
-    ) -> SendResult: ...
+    """Notifications to the system operator in the name of one participant. Power is the mean of an
+    hour in MW, always 24 values; production is positive, consumption negative. Neither write is
+    tried twice; UNKNOWN_OUTCOME means: read before you do anything."""
 
-    def schedule(self, unit_code: str, day: date) -> list[HourlyVolume]: ...
+    def schedules(self, day: date) -> dict[str, tuple[Decimal, ...]]:
+        """The stored KGÜP by EIC of the unit; units without one are left out."""
+        ...
+
+    def availabilities(self, day: date) -> dict[str, tuple[Decimal, ...]]:
+        """The stored EAK by EIC of the unit; units without one are left out."""
+        ...
+
+    def send_schedules(
+        self, day: date, sender: Participant, units: Mapping[str, Sequence[Decimal]]
+    ) -> None:
+        """KGÜP by EIC of the unit. Takes the place of what is stored for these units."""
+        ...
+
+    def send_availability(
+        self, day: date, unit_number: int, hours: Sequence[AvailableHour]
+    ) -> None:
+        """EAK of the unit with this number."""
+        ...
 
 
 class SettlementSource(Protocol):
