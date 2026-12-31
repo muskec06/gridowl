@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-9/01-market-parameters.md
+**Next step:** docs/steps/phase-9/02-dates-signs-menu.md
 **Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-8-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md), 8 (docs/history/phase-8.md)
@@ -12,7 +12,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 Market parameters and price limits | docs/steps/phase-9/01-market-parameters.md | pending |
+| 01 Market parameters and price limits | docs/steps/phase-9/01-market-parameters.md | done |
 | 02 Dates, signs and menu | docs/steps/phase-9/02-dates-signs-menu.md | pending |
 | 03 Phone | docs/steps/phase-9/03-phone.md | pending |
 | 04 Charge for leaving the schedule (KÜPST) | docs/steps/phase-9/04-schedule-deviation.md | pending |
@@ -28,13 +28,6 @@ test hosts, a server whose IP both accept. They go before any other step once th
 
 ## Handoff notes (last 3)
 
-### phase-8/04-role-review — done (7de2fc4)
-- What exists: `core/tests/test_access.py` (table of endpoints, `_world`), `core/headers.py`, `core/audit_api.py`, `auth.change_password/end_sessions`, `/api/me/password`, `/api/me/sign-out-everywhere`, `system/AuditLog.tsx`, `account/AccountDrawer.tsx`, workflow `audit`; vitest 4.
-- Next step will use: `seed.seed_admin`, `core.auth.HostUser`, `hash_password`, `end_sessions`, `/api/users`, the table in test_access.py.
-- Run: `cd backend && uv run pytest -q gridowl/core/tests/test_access.py`
-- Decision: D-083, D-084, D-085.
-- Open/problem: a person who forgot the password needs an admin (step 05); no second factor yet.
-
 ### phase-8/05-second-organization — done (2d159d2)
 - What exists: `core/people.py` (`create_organization`, `add_person`, `invite_again`, `change_person`, `choose_password`), `python -m gridowl.organizations`, `/api/users` writes, `/api/welcome`, `offers/first_steps.py`, `account/People.tsx`, `account/FirstSteps.tsx`, `pages/WelcomePage.tsx`; `jobs.claim` is fair between organizations.
 - Next step will use: `deploy/compose.yaml`, `scripts/image_check.sh`, `python -m gridowl.backup`, `python -m gridowl.organizations`.
@@ -48,6 +41,13 @@ test hosts, a server whose IP both accept. They go before any other step once th
 - Run: `bash scripts/guide_check.sh --browser`
 - Decision: D-088.
 - Open/problem: the guide was walked on this machine and in CI, not yet on the owner's server.
+
+### phase-9/01-market-parameters — done (316e89b)
+- What exists: `market/parameters.py` (`Rules.on/price_limits`, `rules`, `add`, `remove`), table `market_parameter`, `/api/market-parameters` (host), `offers.service.has_limits`, issue `prices_limits`, `Offer.prices_current`, Settings > Market rules (`system/MarketParameters.tsx`), simulator limits per day (`sim/demo/market.limit`).
+- Next step will use: `shell/DayPicker.tsx`, `components/DateRangePicker.tsx`, `components/RecordForm.tsx`, the side menu in `shell/`.
+- Run: `cd backend && uv run pytest -q gridowl/market gridowl/offers`
+- Decision: D-091, D-092.
+- Open/problem: a decision learned about late cannot be entered for days already past; those come with an update. The lowest price 0 is assumed. When the regulator changes the limit and nobody has entered it, sending is refused and the file has the old one.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.

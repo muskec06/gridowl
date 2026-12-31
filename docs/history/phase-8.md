@@ -31,3 +31,10 @@
 - Run: `cd backend && uv run pytest -q gridowl/system gridowl/core`
 - Decision: D-081, D-082.
 - Open/problem: when the whole server is away nobody is told; that needs a service outside (cost, owner).
+
+### phase-8/04-role-review — done (7de2fc4)
+- What exists: `core/tests/test_access.py` (table of endpoints, `_world`), `core/headers.py`, `core/audit_api.py`, `auth.change_password/end_sessions`, `/api/me/password`, `/api/me/sign-out-everywhere`, `system/AuditLog.tsx`, `account/AccountDrawer.tsx`, workflow `audit`; vitest 4.
+- Next step will use: `seed.seed_admin`, `core.auth.HostUser`, `hash_password`, `end_sessions`, `/api/users`, the table in test_access.py.
+- Run: `cd backend && uv run pytest -q gridowl/core/tests/test_access.py`
+- Decision: D-083, D-084, D-085.
+- Open/problem: a person who forgot the password needs an admin (step 05); no second factor yet.
