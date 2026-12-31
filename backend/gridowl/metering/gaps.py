@@ -54,7 +54,9 @@ def fill_gaps(session: Session, meter: Meter, first: date, last: date, now: date
     if start >= end:
         return Gaps()
     known = readings.values(session, meter.id, start - DAYS_BACK * DAY, end)
-    real = {value.hour: value for value in known if value.quality.is_real}
+    # what a gateway counted is as good to fill from, and needs no filling itself
+    counted = (Quality.FIELD, *_REAL)
+    real = {value.hour: value for value in known if value.quality in counted}
     fills: list[HourValue] = []
     hour = start
     while hour < end:

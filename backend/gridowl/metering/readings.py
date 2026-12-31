@@ -11,7 +11,7 @@ from sqlalchemy import func, insert, select, update
 from sqlalchemy.orm import Session
 
 from gridowl.core.time import day_start, market_day_period, utc_now
-from gridowl.metering.models import Meter, MeterReading, Quality
+from gridowl.metering.models import STAND_INS, Meter, MeterReading, Quality
 
 _CHUNK = 500
 
@@ -31,7 +31,7 @@ class StoreResult:
     new: int = 0  # hours without a reading until now
     changed: int = 0  # hours that got a newer version
     unchanged: int = 0
-    kept: int = 0  # filled values refused because a real reading exists
+    kept: int = 0  # stand-ins refused because something better exists
 
     def __add__(self, other: "StoreResult") -> "StoreResult":
         return StoreResult(
@@ -87,7 +87,7 @@ def _plan(
             continue
         elif value.quality.is_real and not old.value.quality.is_real:
             result = replace(result, new=result.new + 1)
-        elif old.value.quality.is_real and not value.quality.is_real:
+        elif old.value.quality.rank > value.quality.rank:
             result = replace(result, kept=result.kept + 1)
             continue
         else:
@@ -100,9 +100,16 @@ def store(session: Session, meter: Meter, values: Iterable[HourValue], source: s
     """Write readings into the caller's transaction.
 
     The same value again changes nothing. A newer value becomes the current version and the
-    old one stays as history. A filled or missing hour never replaces a real reading.
+    old one stays as history. A stand-in never replaces a real reading or a better stand-in.
     """
     result, writes = _plan(session, meter.id, values)
+    _write(session, meter, writes, source)
+    return result
+
+
+def _write(
+    session: Session, meter: Meter, writes: Sequence[tuple[HourValue, _Current | None]], source: str
+) -> None:
     replaced = [old.id for _, old in writes if old]
     for i in range(0, len(replaced), _CHUNK):
         ids = replaced[i : i + _CHUNK]
@@ -130,7 +137,18 @@ def store(session: Session, meter: Meter, values: Iterable[HourValue], source: s
                 for value, old in writes
             ],
         )
-    return result
+
+
+def take_back(session: Session, meter: Meter, quality: Quality, source: str) -> int:
+    """Values of this quality turned out to be wrong: their hours are without one again."""
+    r = MeterReading
+    query = select(r.hour).where(r.meter_id == meter.id, r.current, r.quality == quality)
+    hours = list(session.scalars(query))
+    if hours:
+        known = _current(session, meter.id, hours)
+        wrong = [(HourValue(hour, None, None, Quality.MISSING), known[hour]) for hour in hours]
+        _write(session, meter, wrong, source)
+    return len(hours)
 
 
 class Step(StrEnum):
@@ -147,7 +165,8 @@ class Bucket:
     expected: int = 0  # meter hours in the bucket
     present: int = 0  # hours with any value, filled ones included
     estimated: int = 0
-    filled: int = 0
+    filled: int = 0  # by any stand-in
+    field: int = 0  # those of them that a gateway counted
     consumption_mwh: float | None = None
     generation_mwh: float | None = None
 
@@ -191,8 +210,9 @@ def total(
         bucket.present += count
         if quality is Quality.ESTIMATED:
             bucket.estimated += count
-        elif quality is Quality.FILLED:
+        elif quality in STAND_INS:
             bucket.filled += count
+            bucket.field += count if quality is Quality.FIELD else 0
         if consumption is not None:
             bucket.consumption_mwh = (bucket.consumption_mwh or 0.0) + consumption
         if generation is not None:

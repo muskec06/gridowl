@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from gridowl.core.time import day_start, next_month
 from gridowl.metering import service as metering
-from gridowl.metering.models import Direction, Meter, MeterReading, Quality, SettlementUnit
+from gridowl.metering.models import STAND_INS, Direction, Meter, MeterReading, SettlementUnit
 from gridowl.settlement.models import SettledMeter, SettledReading, Settlement
 
 # an hour differs when it is off by more than both
@@ -152,7 +152,7 @@ def _own(
     """Hours with a reading, their sum, and how many are stand-ins, by meter."""
     r = MeterReading
     query = (
-        select(r.meter_id, func.count(_OWN), func.sum(_OWN), _count(r.quality == Quality.FILLED))
+        select(r.meter_id, func.count(_OWN), func.sum(_OWN), _count(r.quality.in_(STAND_INS)))
         .join(Meter, Meter.id == r.meter_id)
         .where(
             r.meter_id.in_([meter.id for meter in meters]),
@@ -279,7 +279,7 @@ def hours(session: Session, settlement: Settlement, meter: Meter) -> list[HourPa
         apart = False
         if mwh is not None and said is not None:
             apart = abs(mwh - said) > max(LIMIT_MWH, LIMIT_SHARE * said)
-        found.append(HourPair(hour, mwh, said, quality is Quality.FILLED, apart))
+        found.append(HourPair(hour, mwh, said, quality in STAND_INS, apart))
     return found
 
 

@@ -4,13 +4,14 @@
 
 from datetime import datetime
 from enum import StrEnum
-from typing import ClassVar
+from typing import Any, ClassVar
 
-from sqlalchemy import ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gridowl.core.db import Base, UtcDateTime, str_enum
 from gridowl.core.records import OwnedRecord
+from gridowl.field.counters import EventKind
 
 
 class Quantity(StrEnum):
@@ -23,6 +24,16 @@ class Quantity(StrEnum):
     POWER = "power"  # kW, supply below zero
     VOLTAGE = "voltage"  # V
     POWER_FACTOR = "power_factor"
+
+
+COUNTERS = frozenset(
+    {
+        Quantity.ENERGY_IN,
+        Quantity.ENERGY_OUT,
+        Quantity.REACTIVE_INDUCTIVE,
+        Quantity.REACTIVE_CAPACITIVE,
+    }
+)
 
 
 class Gateway(OwnedRecord):
@@ -59,6 +70,10 @@ class Channel(OwnedRecord):
     tag: Mapped[str] = mapped_column(String(64))  # its name in the device
     quantity: Mapped[Quantity | None] = mapped_column(str_enum(Quantity))
     multiplier: Mapped[float] = mapped_column(default=1.0)  # of the sent value
+    # before a change of the transformers: {"until": first day without it, "value": multiplier}
+    earlier_multipliers: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, default=list, server_default="[]"
+    )
     meter_id: Mapped[int | None] = mapped_column(ForeignKey("meter.id"))
     plant_id: Mapped[int | None] = mapped_column(ForeignKey("plant.id"))
     last_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
@@ -76,3 +91,28 @@ class RawValue(Base):
     value: Mapped[float]
     # False: the clock of the device was wrong, so the time is not to be relied on
     timed: Mapped[bool]
+
+
+class FieldQuarter(Base):
+    """A quarter of an hour made of counters. It stays when its raw values go."""
+
+    __tablename__ = "field_quarter"
+
+    meter_id: Mapped[int] = mapped_column(ForeignKey("meter.id"), primary_key=True)
+    quantity: Mapped[Quantity] = mapped_column(str_enum(Quantity), primary_key=True)
+    start: Mapped[datetime] = mapped_column(UtcDateTime, primary_key=True)
+    kwh: Mapped[float]  # kvarh of a reactive counter
+    estimated: Mapped[bool]
+    spread_minutes: Mapped[int]  # distance of the readings it was cut out of
+
+
+class CounterEvent(Base):
+    """A counter that did not simply go on."""
+
+    __tablename__ = "field_event"
+
+    channel_id: Mapped[int] = mapped_column(ForeignKey("field_channel.id"), primary_key=True)
+    at: Mapped[datetime] = mapped_column(UtcDateTime, primary_key=True)
+    kind: Mapped[EventKind] = mapped_column(str_enum(EventKind))
+    before: Mapped[float]
+    after: Mapped[float]

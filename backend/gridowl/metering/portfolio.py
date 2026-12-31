@@ -11,8 +11,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from gridowl.metering.gaps import due_until
-from gridowl.metering.models import Direction, Meter, MeterReading, Quality, SettlementUnit
+from gridowl.metering.models import (
+    STAND_INS,
+    Direction,
+    Meter,
+    MeterReading,
+    Quality,
+    SettlementUnit,
+)
 
+_STAND_INS = [quality.value for quality in STAND_INS]
 _REAL = [quality.value for quality in Quality if quality.is_real]
 
 
@@ -80,7 +88,7 @@ def portfolio(
     known = _as_known(rows, moment)
     values = known.pivot(index="hour", columns="meter", values="mwh").reindex(index).astype(float)
     filled = (
-        known.assign(filled=known["quality"] == Quality.FILLED.value)
+        known.assign(filled=known["quality"].isin(_STAND_INS))
         .pivot(index="hour", columns="meter", values="filled")
         .reindex(index)
         .fillna(False)

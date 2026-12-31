@@ -6,7 +6,7 @@ const READER = { email: "forecast@example.com", password: "demo-only-password" }
 
 test("a device is added, sends with its key, and its value gets a meaning", async ({ page }) => {
   await page.request.post("/api/login", { data: READER });
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1440, height: 1500 });
   await page.goto("/settings?tab=gateways");
   await expect(page.getByRole("heading", { name: "Demo Gateway" })).toBeVisible();
   await expect(page.getByText("Aktif enerji, çekiş").first()).toBeVisible();
@@ -38,10 +38,12 @@ test("a device is added, sends with its key, and its value gets a meaning", asyn
   await drawer.getByRole("button", { name: "Kaydet" }).click();
   await expect(page.getByText("49.380,00 kWh")).toBeVisible();
   await page.getByRole("button", { name: "Kapat" }).click();
-  await page.screenshot({ path: `${SHOTS}/gateways-dark.png` });
+  await expect(page.getByRole("heading", { name: "OSOS ile karşılaştırma" })).toBeVisible();
+  await expect(page.getByText("Uyumlu").first()).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/gateways-dark.png`, fullPage: true });
   await page.getByRole("button", { name: "Açık temaya geç" }).click();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${SHOTS}/gateways-light.png` });
+  await page.screenshot({ path: `${SHOTS}/gateways-light.png`, fullPage: true });
 
   await page.getByRole("button", { name: `Anahtarı iptal et: ${name}` }).click();
   await drawer.getByRole("button", { name: "Anahtarı iptal et" }).click();

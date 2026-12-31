@@ -25,16 +25,27 @@ export const UNIT: Record<Quantity, string> = {
   power_factor: "",
 };
 
+/** A counter that did not simply go on. */
+export interface CounterEvent {
+  at: string;
+  kind: "overflow" | "reset" | "replaced";
+  before: number;
+  after: number;
+}
+
 export interface Channel {
   id: number;
   tag: string;
   /** Null until a person said what it is. */
   quantity: Quantity | null;
   multiplier: number;
+  /** Before a change of the transformers: valid until the day, not including it. */
+  earlier_multipliers: { until: string; value: number }[];
   meter_id: number | null;
   plant_id: number | null;
   last_at: string | null;
   last_value: number | null;
+  last_event: CounterEvent | null;
 }
 
 export interface Gateway {
@@ -55,10 +66,27 @@ export interface GatewayKey {
   key: string;
 }
 
+/** A market day by a gateway and by OSOS, over the hours that both have. */
+export interface DayPair {
+  meter_id: number;
+  day: string;
+  hours: number;
+  field_mwh: number;
+  osos_mwh: number;
+  percent: number | null;
+  apart: boolean;
+}
+
 const KEY = "gateways";
 
 export const useGateways = () =>
   useQuery({ queryKey: [KEY], queryFn: () => api<Gateway[]>("/gateways"), refetchInterval: 60_000 });
+
+export const useDayPairs = () =>
+  useQuery({
+    queryKey: [KEY, "comparison"],
+    queryFn: () => api<DayPair[]>("/gateways/comparison"),
+  });
 
 function useChange<V, R>(mutationFn: (value: V) => Promise<R>) {
   const client = useQueryClient();
@@ -82,7 +110,10 @@ export const useNewKey = () =>
 export const useWithdrawKey = () =>
   useChange((id: number) => api<void>(`/gateways/${id}/key`, { method: "DELETE" }));
 
-export type ChannelMeaning = Pick<Channel, "quantity" | "multiplier" | "meter_id" | "plant_id">;
+export type ChannelMeaning = Pick<Channel, "quantity" | "multiplier" | "meter_id" | "plant_id"> & {
+  /** First day of a new multiplier; null: the old one was wrong from the beginning. */
+  multiplier_from: string | null;
+};
 
 export const useNameChannel = () =>
   useChange(({ id, body }: { id: number; body: ChannelMeaning }) =>

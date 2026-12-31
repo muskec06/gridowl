@@ -14,6 +14,8 @@ export interface Bucket {
   present: number;
   estimated: number;
   filled: number;
+  /** Those of the filled that a device on site counted. */
+  field: number;
   complete: boolean;
   consumption_mwh: number | null;
   generation_mwh: number | null;

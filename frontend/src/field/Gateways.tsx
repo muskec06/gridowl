@@ -23,6 +23,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { usePreferences } from "@/preferences";
 import { Card } from "@/shell/Page";
 import { Channels } from "./Channels";
+import { DayPairs } from "./DayPairs";
 
 const ADDRESS = "/api/field/v1/readings";
 const SILENT_MS = 60 * 60_000;
@@ -249,6 +250,7 @@ export function Gateways({ canEdit }: { canEdit: boolean }) {
             </Card>
           );
         })}
+        <DayPairs />
       </>
     );
   }

@@ -152,6 +152,7 @@ class BucketOut(BaseModel):
     expected: int
     present: int
     estimated: int
+    field: int
     filled: int
     complete: bool
     consumption_mwh: float | None

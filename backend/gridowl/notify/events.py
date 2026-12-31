@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from gridowl.backup import service as backup
 from gridowl.connectors import service as connectors
 from gridowl.core.time import day_start, market_day_period
+from gridowl.field import service as field
 from gridowl.forecast import service as forecast
 from gridowl.forecast.models import Method
 from gridowl.generation import service as generation
@@ -89,6 +90,10 @@ def current(session: Session, organization_id: int, now: datetime) -> list[Event
     for row in settlement.left_schedule(session, organization_id, yesterday):
         about = {"unit": row.unit.name, "unit_id": row.unit.id, "day": yesterday.isoformat()}
         found.append(Event(Kind.LEFT_SCHEDULE, f"schedule {row.unit.id} {yesterday}", about))
+
+    for meter, pair in field.apart(session, organization_id, yesterday):
+        about = {"unit": meter.name, "day": yesterday.isoformat()}
+        found.append(Event(Kind.FIELD_DIFFERS, f"field {meter.id} {pair.day}", about))
 
     for row in settlement.due(session, organization_id, today):
         about = {"unit": session.get_one(Party, row.party_id).name, "day": row.due_on.isoformat()}

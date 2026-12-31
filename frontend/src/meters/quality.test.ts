@@ -10,6 +10,7 @@ const make = (change: Partial<Bucket>): Bucket => ({
     present: 24,
     estimated: 0,
     filled: 0,
+    field: 0,
     complete: false,
     consumption_mwh: 1,
     generation_mwh: 0,
@@ -22,6 +23,8 @@ it("names a bucket after its weakest hours", () => {
   expect(bucket({ estimated: 1 })).toBe("estimated");
   expect(bucket({ estimated: 1, filled: 1 })).toBe("partial");
   expect(bucket({ filled: 24 })).toBe("filled");
+  expect(bucket({ filled: 24, field: 24 })).toBe("field");
+  expect(bucket({ filled: 24, field: 20 })).toBe("filled");
   expect(bucket({ present: 23 })).toBe("partial");
   expect(bucket({ present: 0 })).toBe("missing");
 });

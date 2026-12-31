@@ -19,13 +19,13 @@ from gridowl.core.time import day_hours, day_start, market_day_period, next_mont
 from gridowl.market import service as market
 from gridowl.metering import service as metering
 from gridowl.metering.models import (
+    STAND_INS,
     Direction,
     LicenseType,
     Meter,
     MeterReading,
     Party,
     Plant,
-    Quality,
     SettlementUnit,
 )
 from gridowl.offers import service as offers
@@ -112,7 +112,7 @@ def _own(
             r.hour,
             func.count(value),
             func.sum(value),
-            func.sum(case((r.quality == Quality.FILLED, 1), else_=0)),
+            func.sum(case((r.quality.in_(STAND_INS), 1), else_=0)),
         )
         .join(Meter, Meter.id == r.meter_id)
         .where(

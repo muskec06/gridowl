@@ -28,12 +28,22 @@ class ReadingSource(StrEnum):
 class Quality(StrEnum):
     MEASURED = "measured"
     ESTIMATED = "estimated"  # the distribution company's own estimate
+    FIELD = "field"  # counted by a gateway on site, until the reading arrives (D-101)
     FILLED = "filled"  # gridowl's stand-in until the reading arrives (D-010)
     MISSING = "missing"  # nothing arrived and nothing to fill from
 
     @property
     def is_real(self) -> bool:
         return self in (Quality.MEASURED, Quality.ESTIMATED)
+
+    @property
+    def rank(self) -> int:
+        """A value never gives way to one of a lower rank."""
+        return 2 if self.is_real else int(self is Quality.FIELD)
+
+
+# used until the reading of the distribution company is there
+STAND_INS = (Quality.FIELD, Quality.FILLED)
 
 
 class Technology(StrEnum):

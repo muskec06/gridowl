@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Intake for gateways, and their administration."""
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Security, status
@@ -13,9 +13,10 @@ from gridowl.core import records
 from gridowl.core.auth import AdminUser, CurrentUser, OperatorUser
 from gridowl.core.db import SessionDep
 from gridowl.core.errors import Problem
-from gridowl.core.time import utc_now
-from gridowl.field import intake, service
-from gridowl.field.models import Gateway, Quantity
+from gridowl.core.time import market_day_period, utc_now
+from gridowl.field import energy, intake, service
+from gridowl.field.counters import EventKind
+from gridowl.field.models import CounterEvent, Gateway, Quantity
 
 # for devices, which have a key and no user
 device_router = APIRouter(prefix="/field/v1", tags=["field"])
@@ -74,15 +75,29 @@ class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class EarlierMultiplier(BaseModel):
+    until: date  # first day without it
+    value: float
+
+
+class EventOut(_Out):
+    at: datetime
+    kind: EventKind
+    before: float
+    after: float
+
+
 class ChannelOut(_Out):
     id: int
     tag: str
     quantity: Quantity | None
     multiplier: float
+    earlier_multipliers: list[EarlierMultiplier]
     meter_id: int | None
     plant_id: int | None
     last_at: datetime | None
     last_value: float | None
+    last_event: EventOut | None = None
 
 
 class GatewayOut(_Out):
@@ -101,7 +116,11 @@ class KeyOut(BaseModel):
     key: str  # shown this once
 
 
-def _out(row: Gateway) -> GatewayOut:
+def _out(row: Gateway, events: dict[int, CounterEvent]) -> GatewayOut:
+    channels = [ChannelOut.model_validate(channel) for channel in row.channels]
+    for channel in channels:
+        if event := events.get(channel.id):
+            channel.last_event = EventOut.model_validate(event)
     return GatewayOut(
         id=row.id,
         name=row.name,
@@ -110,13 +129,33 @@ def _out(row: Gateway) -> GatewayOut:
         last_seen_at=row.last_seen_at,
         clock_off_seconds=row.clock_off_seconds,
         clock_wrong=abs(row.clock_off_seconds or 0) > intake.CLOCK_LIMIT.total_seconds(),
-        channels=[ChannelOut.model_validate(channel) for channel in row.channels],
+        channels=channels,
     )
 
 
 @router.get("/gateways")
 def list_gateways(user: CurrentUser, session: SessionDep) -> list[GatewayOut]:
-    return [_out(row) for row in service.gateways(session, user)]
+    events = service.last_events(session, user)
+    return [_out(row, events) for row in service.gateways(session, user)]
+
+
+class DayPairOut(_Out):
+    meter_id: int
+    day: date
+    hours: int
+    field_mwh: float
+    osos_mwh: float
+    percent: float | None
+    apart: bool
+
+
+@router.get("/gateways/comparison")
+def comparison(user: CurrentUser, session: SessionDep) -> list[DayPairOut]:
+    """What the gateways counted beside OSOS, for the last week."""
+    today = market_day_period(utc_now())[0]
+    meters = energy.measured(session, user.organization_id)
+    pairs = energy.compare(session, meters, today - timedelta(days=7), today)
+    return [DayPairOut.model_validate(pair) for pair in pairs]
 
 
 @router.post("/gateways", status_code=status.HTTP_201_CREATED)
@@ -129,7 +168,8 @@ def add_gateway(data: service.GatewayIn, user: AdminUser, session: SessionDep) -
 def change_gateway(
     row_id: int, data: service.GatewayIn, user: AdminUser, session: SessionDep
 ) -> GatewayOut:
-    return _out(records.update(session, Gateway, row_id, data, user))
+    row = records.update(session, Gateway, row_id, data, user)
+    return _out(row, service.last_events(session, user))
 
 
 @router.post("/gateways/{row_id}/key")

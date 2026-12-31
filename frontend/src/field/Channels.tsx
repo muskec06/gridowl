@@ -59,6 +59,16 @@ function ChannelDrawer({ channel, onClose }: { channel: Channel; onClose: () => 
             required: true,
             hint: t("field.multiplierHint"),
           },
+          ...(channel.quantity
+            ? [
+                {
+                  name: "multiplier_from",
+                  label: t("field.multiplierFrom"),
+                  type: "date" as const,
+                  hint: t("field.multiplierFromHint"),
+                },
+              ]
+            : []),
         ]}
         initial={{ ...channel, place: placeOf(channel) }}
         pending={save.isPending}
@@ -72,6 +82,7 @@ function ChannelDrawer({ channel, onClose }: { channel: Channel; onClose: () => 
               body: {
                 quantity: values.quantity as Quantity | null,
                 multiplier: Number(values.multiplier),
+                multiplier_from: (values.multiplier_from ?? null) as string | null,
                 meter_id: kind === "meter" ? Number(id) : null,
                 plant_id: kind === "plant" ? Number(id) : null,
               },
@@ -126,6 +137,20 @@ export function Channels({ gateway }: { gateway: Gateway }) {
       header: t("field.lastAt"),
       accessorFn: (row) => row.last_at,
       cell: ({ row: { original: row } }) => (row.last_at ? formatDateTime(row.last_at, locale) : "–"),
+    },
+    {
+      id: "event",
+      header: t("field.event"),
+      accessorFn: (row) => (row.last_event ? t(`field.event.${row.last_event.kind}`) : ""),
+      cell: ({ row: { original: row }, getValue }) =>
+        row.last_event && (
+          <span
+            title={`${formatNumber(row.last_event.before, locale)} → ${formatNumber(row.last_event.after, locale)}`}
+          >
+            {getValue() as string}{" "}
+            <span className="text-xs text-muted">{formatDateTime(row.last_event.at, locale)}</span>
+          </span>
+        ),
     },
   ];
   if (canEdit) {

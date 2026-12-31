@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from gridowl.core.auth import token_hash
 from gridowl.core.errors import Problem
 from gridowl.core.models import Organization
+from gridowl.field import energy
 from gridowl.field.models import Channel, Gateway, RawValue
 
 MAX_BYTES = 1_000_000
@@ -123,6 +124,7 @@ def take(
     )
     there = {(row.channel_id, row.at): row for row in session.scalars(query)} if wanted else {}
     stored = known = 0
+    fresh: defaultdict[int, list[datetime]] = defaultdict(list)  # by channel
     for channel, at, value in wanted:
         row = there.get((channel.id, at))
         if row is None:
@@ -140,9 +142,14 @@ def take(
         else:
             refused[Refusal.DIFFERENT] += 1
             continue
+        if timed:
+            fresh[channel.id].append(at)
         if channel.last_at is None or at >= channel.last_at:
             channel.last_at, channel.last_value = at, value
     session.flush()
+    for channel_id, times in fresh.items():
+        channel = next(c for c in gateway.channels if c.id == channel_id)
+        energy.refresh(session, channel, min(times), max(times))
     return Answer(
         stored=stored,
         known=known,
