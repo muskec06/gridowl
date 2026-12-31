@@ -10,7 +10,7 @@ be read, and the offers really given can be held against gridowl's in money.
 | --- | --- | --- |
 | 9/05 Second factor | 75f2fc0 | authenticator app, recovery codes, a rule that two people approve |
 | 9/06 Workbooks | c1a8acd | a layout is described once and then recognized by its headings |
-| 9/07 Shadow run | see STATUS | the offer given and gridowl's against the same readings and prices |
+| 9/07 Shadow run | 5b9e17f | the offer given and gridowl's against the same readings and prices |
 
 ## Measurements
 | Metric | Value | Previous | Target |

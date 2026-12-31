@@ -42,7 +42,7 @@ test hosts, a server whose IP both accept. They go before any other step once th
 - Decision: D-098
 - Open/problem: not tried with a real file of another portal; hours as columns, `.xls` and CSV are not read
 
-### phase-9/07-shadow-run-gate — done (HASH)
+### phase-9/07-shadow-run-gate — done (5b9e17f)
 - What exists: `offers/given.py` (`given_lots`, `put`, `read_file`, `write_file`), table `given_offer`, `/api/given-offers`, `settlement/shadow.py` (`of_month`, `excel`), `imbalance.settle`, `/api/settlement/shadow`, page `/shadow` (`pages/ShadowPage.tsx`, `shadow/`)
 - Next step will use: `core/secrets.py`, `core/records.py`, `sim/app.py`, docs/integrations/field-gateways.md
 - Run: `cd backend; uv run pytest -q gridowl/settlement/tests/test_shadow.py`
