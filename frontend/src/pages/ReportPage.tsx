@@ -114,7 +114,7 @@ function Month({ partyId, period }: { partyId: number; period: string }) {
     <div className={`space-y-4 ${query.isPlaceholderData ? "opacity-60" : ""}`}>
       <Reasons reasons={report.reasons} />
       <Cards report={report} />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
           <Heading>{t("report.totals")}</Heading>
           <TotalsTable report={report} />

@@ -47,5 +47,6 @@ test("both offers of a month, a day entered and taken back", async ({ page }) =>
   await expect(drawer.getByRole("button", { name: "Bu günü sil" })).toBeVisible();
 
   await page.setViewportSize(PHONE);
-  expect(await wider(page)).toEqual([]);
+  // the chart is drawn anew once it was told of its new width
+  await expect.poll(() => wider(page)).toEqual([]);
 });

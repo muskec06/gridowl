@@ -163,7 +163,7 @@ function Month({ unitId, period, day, onPick }: {
   return (
     <div className={`space-y-4 ${dim}`}>
       <Cards rows={rows} />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,2fr)]">
         {shown && <DayChart row={shown} />}
         <Most rows={rows} onPick={onPick} />
       </div>

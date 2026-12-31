@@ -152,7 +152,7 @@ export function PlanEditor({ plan, plant, change: told }: PlanEditorProps) {
   ];
   const marked = new Map(above.map((period) => [period, t("plan.issue.above_available")]));
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <Card>
         <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-line px-4 py-2">
           <h2 className="text-base font-semibold">{t("offer.version", { version: plan.version })}</h2>
