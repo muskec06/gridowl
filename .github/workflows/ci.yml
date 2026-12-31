@@ -63,4 +63,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # the installation guide on a clean machine, by its own commands; it builds the image
+      - run: bash scripts/guide_check.sh
       - run: bash scripts/image_check.sh

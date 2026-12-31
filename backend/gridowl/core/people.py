@@ -156,6 +156,19 @@ def create_organization(
     return organization, token
 
 
+def link_for(session: Session, email: str) -> str:
+    """For who runs the server, when the only admin forgot the password."""
+    person = session.scalar(select(User).where(User.email == email.strip().lower()))
+    if person is None or not person.active:
+        raise Problem("not_found", "nobody has this address", status=404)
+    token = _link(session, person, utc_now())
+    audit.record(
+        session, "invite", "user_account", person.id, organization_id=person.organization_id
+    )
+    session.commit()
+    return token
+
+
 def set_active(session: Session, organization_id: int, active: bool) -> Organization:
     """An organization that is off: nobody signs in, no job runs, all data stays."""
     organization = session.get(Organization, organization_id)

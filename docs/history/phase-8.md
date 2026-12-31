@@ -1,6 +1,22 @@
-# phase-8 — history
+# Phase 8 — Hardening and deployment: table and older handoff notes
 
-## Older handoff notes
+## Phase 8 — Hardening and deployment
+
+| Step | File | State |
+| --- | --- | --- |
+| 01 Deployment package | docs/steps/phase-8/01-deployment-package.md | done |
+| 02 Backups and restore | docs/steps/phase-8/02-backups.md | done |
+| 03 Monitoring | docs/steps/phase-8/03-monitoring.md | done |
+| 04 Role and security review | docs/steps/phase-8/04-role-review.md | done |
+| 05 Second organization | docs/steps/phase-8/05-second-organization.md | done |
+| 06 Installation guide (gate) | docs/steps/phase-8/06-installation-guide-gate.md | done |
+
+### phase-8/01-deployment-package — done (ce2c4ae)
+- What exists: `Dockerfile`, `deploy/compose.yaml`, `deploy/env.example`, `gridowl/serve.py`, `settings.problems`, `core/heartbeat.py`, `/api/health` with `parts` (503 when one is down), `scripts/image_check.sh`, CI job `image`.
+- Next step will use: volumes `db` and `data` (`/data/models`), `GRIDOWL_SECRET_KEY`, user 10001, read-only root with `/tmp`.
+- Run: `bash scripts/image_check.sh`
+- Decision: D-076, D-077.
+- Open/problem: licenses of the base images need a word of the owner before an image is handed to a customer.
 
 ### phase-8/02-backups — done (24bc31e)
 - What exists: module `backup` (`vault` sealed stream, `service.create/check/restore/listed/late/thin_out`, `keeper.Keeper`, `python -m gridowl.backup`), `GRIDOWL_BACKUP_DIR` (compose: `GRIDOWL_BACKUP_PLACE`), `/api/backups`, `core.auth.HostUser` and `Me.host`, `Event.admins_only`, `events.of_installation`, Settings > System (`system/BackupCard`).
@@ -9,3 +25,9 @@
 - Decision: D-078, D-079, D-080.
 - Open/problem: where copies outside the server are kept is the owner's decision; the tests of the way back need GRIDOWL_TEST_POSTGRES_URL (CI has it).
 
+### phase-8/03-monitoring — done (b03f54c)
+- What exists: module `system` (`service.disks/sources`, `/api/system`), `core/logs.py` (`configure`, `RequestLog`, X-Request-ID), `jobs.service.late_kinds`, `connectors.service.silent`, `events.of_installation/of_jobs`, notifications `job_late`, `source_silent`, `disk_full`, `system/SystemState.tsx`.
+- Next step will use: `core/auth.py` (`HostUser`, `AdminUser`, `OperatorUser`), `app.routes`, `core/tests/test_auth.py` (PUBLIC).
+- Run: `cd backend && uv run pytest -q gridowl/system gridowl/core`
+- Decision: D-081, D-082.
+- Open/problem: when the whole server is away nobody is told; that needs a service outside (cost, owner).

@@ -5,6 +5,7 @@
 python -m gridowl.organizations list
 python -m gridowl.organizations create NAME --email ADMIN [--person NAME] [--kind supplier]
 python -m gridowl.organizations off ID | on ID
+python -m gridowl.organizations link EMAIL    a new password link, when no admin can sign in
 """
 
 import argparse
@@ -19,6 +20,11 @@ from gridowl.core.models import Organization, OrganizationKind, User
 from gridowl.settings import get_settings
 
 
+def _tell(token: str) -> None:
+    print("The person chooses a password within three days here (send it safely):")
+    print(f"https://YOUR-ADDRESS/welcome#{token}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m gridowl.organizations")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -30,6 +36,7 @@ def main() -> int:
     create.add_argument("--kind", type=OrganizationKind, default=OrganizationKind.SUPPLIER)
     for name, about in (("off", "nobody signs in, no job runs, data stays"), ("on", "again")):
         commands.add_parser(name, help=about).add_argument("id", type=int)
+    commands.add_parser("link", help="a new password link").add_argument("email")
     given = parser.parse_args()
     with make_session_factory(make_engine(get_settings().database_url))() as session:
         try:
@@ -49,8 +56,9 @@ def main() -> int:
                     session, given.name, given.kind, given.email, person
                 )
                 print(f"organization {row.id} created")
-                print("The first admin chooses a password within three days here (send it safely):")
-                print(f"https://YOUR-ADDRESS/welcome#{token}")
+                _tell(token)
+            elif given.command == "link":
+                _tell(people.link_for(session, given.email))
             else:
                 row = people.set_active(session, given.id, given.command == "on")
                 print(f"organization {row.id} is {given.command}")

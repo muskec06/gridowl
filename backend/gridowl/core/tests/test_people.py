@@ -103,6 +103,9 @@ def test_the_command(
     assert code == 0
     token = said.strip().rsplit("#", 1)[1]
     assert people.choose_password(session, token, CHOSEN, utc_now()).role is Role.ADMIN
+    token = run("link", "First@example.com")[1].strip().rsplit("#", 1)[1]
+    assert people.choose_password(session, token, CHOSEN, utc_now()).email == "first@example.com"
+    assert run("link", "nobody@example.com")[0] == 1
     assert run("create", "Second Supply", "--email", "x@example.com")[0] == 1
     assert run("create", "Third Supply", "--email", "first@example.com")[0] == 1
     assert "Third" not in run("list")[1]  # not half created

@@ -19,6 +19,7 @@ external systems; no real market credentials are needed to develop or test.
 - Forecasting plan and measured baseline: [docs/forecasting.md](docs/forecasting.md)
 - UI plan: [docs/ui.md](docs/ui.md)
 - Current state: [docs/STATUS.md](docs/STATUS.md)
+- Install, run and update: [docs/install.md](docs/install.md)
 - Continue in a new session: [docs/CONTINUE.md](docs/CONTINUE.md)
 
 ## License

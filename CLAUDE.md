@@ -60,6 +60,7 @@ generation plants; later a commercial product. Detail: docs/PROJECT.md
 ## Commands (set up in phase 0)
 - bash scripts/setup.sh    (container is temporary: run at the START of every session)
 - bash scripts/check.sh    (lint + types + fast tests, backend and frontend; summaries only)
+- bash scripts/guide_check.sh --browser    (docs/install.md walked through; needs Docker)
 - bash scripts/demo.sh     (simulators + demo data + app on localhost)
 - python3 scripts/progress.py    (progress summary; raw data for reports)
 
@@ -145,4 +146,4 @@ Before stopping because context is nearly full or a problem cannot be solved:
 - Reply to the user in Turkish.
 
 ## Current phase
-Phase 8 — Hardening and deployment (docs/STATUS.md).
+All planned phases are built; what is left waits for the owner (docs/STATUS.md).
