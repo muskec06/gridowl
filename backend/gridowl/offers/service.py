@@ -26,6 +26,7 @@ from gridowl.metering import service as metering
 from gridowl.metering.models import Direction, SettlementUnit
 from gridowl.offers import files
 from gridowl.offers.files import FileKind, mean_power
+from gridowl.offers.given import given_lots
 from gridowl.offers.lots import to_lots, to_mwh
 from gridowl.offers.models import (
     Offer,
@@ -36,7 +37,7 @@ from gridowl.offers.models import (
     OfferState,
 )
 
-__all__ = ["mean_power"]  # also for the schedules module
+__all__ = ["given_lots", "mean_power", "to_lots", "to_mwh"]  # also for other modules
 
 DAY = timedelta(days=1)
 WEEK = 7 * DAY

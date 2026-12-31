@@ -22,6 +22,7 @@ import { SecondFactorPage } from "@/pages/SecondFactorPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { ImbalancePage } from "@/pages/ImbalancePage";
 import { SettlementPage } from "@/pages/SettlementPage";
+import { ShadowPage } from "@/pages/ShadowPage";
 import { TodayPage } from "@/pages/TodayPage";
 import { WelcomePage } from "@/pages/WelcomePage";
 import { HAD_STORED_LOCALE, usePreferences } from "@/preferences";
@@ -40,6 +41,7 @@ const CONTENT: Record<PageKey, ReactNode> = {
   settings: <SettingsPage />,
   imbalance: <ImbalancePage />,
   settlement: <SettlementPage />,
+  shadow: <ShadowPage />,
   today: <TodayPage />,
 };
 

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Approved meter data beside the own readings."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict
@@ -18,9 +18,17 @@ from gridowl.core.db import SessionDep
 from gridowl.core.errors import not_found
 from gridowl.core.export import XLSX
 from gridowl.core.models import User
-from gridowl.core.time import utc_now
-from gridowl.metering.models import Direction, Meter, Party
-from gridowl.settlement import comparison, deviation, imbalance, payments, report, report_file
+from gridowl.core.time import market_day_period, utc_now
+from gridowl.metering.models import Direction, Meter, Party, SettlementUnit
+from gridowl.settlement import (
+    comparison,
+    deviation,
+    imbalance,
+    payments,
+    report,
+    report_file,
+    shadow,
+)
 from gridowl.settlement.models import Settlement
 
 router = APIRouter(prefix="/settlement", tags=["settlement"])
@@ -333,6 +341,76 @@ def month_report_file(
     party, month = records.get_own(session, Party, party_id, user), period.replace(day=1)
     found = report.of_month(session, party, month, utc_now())
     name, content = report_file.excel(found, party.name, month, user.locale)
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    return Response(content, media_type=XLSX, headers=headers)
+
+
+class SideOut(_Out):
+    offered_mwh: float
+    error_mwh: float
+    cost: float | None
+
+
+class ShadowHourOut(_Out):
+    hour: datetime
+    metered_mwh: float | None
+    given_mwh: float | None
+    ours_mwh: float | None
+    given_cost: float | None
+    ours_cost: float | None
+    provisional: bool
+
+
+class ShadowDayOut(BaseModel):
+    """The offer really given and gridowl's, over the hours that have both and the energy."""
+
+    day: date
+    source: shadow.Source | None
+    given: bool
+    compared: int
+    metered_mwh: float
+    provisional: bool
+    given_side: SideOut
+    ours_side: SideOut
+    saved: float | None  # TRY that gridowl's offer would have cost less
+    hours: list[ShadowHourOut]
+
+
+def _shadow(
+    session: Session, unit_id: int, period: date, user: User
+) -> tuple[SettlementUnit, list[shadow.Day]]:
+    unit = records.get_own(session, SettlementUnit, unit_id, user)
+    yesterday = market_day_period(utc_now())[0] - timedelta(days=1)
+    return unit, shadow.of_month(session, unit, period.replace(day=1), yesterday)
+
+
+@router.get("/shadow")
+def shadow_month(
+    settlement_unit_id: int, period: date, user: CurrentUser, session: SessionDep
+) -> list[ShadowDayOut]:
+    return [
+        ShadowDayOut(
+            day=row.day,
+            source=row.source,
+            given=row.given,
+            compared=len(row.compared),
+            metered_mwh=row.metered_mwh,
+            provisional=any(hour.provisional for hour in row.compared),
+            given_side=SideOut.model_validate(row.side(ours=False)),
+            ours_side=SideOut.model_validate(row.side(ours=True)),
+            saved=row.saved,
+            hours=[ShadowHourOut.model_validate(hour) for hour in row.hours],
+        )
+        for row in _shadow(session, settlement_unit_id, period, user)[1]
+    ]
+
+
+@router.get("/shadow/file")
+def shadow_file(
+    settlement_unit_id: int, period: date, user: CurrentUser, session: SessionDep
+) -> Response:
+    unit, days = _shadow(session, settlement_unit_id, period, user)
+    name, content = shadow.excel(days, unit.name, period, user.locale)
     headers = {"Content-Disposition": f'attachment; filename="{name}"'}
     return Response(content, media_type=XLSX, headers=headers)
 

@@ -10,10 +10,12 @@ from sqlalchemy.orm import Session
 
 from gridowl.connectors.base import MarketPrice, MatchedHour
 from gridowl.connectors.models import ConnectorAccount
+from gridowl.core.models import User
 from gridowl.core.time import day_start
 from gridowl.market import service as market
 from gridowl.market.models import Series
-from gridowl.offers import results
+from gridowl.metering.models import SettlementUnit
+from gridowl.offers import given, results
 from gridowl.offers.lots import to_lots
 from sim.demo import consumption
 from sim.demo.market import market as published
@@ -50,6 +52,14 @@ def purchases(start: datetime, end: datetime) -> pd.Series:
     ).sum(axis=1)
     lots = [to_lots(kwh / 1000) for kwh in used.to_numpy(dtype=np.float64).tolist()]
     return pd.Series(lots, index=pd.DatetimeIndex(used.index) + WEEK)
+
+
+def give(session: Session, unit: SettlementUnit, user: User, today: date, days: int) -> None:
+    """What the demo participant offered without gridowl, in the last days."""
+    for n in range(1, days + 1):
+        day = today - timedelta(days=n)
+        lots = purchases(day_start(day), day_start(day + timedelta(days=1)))
+        given.put(session, unit, day, [int(value) for value in lots.tolist()], user)
 
 
 def trade(session: Session, account: ConnectorAccount, today: date, now: datetime) -> int:

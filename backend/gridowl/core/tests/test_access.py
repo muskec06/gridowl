@@ -55,7 +55,9 @@ GET /system-notice/instructions, GET /settlement/months, GET /settlement/compari
 GET /settlement/comparison/{meter_id}, GET /settlement/imbalance/participants,
 GET /settlement/imbalance/month, GET /settlement/imbalance/day,
 GET /settlement/deviation/month, GET /settlement/report,
-GET /settlement/report/file, GET /settlement/payments, GET /market, GET /notifications,
+GET /settlement/report/file,
+GET /settlement/shadow, GET /settlement/shadow/file, GET /given-offers, GET /given-offers/file,
+GET /settlement/payments, GET /market, GET /notifications,
 POST /notifications/read, GET /notification-settings, PUT /notification-settings,
 GET /jobs, GET /jobs/runs, GET /jobs/runs/{run_id}/log
 """
@@ -64,7 +66,8 @@ POST /parties, PUT /parties/{row_id}, POST /sites, PUT /sites/{row_id},
 POST /settlement-units, PUT /settlement-units/{row_id}, POST /memberships,
 PUT /memberships/{row_id}, POST /meters, PUT /meters/{row_id}, POST /plants,
 PUT /plants/{row_id}, POST /meters/{row_id}/sync, POST /imports/meter-excel,
-POST /imports/inspect, POST /import-layouts, DELETE /import-layouts/{row_id},
+POST /imports/inspect, POST /import-layouts, PUT /given-offers,
+POST /given-offers/file, DELETE /import-layouts/{row_id},
 POST /connector-accounts/{row_id}/test, PUT /holidays/{day}, DELETE /holidays/{day},
 POST /forecast/models/{model_id}/activate, POST /forecast/runs, PUT /offer-settings,
 POST /offers, PUT /offers/{offer_id}, POST /offers/{offer_id}/approve,
@@ -434,7 +437,11 @@ def test_records_of_others_do_not_exist(
         for name, schema in properties.items():
             if name in required or name == foreign or name in OPTIONAL or name in SENT_TOO:
                 body[name] = one(name, schema, "body")
-        response = client.request(method, address, params=query, json=body if properties else None)
+        forms = operation.get("requestBody", {}).get("content", {})
+        files = {"file": ("a.xlsx", b"x")} if "multipart/form-data" in forms else None
+        response = client.request(
+            method, address, params=query, json=body if properties else None, files=files
+        )
         about = (method, path, foreign, response.status_code, response.text[:200])
         assert "Secret" not in response.text, about
         assert response.status_code < 500, about

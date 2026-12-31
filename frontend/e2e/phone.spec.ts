@@ -14,7 +14,7 @@ const open = async (page: Page, path: string) => {
 
 const PAGES = [
   "/", "/meters", "/forecast", "/offers", "/generation", "/market", "/imbalance",
-  "/settlement", "/report", "/payments", "/jobs", "/nowhere",
+  "/settlement", "/report", "/shadow", "/payments", "/jobs", "/nowhere",
 ];
 const TABS = [
   "sites", "parties", "holidays", "connections", "notifications", "users", "audit",

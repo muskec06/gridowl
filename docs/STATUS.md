@@ -3,37 +3,30 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-9/07-shadow-run-gate.md
-**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-9-interim.md
-**Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md), 8 (docs/history/phase-8.md)
+**Next step:** docs/steps/phase-10/01-devices-intake.md
+**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-31-phase-9-phase-end.md
+**Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md), 8 (docs/history/phase-8.md), 9 on the simulator (docs/history/phase-9.md)
 
-## Phase 9 — Ready for real use
+## Phase 10 — Field readings
+
+There is no device: every step works against `sim/field` (D-092).
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 Market parameters and price limits | docs/steps/phase-9/01-market-parameters.md | done |
-| 02 Dates, signs and menu | docs/steps/phase-9/02-dates-signs-menu.md | done |
-| 03 Phone | docs/steps/phase-9/03-phone.md | done |
-| 04 Charge for leaving the schedule (KÜPST) | docs/steps/phase-9/04-schedule-deviation.md | done |
-| 05 Second factor at sign-in | docs/steps/phase-9/05-second-factor.md | done |
-| 06 Workbooks of other portals | docs/steps/phase-9/06-import-mapping.md | done |
-| 07 Shadow run (gate) | docs/steps/phase-9/07-shadow-run-gate.md | pending |
-
-Then phase 10, field readings (docs/PROJECT.md section 7, docs/integrations/field-gateways.md).
+| 01 Devices and intake | docs/steps/phase-10/01-devices-intake.md | pending |
+| 02 Counters to energy | docs/steps/phase-10/02-counters-to-energy.md | pending |
+| 03 Live page | docs/steps/phase-10/03-live-page.md | pending |
+| 04 Profile InHand IG502 | docs/steps/phase-10/04-inhand-ig502.md | pending |
+| 05 Profile Teltonika RUT956 / TRB246 | docs/steps/phase-10/05-teltonika.md | pending |
+| 06 Forecast and plan with fresh data | docs/steps/phase-10/06-forecast-fresh-data.md | pending |
+| 07 One gateway on a real site (gate) | docs/steps/phase-10/07-real-site-gate.md | pending |
 
 **Waiting for the owner:** the gates docs/steps/phase-5/05-test-environment-gate.md and
 docs/steps/phase-6/05-tpys-test-system-gate.md (partial): test accounts, permission to call the
 test hosts, a server whose IP both accept. They go before any other step once these are there.
 
 ## Handoff notes (last 3)
-
-### phase-9/04-schedule-deviation — done (c10eee9)
-- What exists: `settlement/deviation.py` (`of_days`, `of_month`, `left_schedule`), `schedules.service.final`, tolerance and share kinds in `market/parameters.py`, `/api/settlement/deviation/month`, `imbalance/Deviation.tsx`, notification `left_schedule`
-- Next step will use: `core/auth.py` `sign_in`, `core/people.py`, `core/secrets.py`
-- Run: `cd backend; uv run pytest -q gridowl/settlement/tests/test_deviation.py`
-- Decision: D-095
-- Open/problem: consumption pays from 2027-01-01, so the page shows nothing for it before; assumptions in docs/integrations/epys.md
 
 ### phase-9/05-second-factor — done (75f2fc0)
 - What exists: `core/second_factor.py` (`start`, `confirm`, `verify`, `reset`, `change_rules`), `auth.SignedInUser` (own account only) beside `CurrentUser`, `audit.refuse_own`, `/api/me/second-factor*`, `/api/organization-rules`, `account/SecondFactor.tsx`, `account/Rules.tsx`
@@ -48,6 +41,13 @@ test hosts, a server whose IP both accept. They go before any other step once th
 - Run: `cd backend; uv run pytest -q gridowl/connectors/tests/test_meter_layout.py gridowl/metering/tests/test_imports.py`
 - Decision: D-098
 - Open/problem: not tried with a real file of another portal; hours as columns, `.xls` and CSV are not read
+
+### phase-9/07-shadow-run-gate — done (HASH)
+- What exists: `offers/given.py` (`given_lots`, `put`, `read_file`, `write_file`), table `given_offer`, `/api/given-offers`, `settlement/shadow.py` (`of_month`, `excel`), `imbalance.settle`, `/api/settlement/shadow`, page `/shadow` (`pages/ShadowPage.tsx`, `shadow/`)
+- Next step will use: `core/secrets.py`, `core/records.py`, `sim/app.py`, docs/integrations/field-gateways.md
+- Run: `cd backend; uv run pytest -q gridowl/settlement/tests/test_shadow.py`
+- Decision: D-099
+- Open/problem: only demo data so far; the figures mean something once own readings, weather and prices are there
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.

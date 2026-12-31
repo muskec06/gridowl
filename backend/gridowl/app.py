@@ -31,7 +31,7 @@ from gridowl.metering import api as metering_api
 from gridowl.notify import api as notify_api
 from gridowl.notify.watcher import Watcher
 from gridowl.offers import api as offers_api
-from gridowl.offers import sending_api
+from gridowl.offers import given_api, sending_api
 from gridowl.schedules import api as schedules_api
 from gridowl.settings import Settings, get_settings
 from gridowl.settlement import api as settlement_api
@@ -100,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         forecast_api.router,
         offers_api.router,
         sending_api.router,
+        given_api.router,
         generation_api.router,
         schedules_api.router,
         settlement_api.router,

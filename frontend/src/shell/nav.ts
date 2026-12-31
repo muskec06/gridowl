@@ -13,6 +13,7 @@ import {
   ListChecks,
   type LucideIcon,
   Diff,
+  GitCompareArrows,
   Receipt,
   FileChartColumn,
   Scale,
@@ -32,6 +33,7 @@ export type PageKey =
   | "market"
   | "imbalance"
   | "settlement"
+  | "shadow"
   | "report"
   | "payments"
   | "jobs"
@@ -59,6 +61,7 @@ export const GROUPS: { key: "daily" | "results" | "admin"; pages: PageLink[] }[]
     pages: [
       { key: "market", path: "/market", icon: ChartCandlestick },
       { key: "imbalance", path: "/imbalance", icon: Diff },
+      { key: "shadow", path: "/shadow", icon: GitCompareArrows },
       { key: "settlement", path: "/settlement", icon: Scale },
       { key: "report", path: "/report", icon: FileChartColumn },
       { key: "payments", path: "/payments", icon: Receipt },

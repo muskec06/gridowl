@@ -34,7 +34,7 @@ Grep the section you need.
 
 - Left sidebar (collapsible) in three groups: daily work (Today, Meters,
   Forecast, Offers, Generation), market and results (Market, Imbalance,
-  Settlement, Monthly report, Invoices and collateral), administration
+  Comparison, Settlement, Monthly report, Invoices and collateral), administration
   (Jobs, Settings).
 - Top bar: organization switcher, delivery-day picker (today / tomorrow /
   date), connector health dots, notifications, language, theme, user.
@@ -70,6 +70,7 @@ you). Exported files keep the sign and say in the heading what it means.
 | Generation | plant cards (today, month), generation chart, availability and maintenance | 4 |
 | Market | PTF, SMF, system direction strip | 4 |
 | Imbalance | cost, shortage and surplus of the month up to a day; its hours, traded against measured; each day and what it is based on | 7 |
+| Comparison | the offer really given and gridowl's against the same readings and prices, per day and month; the days that differ most; entering by hand or workbook | 9 |
 | Monthly report | energy, day-ahead and imbalance amounts of a month per participant and unit, beside the settlement; why numbers are provisional; Excel | 7 |
 | Invoices and collateral | what is to pay and when, items of an invoice, collateral required and posted | 7 |
 | Welcome | an invited person chooses the password | 8 |

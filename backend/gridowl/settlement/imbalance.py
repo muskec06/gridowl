@@ -182,13 +182,14 @@ def _sum(parts: Sequence[Metered | None]) -> Metered | None:
     )
 
 
-def _hour(
+def settle(
     public: market.MarketHour,
     matched: float | None,
     metered: Metered | None,
     instructed: float,
     rules: market.Rules,
 ) -> Hour:
+    """Of one hour: what lacked or was left over, and what it costs."""
     imbalance = worth = amount = cost = None
     if matched is not None and metered:
         imbalance = matched + metered.mwh - instructed
@@ -242,7 +243,7 @@ def of_days(session: Session, party: Party, first: date, last: date) -> list[Day
         change = [schedules.instructed(session, unit, day) for unit in mine]
         hours = day_hours(day)
         rows = [
-            _hour(
+            settle(
                 public,
                 position.mwh[i],
                 _sum([metered[unit.id].get(hour) for unit in mine]),

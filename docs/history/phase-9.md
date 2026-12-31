@@ -1,4 +1,16 @@
-# Phase 9
+# Phase 9 — Ready for real use: table and older handoff notes
+
+## Phase 9 — Ready for real use
+
+| Step | File | State |
+| --- | --- | --- |
+| 01 Market parameters and price limits | docs/steps/phase-9/01-market-parameters.md | done |
+| 02 Dates, signs and menu | docs/steps/phase-9/02-dates-signs-menu.md | done |
+| 03 Phone | docs/steps/phase-9/03-phone.md | done |
+| 04 Charge for leaving the schedule (KÜPST) | docs/steps/phase-9/04-schedule-deviation.md | done |
+| 05 Second factor at sign-in | docs/steps/phase-9/05-second-factor.md | done |
+| 06 Workbooks of other portals | docs/steps/phase-9/06-import-mapping.md | done |
+| 07 Shadow run (gate) | docs/steps/phase-9/07-shadow-run-gate.md | done |
 
 ## Handoff notes
 
@@ -23,3 +35,10 @@
 - Next step will use: `market/parameters.py` `Rules.on`, `settlement/imbalance.py`
 - Run: `cd frontend; PHONE_SHOTS=1 npx playwright test --trace off phone` (pictures of all pages in out/screenshots)
 - Open/problem: measured in Chromium only, not on a real phone; installing needs HTTPS
+
+### phase-9/04-schedule-deviation — done (c10eee9)
+- What exists: `settlement/deviation.py` (`of_days`, `of_month`, `left_schedule`), `schedules.service.final`, tolerance and share kinds in `market/parameters.py`, `/api/settlement/deviation/month`, `imbalance/Deviation.tsx`, notification `left_schedule`
+- Next step will use: `core/auth.py` `sign_in`, `core/people.py`, `core/secrets.py`
+- Run: `cd backend; uv run pytest -q gridowl/settlement/tests/test_deviation.py`
+- Decision: D-095
+- Open/problem: consumption pays from 2027-01-01, so the page shows nothing for it before; assumptions in docs/integrations/epys.md

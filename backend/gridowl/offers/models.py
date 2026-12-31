@@ -25,6 +25,17 @@ class OfferSource(StrEnum):
     COPY = "copy"  # of another version of the day
 
 
+class GivenOffer(OwnedRecord):
+    """What was really offered without gridowl, to compare with; never sent."""
+
+    __tablename__ = "given_offer"
+    __table_args__ = (UniqueConstraint("settlement_unit_id", "day"),)
+
+    settlement_unit_id: Mapped[int] = mapped_column(ForeignKey("settlement_unit.id"))
+    day: Mapped[date]
+    lots: Mapped[list[int]] = mapped_column(JSON)  # one per hour of the day
+
+
 class OfferSettings(OwnedRecord):
     """When a person of an organization is warned."""
 

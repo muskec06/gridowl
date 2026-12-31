@@ -194,7 +194,7 @@ export function ReportPage() {
           {parties.length > 1 && (
             <select
               aria-label={t("imbalance.participant")}
-              className={INPUT_CLASS}
+              className={`${INPUT_CLASS} md:!w-auto`}
               value={party?.id}
               onChange={(event) => choose("party", event.target.value)}
             >
@@ -207,7 +207,7 @@ export function ReportPage() {
           )}
           <select
             aria-label={t("settle.month")}
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} md:!w-auto`}
             value={period}
             onChange={(event) => choose("month", event.target.value)}
           >
