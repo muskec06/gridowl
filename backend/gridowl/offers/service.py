@@ -271,6 +271,7 @@ def check(
 def approve(session: Session, unit: SettlementUnit, offer: Offer, user: User) -> Offer:
     """The draft becomes the version that counts. A person does this, never a job."""
     _open_draft(offer)
+    audit.refuse_own(session, "offer", offer.id, user)
     now = utc_now()
     limits = settings_of(session, unit.organization_id)
     against = compare(session, unit, offer.day, now)

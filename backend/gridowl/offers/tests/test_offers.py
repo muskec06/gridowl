@@ -9,7 +9,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from gridowl.conftest import SignIn
-from gridowl.core.models import AuditLog, Role, User
+from gridowl.core.models import AuditLog, Organization, Role, User
 from gridowl.core.time import day_hours, day_start
 from gridowl.forecast.models import ForecastRun, ForecastValue, Method
 from gridowl.market.models import MarketParameter, ParameterKind
@@ -73,6 +73,10 @@ def _forecast(
     return run
 
 
+def _owner(session: Session, unit: SettlementUnit) -> Organization:
+    return session.get_one(Organization, unit.organization_id)
+
+
 def _codes(offer: dict[str, Any]) -> dict[str, str]:
     return {issue["code"]: issue["level"] for issue in offer["issues"]}
 
@@ -98,6 +102,12 @@ def test_from_forecast_to_approval(
     lots[4] = 30
     good = client.put(url, json=_change(first, lots=lots)).json()
     assert good["issues"] == [{"code": "far_from_forecast", "level": "warning", "periods": [5]}]
+    owner = _owner(session, unit)
+    owner.separate_approval = True
+    session.commit()
+    assert client.post(f"{url}/approve").json()["code"] == "own_work"
+    owner.separate_approval = False
+    session.commit()
     done = client.post(f"{url}/approve").json()  # a warning does not block
     assert (done["state"], done["issues"]) == ("approved", [])
     assert done["approved_at"].startswith(NOW.isoformat()[:16])

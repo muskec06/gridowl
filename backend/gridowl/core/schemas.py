@@ -20,6 +20,36 @@ class Health(BaseModel):
 class LoginRequest(BaseModel):
     email: str = Field(max_length=254)
     password: str = Field(max_length=200)
+    code: str | None = Field(default=None, max_length=40)
+
+
+class CodeBody(BaseModel):
+    code: str = Field(max_length=40)
+
+
+class SecretBody(BaseModel):
+    password: str = Field(max_length=200)
+
+
+class SecretOut(BaseModel):
+    """For the authenticator app; shown once."""
+
+    secret: str
+    address: str
+    qr: list[str]  # rows of 0 and 1
+
+
+class CodesOut(BaseModel):
+    """Shown once: only their hashes are kept."""
+
+    codes: list[str]
+
+
+class RulesBody(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    second_factor_required: bool
+    separate_approval: bool
 
 
 class PasswordBody(BaseModel):
@@ -56,6 +86,8 @@ class OrganizationOut(BaseModel):
     id: int
     name: str
     kind: OrganizationKind
+    second_factor_required: bool
+    separate_approval: bool
 
 
 class UserOut(BaseModel):
@@ -68,9 +100,12 @@ class UserOut(BaseModel):
     locale: Locale
     active: bool
     invited: bool
+    second_factor: bool
     created_at: datetime
 
 
 class MeOut(UserOut):
     organization: OrganizationOut
     host: bool = False  # an admin of the organization that runs the installation
+    second_factor_needed: bool  # nothing else is open until it is set up
+    recovery_codes: int = 0  # left

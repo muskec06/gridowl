@@ -15,13 +15,23 @@ export interface User {
   active: boolean;
   /** Has not chosen a password yet. */
   invited: boolean;
+  second_factor: boolean;
   created_at: string;
 }
 
 export interface Me extends User {
   /** An admin of the organization that runs the installation. */
   host: boolean;
-  organization: { id: number; name: string; kind: "supplier" | "generator" | "aggregator" };
+  /** The organization requires a second factor and the person has none: nothing else is open. */
+  second_factor_needed: boolean;
+  /** Recovery codes left. */
+  recovery_codes: number;
+  organization: {
+    id: number;
+    name: string;
+    kind: "supplier" | "generator" | "aggregator";
+    separate_approval: boolean;
+  };
 }
 
 const ME = ["me"];
@@ -44,7 +54,7 @@ export const useMe = () =>
 export function useLogin() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { email: string; password: string }) =>
+    mutationFn: (body: { email: string; password: string; code?: string }) =>
       api<Me>("/login", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: (me) => client.setQueryData(ME, me),
   });
@@ -94,7 +104,7 @@ export const useInvite = () =>
       (await api<{ token: string }>(`/users/${id}/invitation`, { method: "POST" })).token,
   });
 
-/** Chooses the password and signs in with it. */
+/** Chooses the password and signs in with it; null when that also needs the code of the app. */
 export function useWelcome() {
   const client = useQueryClient();
   return useMutation({
@@ -103,10 +113,15 @@ export function useWelcome() {
         method: "POST",
         body: JSON.stringify(body),
       });
-      return api<Me>("/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password: body.password }),
-      });
+      try {
+        return await api<Me>("/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password: body.password }),
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.problems[0]?.code === "code_needed") return null;
+        throw error;
+      }
     },
     onSuccess: (me) => client.setQueryData(ME, me),
   });

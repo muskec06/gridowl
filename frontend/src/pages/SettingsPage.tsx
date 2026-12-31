@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
 import { People } from "@/account/People";
+import { Rules } from "@/account/Rules";
 import { useMe } from "@/api/auth";
 import type { CollectionName } from "@/api/masterData";
 import { Tabs, useTab } from "@/components/Tabs";
@@ -35,7 +36,10 @@ export function SettingsPage() {
     <Page title={t("nav.settings")}>
       <Tabs label={t("nav.settings")} tabs={tabs} current={tab} />
       {tab === "users" ? (
-        <People />
+        <div className="space-y-4">
+          <People />
+          <Rules />
+        </div>
       ) : tab === "audit" ? (
         <AuditLog />
       ) : tab === "parameters" ? (

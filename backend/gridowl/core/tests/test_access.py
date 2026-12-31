@@ -38,7 +38,9 @@ DAY = market_day_period(utc_now())[0] + timedelta(days=1)
 
 ANYONE = "GET /health, POST /login, POST /logout, POST /welcome"
 SIGNED_IN = """
-GET /me, POST /me/password, POST /me/sign-out-everywhere, POST /export/xlsx,
+GET /me, POST /me/second-factor, POST /me/second-factor/confirm,
+POST /me/second-factor/recovery-codes, POST /me/second-factor/off,
+POST /me/password, POST /me/sign-out-everywhere, POST /export/xlsx,
 GET /parties, GET /sites, GET /settlement-units, GET /memberships,
 GET /meters, GET /meters/status, GET /meters/{row_id}, GET /meters/{row_id}/readings,
 GET /plants, GET /plants/status, GET /plants/{row_id}/readings, GET /plants/{row_id}/availability,
@@ -71,6 +73,8 @@ GET /system-notice/preview, POST /system-notice/send, POST /system-notice/check,
 PUT /jobs/{row_id}, POST /jobs/{row_id}/run
 """
 ADMINS = """
+GET /organization-rules, PUT /organization-rules,
+DELETE /users/{user_id}/second-factor,
 GET /users, POST /users, PUT /users/{user_id}, POST /users/{user_id}/invitation,
 POST /connector-accounts, PUT /connector-accounts/{row_id},
 GET /audit, GET /audit/filters

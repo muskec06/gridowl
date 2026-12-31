@@ -46,7 +46,14 @@ async function send(path: string, init: RequestInit): Promise<Response> {
     // the session ended while the app was open: the guard shows the login page
     void queryClient.invalidateQueries({ queryKey: ["me"] });
   }
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) {
+    const error = await toApiError(response);
+    // the organization began to require it while the app was open: the guard leads to it
+    if (error.problems[0]?.code === "second_factor_needed") {
+      void queryClient.invalidateQueries({ queryKey: ["me"] });
+    }
+    throw error;
+  }
   return response;
 }
 

@@ -182,4 +182,6 @@ answers 503 when a part has stopped.
 | gridowl does not start | `docker compose logs --tail 50 app`; the last line names the setting |
 | ... and says `Can't locate revision` | the database is newer than the software: *Put one back* (section 7) or update |
 | A person forgot the password | an admin makes a new link in *Settings > Users* |
-| The only admin forgot it | `docker compose exec app python -m gridowl.organizations link me@example.com` |
+| A person lost the phone with the codes | one of their recovery codes; else an admin switches the second factor off in *Settings > Users* |
+| The only admin lost it | `docker compose exec app python -m gridowl.organizations second-factor-off me@example.com` |
+| The only admin forgot the password | `docker compose exec app python -m gridowl.organizations link me@example.com` |

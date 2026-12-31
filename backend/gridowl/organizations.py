@@ -6,6 +6,7 @@ python -m gridowl.organizations list
 python -m gridowl.organizations create NAME --email ADMIN [--person NAME] [--kind supplier]
 python -m gridowl.organizations off ID | on ID
 python -m gridowl.organizations link EMAIL    a new password link, when no admin can sign in
+python -m gridowl.organizations second-factor-off EMAIL    for a lost phone, likewise
 """
 
 import argparse
@@ -13,7 +14,7 @@ import sys
 
 from sqlalchemy import func, select
 
-from gridowl.core import people
+from gridowl.core import people, second_factor
 from gridowl.core.db import make_engine, make_session_factory
 from gridowl.core.errors import Problem
 from gridowl.core.models import Organization, OrganizationKind, User
@@ -37,6 +38,8 @@ def main() -> int:
     for name, about in (("off", "nobody signs in, no job runs, data stays"), ("on", "again")):
         commands.add_parser(name, help=about).add_argument("id", type=int)
     commands.add_parser("link", help="a new password link").add_argument("email")
+    phone = commands.add_parser("second-factor-off", help="for a lost phone")
+    phone.add_argument("email")
     given = parser.parse_args()
     with make_session_factory(make_engine(get_settings().database_url))() as session:
         try:
@@ -59,6 +62,9 @@ def main() -> int:
                 _tell(token)
             elif given.command == "link":
                 _tell(people.link_for(session, given.email))
+            elif given.command == "second-factor-off":
+                second_factor.reset_by_server(session, given.email)
+                print("the second factor is off; the password alone opens the account")
             else:
                 row = people.set_active(session, given.id, given.command == "on")
                 print(f"organization {row.id} is {given.command}")

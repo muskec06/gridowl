@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
 import type { ColumnDef } from "@tanstack/react-table";
-import { Copy, Link2, Pencil, UserPlus, Users as UsersIcon } from "lucide-react";
+import { Copy, Link2, Pencil, ShieldOff, UserPlus, Users as UsersIcon } from "lucide-react";
 import { useState } from "react";
 import {
   type Person,
@@ -12,6 +12,7 @@ import {
   useUsers,
   welcomeLink,
 } from "@/api/auth";
+import { useResetSecondFactor } from "@/api/secondFactor";
 import { Button, IconButton } from "@/components/Button";
 import { DataTable } from "@/components/DataTable";
 import { Drawer } from "@/components/Drawer";
@@ -127,6 +128,33 @@ function PersonDrawer({ person, onClose, onLink }: FormProps) {
   );
 }
 
+function LostPhone({ person, onClose }: { person: User; onClose: () => void }) {
+  const { t } = usePreferences();
+  const toast = useToast();
+  const reset = useResetSecondFactor();
+  const off = () =>
+    reset.mutate(person.id, {
+      onSuccess: () => {
+        toast("ok", t("second.isOff"));
+        onClose();
+      },
+      onError: (error) => toast("fail", explainError(error, t)),
+    });
+  return (
+    <Drawer title={t("second.title")} onClose={onClose}>
+      <div className="space-y-4 p-4">
+        <p>{t("second.resetAsk", { name: person.name })}</p>
+        <div className="flex gap-2">
+          <Button variant="primary" disabled={reset.isPending} onClick={off}>
+            {t("second.off")}
+          </Button>
+          <Button onClick={onClose}>{t("form.cancel")}</Button>
+        </div>
+      </div>
+    </Drawer>
+  );
+}
+
 function State({ person }: { person: User }) {
   const { t } = usePreferences();
   if (!person.active) return <StatusBadge status="info">{t("users.inactive")}</StatusBadge>;
@@ -138,6 +166,8 @@ export function People() {
   const { t, locale } = usePreferences();
   const users = useUsers();
   const invite = useInvite();
+  const me = useMe().data;
+  const [lost, setLost] = useState<User | null>(null);
   const toast = useToast();
   const [open, setOpen] = useState<User | "new" | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -158,6 +188,11 @@ export function People() {
       cell: ({ row }) => <State person={row.original} />,
     },
     {
+      id: "second",
+      header: t("second.title"),
+      accessorFn: (user) => t(user.second_factor ? "second.stateOn" : "second.stateOff"),
+    },
+    {
       id: "since",
       header: t("users.since"),
       accessorKey: "created_at",
@@ -175,6 +210,14 @@ export function People() {
               label={t("users.newLink")}
               className="-my-1.5"
               onClick={() => again(row.original)}
+            />
+          )}
+          {row.original.second_factor && row.original.id !== me?.id && (
+            <IconButton
+              icon={ShieldOff}
+              label={t("second.reset")}
+              className="-my-1.5"
+              onClick={() => setLost(row.original)}
             />
           )}
           <IconButton
@@ -216,6 +259,7 @@ export function People() {
           onLink={setToken}
         />
       )}
+      {lost && <LostPhone person={lost} onClose={() => setLost(null)} />}
       {token && <LinkDrawer token={token} onClose={() => setToken(null)} />}
     </Card>
   );

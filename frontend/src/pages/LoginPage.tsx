@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import type { FormEvent } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useLogin } from "@/api/auth";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/Button";
@@ -9,19 +9,33 @@ import type { MessageKey } from "@/i18n/en";
 import { usePreferences } from "@/preferences";
 
 function problem(error: Error): MessageKey {
+  if (error instanceof ApiError && error.problems[0]?.code === "wrong_code") return "error.wrong_code";
   if (error instanceof ApiError && error.status === 401) return "login.wrong";
   if (error instanceof ApiError && error.status === 429) return "login.throttled";
   return "state.errorText";
 }
 
+const needsCode = (error: Error) =>
+  error instanceof ApiError && error.problems[0]?.code === "code_needed";
+
 export function LoginPage() {
   const { t, locale, setLocale } = usePreferences();
   const login = useLogin();
+  const [asksCode, setAsksCode] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (asksCode) form.current?.querySelector<HTMLInputElement>("[name=code]")?.focus();
+  }, [asksCode]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    login.mutate({ email: String(form.get("email")), password: String(form.get("password")) });
+    const data = new FormData(event.currentTarget);
+    const typed = { email: String(data.get("email")), password: String(data.get("password")) };
+    login.mutate(asksCode ? { ...typed, code: String(data.get("code")) } : typed, {
+      onError: (error) => {
+        if (needsCode(error)) setAsksCode(true);
+      },
+    });
   };
 
   return (
@@ -31,7 +45,7 @@ export function LoginPage() {
           <img src="/favicon.svg" alt="" width={32} height={32} />
           <h1 className="text-lg font-semibold">{t("login.title")}</h1>
         </div>
-        <form onSubmit={submit} className="space-y-4 rounded border border-line bg-surface p-6">
+        <form ref={form} onSubmit={submit} className="space-y-4 rounded border border-line bg-surface p-6">
           <Field label={t("login.email")} name="email" type="email" autoComplete="username" required />
           <Field
             label={t("login.password")}
@@ -40,7 +54,18 @@ export function LoginPage() {
             autoComplete="current-password"
             required
           />
-          {login.isError && (
+          {asksCode && (
+            <div>
+              <Field
+                label={t("second.code")}
+                name="code"
+                autoComplete="one-time-code"
+                required
+              />
+              <p className="mt-1 text-xs text-muted">{t("second.codeHint")}</p>
+            </div>
+          )}
+          {login.isError && !needsCode(login.error) && (
             <p role="alert" className="text-fail">
               {t(problem(login.error))}
             </p>

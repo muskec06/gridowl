@@ -18,6 +18,7 @@ import { PaymentsPage } from "@/pages/PaymentsPage";
 import { PlanPage } from "@/pages/PlanPage";
 import { PlantPage } from "@/pages/PlantPage";
 import { ReportPage } from "@/pages/ReportPage";
+import { SecondFactorPage } from "@/pages/SecondFactorPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { ImbalancePage } from "@/pages/ImbalancePage";
 import { SettlementPage } from "@/pages/SettlementPage";
@@ -53,7 +54,8 @@ function Guard({ children }: { children: ReactNode }) {
 
   if (me.isPending) return <SkeletonRows />;
   if (me.isError) return <ErrorState onRetry={() => void me.refetch()} />;
-  return me.data ? children : <LoginPage />;
+  if (!me.data) return <LoginPage />;
+  return me.data.second_factor_needed ? <SecondFactorPage /> : children;
 }
 
 function SignedIn() {

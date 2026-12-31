@@ -3,6 +3,7 @@
 import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { useChangePassword, useSignOutEverywhere } from "@/api/auth";
+import { SecondFactor } from "@/account/SecondFactor";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/Button";
 import { Drawer } from "@/components/Drawer";
@@ -36,6 +37,7 @@ export function AccountDrawer({ onClose }: { onClose: () => void }) {
   };
   return (
     <Drawer title={t("account.title")} onClose={onClose}>
+      <SecondFactor />
       <section className="space-y-2 border-b border-line p-4">
         <p className="text-muted">{t("account.everywhereHint")}</p>
         <Button icon={LogOut} disabled={everywhere.isPending} onClick={() => everywhere.mutate()}>

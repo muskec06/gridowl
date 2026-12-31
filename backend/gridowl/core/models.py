@@ -6,7 +6,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, ForeignKey, Index, String
+from sqlalchemy import JSON, ForeignKey, Index, String, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gridowl.core.db import Base, RecordMixin, UtcDateTime, str_enum
@@ -36,6 +36,9 @@ class Organization(RecordMixin, Base):
     name: Mapped[str] = mapped_column(String(200), unique=True)
     kind: Mapped[OrganizationKind] = mapped_column(str_enum(OrganizationKind))
     active: Mapped[bool] = mapped_column(default=True)
+    second_factor_required: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # whoever made or changed an offer or a plan does not approve it
+    separate_approval: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class User(RecordMixin, Base):
@@ -49,7 +52,20 @@ class User(RecordMixin, Base):
     locale: Mapped[Locale] = mapped_column(str_enum(Locale), default=Locale.TR)
     active: Mapped[bool] = mapped_column(default=True)
 
+    totp_secret: Mapped[str | None] = mapped_column(String(300))  # encrypted, core/secrets.py
+    totp_step: Mapped[int | None]  # time step of the last code, so that each works once
+    second_factor_since: Mapped[datetime | None] = mapped_column(UtcDateTime)  # None: off
+
     organization: Mapped[Organization] = relationship()
+
+    @property
+    def second_factor(self) -> bool:
+        return self.second_factor_since is not None
+
+    @property
+    def second_factor_needed(self) -> bool:
+        """The organization requires it and the person has none yet."""
+        return self.organization.second_factor_required and not self.second_factor
 
     @property
     def invited(self) -> bool:
@@ -65,6 +81,16 @@ class Invitation(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"), primary_key=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
+class RecoveryCode(Base):
+    """Stands in for the phone, once; a used one is deleted. Only its hash is kept."""
+
+    __tablename__ = "recovery_code"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
 
 
 class AuthSession(Base):

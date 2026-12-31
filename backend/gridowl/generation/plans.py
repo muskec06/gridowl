@@ -186,6 +186,7 @@ def change(
 def approve(session: Session, plant: Plant, plan: Plan, user: User) -> Plan:
     """The draft becomes the version that counts. A person does this, never a job."""
     _open_draft(plan)
+    audit.refuse_own(session, "plan", plan.id, user)
     _refuse_blocked(session, plant, plan)
     former = approved(session, plant, plan.day)
     if former:

@@ -74,8 +74,8 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def sign_in(session: Session, email: str, password: str) -> tuple[User, str] | None:
-    """Check the credentials; on success return the user and a new cookie value."""
+def check_password(session: Session, email: str, password: str) -> User | None:
+    """The person with these credentials; a refusal is in the audit log."""
     user = session.scalar(select(User).where(User.email == email.strip().lower()))
     # an unknown e-mail costs the same time as a wrong password
     valid = verify_password(user.password_hash if user else _unknown_user_hash, password)
@@ -83,11 +83,17 @@ def sign_in(session: Session, email: str, password: str) -> tuple[User, str] | N
         audit.record(session, "login_failed", "user", user.id if user else None, user=user)
         session.commit()
         return None
+    return user
+
+
+def open_session(session: Session, user: User, second_factor: str | None = None) -> str:
+    """After every check: a new cookie value."""
     token = secrets.token_urlsafe(32)
     session.add(AuthSession(token_hash=token_hash(token), user_id=user.id))
-    audit.record(session, "login", "user", user.id, user=user)
+    after = {"second_factor": second_factor} if second_factor else None
+    audit.record(session, "login", "user", user.id, user=user, after=after)
     session.commit()
-    return user, token
+    return token
 
 
 def sign_out(session: Session, token: str) -> None:
@@ -139,7 +145,8 @@ def delete_expired(session: Session, settings: Settings) -> int:
     return len(deleted)
 
 
-def current_user(request: Request, session: SessionDep) -> User:
+def signed_in_user(request: Request, session: SessionDep) -> User:
+    """Also who still has to set up the second factor: for the own account only."""
     unauthorized = HTTPException(status.HTTP_401_UNAUTHORIZED, "not signed in")
     token = request.cookies.get(COOKIE)
     if not token:
@@ -159,6 +166,15 @@ def current_user(request: Request, session: SessionDep) -> User:
         row.last_used_at = now
         session.commit()
     return row.user
+
+
+SignedInUser = Annotated[User, Depends(signed_in_user)]
+
+
+def current_user(user: SignedInUser) -> User:
+    if user.second_factor_needed:
+        raise Problem("second_factor_needed", "set up the second factor first", status=403)
+    return user
 
 
 CurrentUser = Annotated[User, Depends(current_user)]

@@ -73,6 +73,7 @@ you). Exported files keep the sign and say in the heading what it means.
 | Monthly report | energy, day-ahead and imbalance amounts of a month per participant and unit, beside the settlement; why numbers are provisional; Excel | 7 |
 | Invoices and collateral | what is to pay and when, items of an invoice, collateral required and posted | 7 |
 | Welcome | an invited person chooses the password | 8 |
+| Second factor | in the place of the app when the organization requires it and the person has none; else in the account drawer | 9 |
 | Settings > Audit log | who changed what and when, old and new values, filter by person, record and days | 8 |
 | Settings > System | for the admins of the installation: parts, disk, newest data, organizations (counts only), backups | 8 |
 | Settlement | approved energy (EPYS) beside the own readings, by month and meter; the hours of one meter | 7 |

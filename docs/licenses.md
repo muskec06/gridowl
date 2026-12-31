@@ -15,6 +15,7 @@ LGPL code is not imported, linked or copied (D-002), except the libquadmath insi
 | pg8000 (with scramp, asn1crypto) | BSD-3-Clause, MIT | PostgreSQL driver |
 | argon2-cffi (with cffi, pycparser) | MIT, MIT-0, BSD-3-Clause | password hashing |
 | cryptography | Apache-2.0 OR BSD-3-Clause | encryption of stored passwords |
+| segno | BSD-3-Clause | QR code for the authenticator app |
 | python-dateutil, tzdata | Apache-2.0/BSD, Apache-2.0 | dates (transitive) |
 | anyio, h11, idna, click, MarkupSafe and other transitive packages | MIT, BSD-3-Clause | runtime support |
 | React, react-router, TanStack Query and Table | MIT | user interface, routing, server state |

@@ -23,7 +23,7 @@ test("the audit log, and a password that is refused", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Kapat" }).click();
 
   await page.getByRole("button", { name: "Kullanıcı menüsü", exact: true }).click();
-  await page.getByRole("button", { name: "Parola ve oturumlar" }).click();
+  await page.getByRole("button", { name: "Hesap ve oturum" }).click();
   const panel = page.getByRole("dialog");
   await panel.getByLabel("Şimdiki parola").fill("not the password");
   await panel.getByLabel(/^Yeni parola(?! \(tekrar)/).fill("a long new password");
