@@ -19,7 +19,9 @@ portal downloads, Python scripts and Excel. Later gridowl is sold as a
 product, so nothing owner-specific is hard-coded.
 
 Not in scope: intraday trading board, trading bots, retail billing of
-end customers, ancillary services, SCADA.
+end customers, ancillary services, SCADA (control). Reading meters and
+analysers in the field is in scope from phase 10 (D-090); switching or
+setting anything there is not.
 
 ## 2. Two profiles
 
@@ -164,3 +166,35 @@ income/cost report, invoice and collateral follow-up.
 
 ### Phase 8 — Hardening and deployment
 Backups, monitoring, role review, installation guide, second organization.
+
+### Phase 9 — Ready for real use
+From the review of 2026-12-31. Steps: docs/steps/phase-9.
+Market parameters and price limits; dates, signs and menu; phone; charge for
+leaving the schedule (KÜPST); second factor; workbooks of other portals;
+shadow run against the offers really given.
+
+### Phase 10 — Field readings
+Meters and energy analysers read on site through a gateway
+(docs/integrations/field-gateways.md).
+1. Devices and intake: a device with its own key, HTTPS intake for batches,
+   raw values with a retention time, simulator `sim/field` (outage, repeated
+   and late batches, wrong clock, counter reset and change of meter).
+2. Counters to energy: quarter hours and hours from counter differences,
+   multipliers (current and voltage transformers), quality `field`; compared
+   with OSOS per day; stands in for a late OSOS hour before the previous-day
+   rule and is replaced by it.
+3. Live page: power, voltage, power factor, reactive share of the month,
+   state of every device; told when a device is silent, a plant stands still
+   in daylight or the reactive limit comes near.
+4. Profile InHand IG502: script for its Device Supervisor, setup guide, sample
+   messages; tested against `sim/field`.
+5. Profile Teltonika RUT956 / TRB246: Data to Server settings, setup guide.
+6. Forecast and plan with fresh data: the hours that OSOS does not have yet at
+   issue time; measured gain in the backtest.
+7. Gate: one gateway on a real site for two weeks beside OSOS; report.
+
+### Later, each needs the owner's decision
+Generation forecast (solar, run of river) → intraday correction proposal →
+balance responsible group → quarter-hour settlement (not before 2028) → phone
+messages through a service → open API. Not planned: automatic intraday
+trading, billing of end customers, battery optimization.

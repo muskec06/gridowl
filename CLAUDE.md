@@ -146,4 +146,4 @@ Before stopping because context is nearly full or a problem cannot be solved:
 - Reply to the user in Turkish.
 
 ## Current phase
-All planned phases are built; what is left waits for the owner (docs/STATUS.md).
+Phase 9 — Ready for real use (docs/STATUS.md).
