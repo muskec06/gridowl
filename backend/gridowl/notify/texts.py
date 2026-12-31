@@ -107,6 +107,7 @@ JOBS: dict[Locale, dict[str, str]] = {
         "forecast-train": "Tahmin modelini eğit",
         "forecast-issue": "Tahmini üret",
         "session-cleanup": "Eski oturumları sil",
+        "field-cleanup": "Eski saha okumalarını sil",
     },
     Locale.EN: {
         "meter-sync": "Fetch meter readings",
@@ -122,6 +123,7 @@ JOBS: dict[Locale, dict[str, str]] = {
         "forecast-train": "Train the forecast model",
         "forecast-issue": "Issue the forecast",
         "session-cleanup": "Remove old sign-ins",
+        "field-cleanup": "Remove old field readings",
     },
 }
 SOURCES: dict[Locale, dict[str, str]] = {

@@ -5,6 +5,7 @@ import { Rules } from "@/account/Rules";
 import { useMe } from "@/api/auth";
 import type { CollectionName } from "@/api/masterData";
 import { Tabs, useTab } from "@/components/Tabs";
+import { Gateways } from "@/field/Gateways";
 import { CollectionCard } from "@/masterData/CollectionCard";
 import { Connections } from "@/masterData/Connections";
 import { Holidays } from "@/masterData/Holidays";
@@ -27,6 +28,7 @@ export function SettingsPage() {
     ...MASTER_DATA.map((name) => ({ id: name as string, label: t(COLLECTIONS[name].title) })),
     { id: "holidays", label: t("holiday.title") },
     { id: "connections", label: t("conn.title") },
+    { id: "gateways", label: t("field.title") },
     { id: "notifications", label: t("notify.title") },
     ...(admin ? [{ id: "users", label: t("users.title") }, { id: "audit", label: t("audit.title") }] : []),
     ...(me?.host ? [{ id: "parameters", label: t("parameter.title") }, { id: "system", label: t("system.title") }] : []),
@@ -48,6 +50,8 @@ export function SettingsPage() {
         <SystemState />
       ) : tab === "connections" ? (
         <Connections canEdit={admin} />
+      ) : tab === "gateways" ? (
+        <Gateways canEdit={admin} />
       ) : tab === "notifications" ? (
         <Choices />
       ) : tab === "holidays" ? (

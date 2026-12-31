@@ -3,6 +3,7 @@
 """Every job kind of the application."""
 
 from gridowl.core.jobs import SESSION_CLEANUP
+from gridowl.field.jobs import FIELD_CLEANUP
 from gridowl.forecast.jobs import FORECAST_ISSUE, FORECAST_TRAIN
 from gridowl.jobs.registry import JobKind
 from gridowl.market.jobs import MARKET_BALANCING, MARKET_DAY_AHEAD
@@ -28,5 +29,6 @@ JOB_KINDS: dict[str, JobKind] = {
         SETTLEMENT_DATA,
         PAYMENTS,
         SESSION_CLEANUP,
+        FIELD_CLEANUP,
     )
 }

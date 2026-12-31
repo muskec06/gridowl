@@ -79,7 +79,7 @@ you). Exported files keep the sign and say in the heading what it means.
 | Settings > System | for the admins of the installation: parts, disk, newest data, organizations (counts only), backups | 8 |
 | Settlement | approved energy (EPYS) beside the own readings, by month and meter; the hours of one meter | 7 |
 | Jobs | schedules, last runs, logs, manual trigger | 1 |
-| Settings | organizations, users, connectors and secrets, holidays, parameters | 0– |
+| Settings | organizations, users, connectors and secrets, field devices, holidays, parameters | 0– |
 
 ## Definition of done for a page
 

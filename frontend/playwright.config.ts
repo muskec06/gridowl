@@ -23,5 +23,6 @@ export default defineConfig({
     command: "npm run build && node e2e/server.mjs",
     url: "http://127.0.0.1:4173/api/health",
     reuseExistingServer: false,
+    timeout: 120_000, // the build and the demo data come first
   },
 });

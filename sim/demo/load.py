@@ -26,6 +26,7 @@ from gridowl.settings import get_settings
 from gridowl.settlement import payments
 from gridowl.settlement import service as settlement
 from gridowl.weather.service import fetch_archive, fetch_forecast
+from sim.demo.field import deliver
 from sim.demo.forecasting import prepare
 from sim.demo.seed import connect_epys
 from sim.demo.trading import trade
@@ -67,6 +68,7 @@ def main(folder: Path) -> None:
         traded = trade(session, account, today, now)
         session.commit()
         prepare(session, admin, now, settings)
+        deliver(session, admin, now)
     print(f"demo readings: {sum(r.new for r in reports)} hours imported, {fetched} fetched")
     print(f"demo weather: {hours} hours")
     print(f"demo prices: {stored.new} values")

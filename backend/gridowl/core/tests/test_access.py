@@ -16,6 +16,7 @@ from gridowl.conftest import SignIn
 from gridowl.connectors.models import ConnectorAccount, ConnectorKind
 from gridowl.core.models import Organization, OrganizationKind, Role
 from gridowl.core.time import day_start, market_day_period, utc_now
+from gridowl.field.models import Channel, Gateway
 from gridowl.forecast.models import ForecastModel
 from gridowl.generation.models import Outage, OutageReason, Plan, PlanHour, PlanSource
 from gridowl.jobs.models import Job, JobRun, RunState
@@ -37,13 +38,14 @@ from gridowl.settlement.models import SettledMeter, Settlement
 
 DAY = market_day_period(utc_now())[0] + timedelta(days=1)
 
-ANYONE = "GET /health, POST /login, POST /logout, POST /welcome"
+ANYONE = "GET /health, POST /login, POST /logout, POST /welcome, POST /field/v1/readings"
 SIGNED_IN = """
 GET /me, POST /me/second-factor, POST /me/second-factor/confirm,
 POST /me/second-factor/recovery-codes, POST /me/second-factor/off,
 POST /me/password, POST /me/sign-out-everywhere, POST /export/xlsx,
 GET /import-layouts, GET /parties, GET /sites, GET /settlement-units, GET /memberships,
 GET /meters, GET /meters/status, GET /meters/{row_id}, GET /meters/{row_id}/readings,
+GET /gateways,
 GET /plants, GET /plants/status, GET /plants/{row_id}/readings, GET /plants/{row_id}/availability,
 GET /plants/{row_id}/income, GET /readings/total, GET /readings/rate, GET /connector-accounts,
 GET /weather/status, GET /holidays, GET /forecast/models, GET /forecast/runs,
@@ -67,7 +69,7 @@ POST /settlement-units, PUT /settlement-units/{row_id}, POST /memberships,
 PUT /memberships/{row_id}, POST /meters, PUT /meters/{row_id}, POST /plants,
 PUT /plants/{row_id}, POST /meters/{row_id}/sync, POST /imports/meter-excel,
 POST /imports/inspect, POST /import-layouts, PUT /given-offers,
-POST /given-offers/file, DELETE /import-layouts/{row_id},
+POST /given-offers/file, DELETE /import-layouts/{row_id}, PUT /gateway-channels/{row_id},
 POST /connector-accounts/{row_id}/test, PUT /holidays/{day}, DELETE /holidays/{day},
 POST /forecast/models/{model_id}/activate, POST /forecast/runs, PUT /offer-settings,
 POST /offers, PUT /offers/{offer_id}, POST /offers/{offer_id}/approve,
@@ -82,7 +84,8 @@ GET /organization-rules, PUT /organization-rules,
 DELETE /users/{user_id}/second-factor,
 GET /users, POST /users, PUT /users/{user_id}, POST /users/{user_id}/invitation,
 POST /connector-accounts, PUT /connector-accounts/{row_id},
-GET /audit, GET /audit/filters
+POST /gateways, PUT /gateways/{row_id}, POST /gateways/{row_id}/key,
+DELETE /gateways/{row_id}/key, GET /audit, GET /audit/filters
 """
 # admins of the first organization
 HOSTS = """
@@ -199,6 +202,8 @@ def _world(session: Session, name: str) -> tuple[Organization, World]:
         ),
     )
     add("layout", ImportLayout(name=name, spec=LAYOUT, **own))
+    gateway = add("gateway", Gateway(name=name, site_id=site, **own))
+    add("channel", Channel(gateway_id=gateway, tag="a", multiplier=1.0, **own))
     plant = add(
         "plant",
         PlantRow(
@@ -311,6 +316,8 @@ COLLECTION = {
     "jobs": "job",
     "offers": "offer",
     "import-layouts": "layout",
+    "gateways": "gateway",
+    "gateway-channels": "channel",
 }
 OPTIONAL = {"site_id", "meter_id", "connector_account_id", "settlement_unit_id", "party_id"}
 # what is said of a record that does not exist, when it is not the one in the address
@@ -347,6 +354,7 @@ VALUES: dict[str, Any] = {
     "seen": "",
     "spec": LAYOUT,
     "total_mwh": 0,
+    "quantity": "energy_in",
 }
 
 

@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     model_dir: Path = REPO_ROOT / "out" / "models"
     # nightly backups of the database and the models; without a place there are none
     backup_dir: Path | None = None
+    # raw values of gateways on site; hours made of them stay
+    field_raw_days: int = 90
     forecast_threads: int = 2
     scheduler_enabled: bool = True
     session_idle_hours: int = 12

@@ -21,6 +21,8 @@ from gridowl.core.headers import SecurityHeaders
 from gridowl.core.logs import RequestLog
 from gridowl.core.spa import mount_frontend
 from gridowl.core.time import utc_now
+from gridowl.field import api as field_api
+from gridowl.field import intake as field_intake
 from gridowl.forecast import api as forecast_api
 from gridowl.generation import api as generation_api
 from gridowl.job_kinds import JOB_KINDS
@@ -81,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # an address may stand for a whole office, so it has more tries
     app.state.address_throttle = LoginThrottle(limit=50)
 
+    app.state.field_throttle = field_intake.Throttle()
     app.state.started_at = utc_now()
     errors.install(app)
     app.add_middleware(RequestLog)
@@ -88,6 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(core_api.public_router, prefix="/api")
     app.include_router(core_api.own_router, prefix="/api")
+    app.include_router(field_api.device_router, prefix="/api")
     # everything registered here needs a signed-in user
     protected = APIRouter(prefix="/api", dependencies=[Depends(current_user)])
     for router in (
@@ -101,6 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         offers_api.router,
         sending_api.router,
         given_api.router,
+        field_api.router,
         generation_api.router,
         schedules_api.router,
         settlement_api.router,

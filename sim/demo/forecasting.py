@@ -29,6 +29,7 @@ from gridowl.metering.models import Meter, Quality, SettlementUnit, Site
 from gridowl.settings import Settings, get_settings
 from gridowl.weather.models import WeatherActual, WeatherForecast
 from sim.demo import consumption, weather
+from sim.demo.field import deliver
 from sim.demo.seed import connect_epys, seed_master_data
 from sim.demo.trading import give, past_prices, trade
 
@@ -153,6 +154,7 @@ def main() -> None:
         prepare(session, admin, now, settings)
         for unit in forecast.units(session, admin.organization_id):
             give(session, unit, admin, market_day_period(now)[0], PAST_ISSUES)
+        deliver(session, admin, now)
 
         admin = _organization(session, "Demo Loop", "loop", settings)
         lacking = day_start(market_day_period(now)[0] - LACKING * DAY)

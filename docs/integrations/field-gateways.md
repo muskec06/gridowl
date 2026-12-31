@@ -26,6 +26,26 @@ meter or analyser —RS-485/Ethernet→ gateway —HTTPS, outgoing only→ grido
 - The gateway stamps the time in UTC. A clock that is off by more than a minute is refused as a
   source of hours and shown.
 
+## Message (`POST /api/field/v1/readings`, since phase 10 step 1)
+
+```
+Authorization: Bearer gwf_...
+{"sent_at": "2026-12-31T15:30:02Z",
+ "readings": [{"at": "2026-12-31T15:30:00Z", "values": {"m1.kwh": 72833.1, "m1.kw": null}}]}
+```
+
+- `sent_at` is the gateway's clock at **this attempt**, set anew when a kept batch is sent again;
+  the difference to the server's time tells whether the clock is right (limit one minute).
+- `at` with its time zone; `values` by any name of the device (64 signs). `null`: not read.
+- Limits: 1000 readings, 20 000 values and 1 MB for a batch; 120 batches a minute; 200 names.
+- Answer 200 with `stored`, `known` (sent before) and `refused` by reason: `no_value`, `future`,
+  `too_old` (raw values live 90 days, `GRIDOWL_FIELD_RAW_DAYS`), `different` (another value is
+  stored for that time; the first stays), `too_many_channels`. Never send those again.
+- 401, 429 and 5xx: keep the batch and try later. 413 and 422: the batch itself is wrong; it is
+  put aside, not repeated.
+- Values sent under a wrong clock are kept but marked; a later value of the same time replaces them.
+- Simulator: `sim/field/site.py`; against a running gridowl `python -m sim.field --key gwf_...`.
+
 ## Devices
 
 | | InHand IG502 | Teltonika RUT956, TRB246 |

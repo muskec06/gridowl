@@ -17,7 +17,7 @@ const PAGES = [
   "/settlement", "/report", "/shadow", "/payments", "/jobs", "/nowhere",
 ];
 const TABS = [
-  "sites", "parties", "holidays", "connections", "notifications", "users", "audit",
+  "sites", "parties", "holidays", "connections", "gateways", "notifications", "users", "audit",
 ];
 
 test("no page is wider than a phone", async ({ page }) => {
