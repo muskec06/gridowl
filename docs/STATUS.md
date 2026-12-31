@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-9/06-import-mapping.md
+**Next step:** docs/steps/phase-9/07-shadow-run-gate.md
 **Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-9-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md), 8 (docs/history/phase-8.md)
@@ -17,7 +17,7 @@ Rules: CLAUDE.md → "Session routine".
 | 03 Phone | docs/steps/phase-9/03-phone.md | done |
 | 04 Charge for leaving the schedule (KÜPST) | docs/steps/phase-9/04-schedule-deviation.md | done |
 | 05 Second factor at sign-in | docs/steps/phase-9/05-second-factor.md | done |
-| 06 Workbooks of other portals | docs/steps/phase-9/06-import-mapping.md | pending |
+| 06 Workbooks of other portals | docs/steps/phase-9/06-import-mapping.md | done |
 | 07 Shadow run (gate) | docs/steps/phase-9/07-shadow-run-gate.md | pending |
 
 Then phase 10, field readings (docs/PROJECT.md section 7, docs/integrations/field-gateways.md).
@@ -27,13 +27,6 @@ docs/steps/phase-6/05-tpys-test-system-gate.md (partial): test accounts, permiss
 test hosts, a server whose IP both accept. They go before any other step once these are there.
 
 ## Handoff notes (last 3)
-
-### phase-9/03-phone — done (a4bfa16)
-- What exists: `shell/PhoneMenu.tsx` with `NavLinks`, `h-thumb` (44 px) in the Tailwind config, `max-md:` classes in the shared components, manifest and icons in `frontend/public`
-- An offer's checks stand above its hours in one column; approved and typed to the total on 390 px in `e2e/sending.spec.ts`
-- Next step will use: `market/parameters.py` `Rules.on`, `settlement/imbalance.py`
-- Run: `cd frontend; PHONE_SHOTS=1 npx playwright test --trace off phone` (pictures of all pages in out/screenshots)
-- Open/problem: measured in Chromium only, not on a real phone; installing needs HTTPS
 
 ### phase-9/04-schedule-deviation — done (c10eee9)
 - What exists: `settlement/deviation.py` (`of_days`, `of_month`, `left_schedule`), `schedules.service.final`, tolerance and share kinds in `market/parameters.py`, `/api/settlement/deviation/month`, `imbalance/Deviation.tsx`, notification `left_schedule`
@@ -48,6 +41,13 @@ test hosts, a server whose IP both accept. They go before any other step once th
 - Run: `cd backend; uv run pytest -q gridowl/core/tests/test_second_factor.py`
 - Decision: D-096, D-097
 - Open/problem: the QR code was not scanned with a real phone; attempts are counted in one process (D-005)
+
+### phase-9/06-import-mapping — done (c1a8acd)
+- What exists: `connectors/meter_layout.py` (`Layout`, `read`, `fits`, `guess`), `metering/imports.py` (one report per file and meter, `trial`, `chosen`), `ImportLayout`, `/api/import-layouts`, `/api/imports/inspect`, `meters/LayoutForm.tsx`, `records.delete`
+- Next step will use: `settlement/imbalance.py`, `connectors/meter_layout.open_book`
+- Run: `cd backend; uv run pytest -q gridowl/connectors/tests/test_meter_layout.py gridowl/metering/tests/test_imports.py`
+- Decision: D-098
+- Open/problem: not tried with a real file of another portal; hours as columns, `.xls` and CSV are not read
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.

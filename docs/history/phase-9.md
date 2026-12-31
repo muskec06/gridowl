@@ -16,3 +16,10 @@
 - Run: `cd frontend; npx playwright test --trace off dates imbalance settlement`
 - Decision: D-093 own date field, D-094 words instead of signs
 - Open/problem: the name of a failed connection in the top bar has no browser test
+
+### phase-9/03-phone — done (a4bfa16)
+- What exists: `shell/PhoneMenu.tsx` with `NavLinks`, `h-thumb` (44 px) in the Tailwind config, `max-md:` classes in the shared components, manifest and icons in `frontend/public`
+- An offer's checks stand above its hours in one column; approved and typed to the total on 390 px in `e2e/sending.spec.ts`
+- Next step will use: `market/parameters.py` `Rules.on`, `settlement/imbalance.py`
+- Run: `cd frontend; PHONE_SHOTS=1 npx playwright test --trace off phone` (pictures of all pages in out/screenshots)
+- Open/problem: measured in Chromium only, not on a real phone; installing needs HTTPS
