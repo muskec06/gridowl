@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-8/01-deployment-package.md
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-8/02-backups.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-7-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md)
 
@@ -12,7 +12,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 Deployment package | docs/steps/phase-8/01-deployment-package.md | pending |
+| 01 Deployment package | docs/steps/phase-8/01-deployment-package.md | done |
 | 02 Backups and restore | docs/steps/phase-8/02-backups.md | pending |
 | 03 Monitoring | docs/steps/phase-8/03-monitoring.md | pending |
 | 04 Role and security review | docs/steps/phase-8/04-role-review.md | pending |
@@ -24,13 +24,6 @@ docs/steps/phase-6/05-tpys-test-system-gate.md are partial and wait for the owne
 permission to call the test hosts, a server whose IP both accept. Tables: docs/history.
 
 ## Handoff notes (last 3)
-
-### phase-7/03-imbalance — done (e3f0eb4)
-- What exists: `settlement/imbalance_price.py` (`price`, dated coefficients), `settlement/imbalance.py` (`participants`, `of_days` → `Day`/`Hour`), `offers.service.position`, `schedules.service.instructed`, API `/api/settlement/imbalance/{participants,month,day}`, page `/imbalance`, card on Today, `sim/demo/trading.py` (demo results and prices of past days).
-- Next step will use: `imbalance.of_days(session, party, first, last)` (sums per participant; matched volume at `Hour.ptf`), `comparison.of_month`.
-- Run: `cd backend && uv run pytest -q gridowl/settlement`
-- Decision: D-070 (price rule and sources), D-071 (netting and inputs), D-072 (cost).
-- Open/problem: bilateral contracts and intraday trades are not known here; a unit's hour needs a value of every active meter, so days before a meter joined stay empty; the simulator still offers up to 3400 TRY/MWh, the market 7500 from 2027-01-01.
 
 ### phase-7/04-monthly-report — done (e6b9e62)
 - What exists: `settlement/report.py` (`of_month` → `Report`: `UnitMonth`, `Totals`, `Reason`, `Settled` with `Parts`), `settlement/report_file.py` (`excel`), `SettlementSource.settled_hours`, table `settled_imbalance` (0028), `core.export.sheets`, API `/api/settlement/report[/file]`, page `/report`.
@@ -45,6 +38,13 @@ permission to call the test hosts, a server whose IP both accept. Tables: docs/h
 - Run: `bash scripts/demo.sh --check`
 - Decision: D-075.
 - Open/problem: EPYS fields for invoices and collateral are assumed; whether EPYS says that an invoice is paid is not known.
+
+### phase-8/01-deployment-package — done (ce2c4ae)
+- What exists: `Dockerfile`, `deploy/compose.yaml`, `deploy/env.example`, `gridowl/serve.py`, `settings.problems`, `core/heartbeat.py`, `/api/health` with `parts` (503 when one is down), `scripts/image_check.sh`, CI job `image`.
+- Next step will use: volumes `db` and `data` (`/data/models`), `GRIDOWL_SECRET_KEY`, user 10001, read-only root with `/tmp`.
+- Run: `bash scripts/image_check.sh`
+- Decision: D-076, D-077.
+- Open/problem: licenses of the base images need a word of the owner before an image is handed to a customer.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
