@@ -3,8 +3,9 @@
 """What the settlement system approved, in every version."""
 
 from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gridowl.core.db import Base, UtcDateTime
@@ -59,3 +60,37 @@ class SettledImbalance(Base):
     metered_mwh: Mapped[float]
     imbalance_mwh: Mapped[float]
     imbalance_amount: Mapped[float]  # TRY
+
+
+class SettlementInvoice(OwnedRecord):
+    """An invoice between the market operator and the participant."""
+
+    __tablename__ = "settlement_invoice"
+    __table_args__ = (UniqueConstraint("party_id", "number"),)
+
+    party_id: Mapped[int] = mapped_column(ForeignKey("party.id"))
+    number: Mapped[str] = mapped_column(String(64))
+    period: Mapped[date]
+    version: Mapped[date]
+    issued_on: Mapped[date]
+    due_on: Mapped[date]
+    paid: Mapped[bool]
+    total: Mapped[float]  # TRY with VAT; to receive is positive
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSON)  # as `InvoiceItem`
+
+
+class CollateralState(OwnedRecord):
+    """Collateral of the participant; a new row when something changed, the last one counts."""
+
+    __tablename__ = "collateral_state"
+
+    party_id: Mapped[int] = mapped_column(ForeignKey("party.id"), index=True)
+    required: Mapped[float]  # TRY
+    posted: Mapped[float]
+    complete_by: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    since: Mapped[datetime] = mapped_column(UtcDateTime)  # first seen like this
+    checked_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+    @property
+    def missing(self) -> float:
+        return max(0.0, self.required - self.posted)

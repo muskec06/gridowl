@@ -145,4 +145,4 @@ Before stopping because context is nearly full or a problem cannot be solved:
 - Reply to the user in Turkish.
 
 ## Current phase
-Phase 7 — Settlement and reports (docs/STATUS.md).
+Phase 8 — Hardening and deployment (docs/STATUS.md).

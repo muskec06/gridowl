@@ -33,7 +33,8 @@ Grep the section you need.
 ## Shell
 
 - Left sidebar (collapsible): Today, Meters, Forecast, Offers, Generation,
-  Market, Imbalance, Settlement, Monthly report, Jobs, Settings.
+  Market, Imbalance, Settlement, Monthly report,
+  Invoices and collateral, Jobs, Settings.
 - Top bar: organization switcher, delivery-day picker (today / tomorrow /
   date), connector health dots, notifications, language, theme, user.
 - Command palette (Ctrl+K) for navigation and "go to day".
@@ -60,6 +61,7 @@ ErrorState, Skeleton, DateRangePicker, FileDrop.
 | Market | PTF, SMF, system direction strip | 4 |
 | Imbalance | cost, shortage and surplus of the month up to a day; its hours, traded against measured; each day and what it is based on | 7 |
 | Monthly report | energy, day-ahead and imbalance amounts of a month per participant and unit, beside the settlement; why numbers are provisional; Excel | 7 |
+| Invoices and collateral | what is to pay and when, items of an invoice, collateral required and posted | 7 |
 | Settlement | approved energy (EPYS) beside the own readings, by month and meter; the hours of one meter | 7 |
 | Jobs | schedules, last runs, logs, manual trigger | 1 |
 | Settings | organizations, users, connectors and secrets, holidays, parameters | 0– |

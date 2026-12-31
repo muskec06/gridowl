@@ -368,6 +368,40 @@ class SettledHour:
     imbalance_amount: float
 
 
+@dataclass(frozen=True)
+class InvoiceItem:
+    """TRY; to receive is positive."""
+
+    code: str
+    name: str  # as the settlement system writes it
+    amount: float
+    vat: float
+
+
+@dataclass(frozen=True)
+class Invoice:
+    number: str
+    period: date  # first day of the month
+    version: date  # after the period: it holds only what a correction changed
+    issued_on: date
+    due_on: date
+    paid: bool
+    items: list[InvoiceItem]
+
+    @property
+    def total(self) -> float:
+        return sum(item.amount + item.vat for item in self.items)
+
+
+@dataclass(frozen=True)
+class Collateral:
+    """TRY."""
+
+    required: float
+    posted: float
+    complete_by: datetime | None  # until when a shortage has to be made up
+
+
 class SettlementSource(Protocol):
     def versions(self, period: date) -> list[SettlementVersion]:
         """What was published for the month, oldest first."""
@@ -379,4 +413,12 @@ class SettlementSource(Protocol):
 
     def settled_hours(self, version: SettlementVersion) -> list[SettledHour]:
         """The settlement in detail, in order of time."""
+        ...
+
+    def invoices(self, first: date, last: date) -> list[Invoice]:
+        """Issued from the first to the last day, oldest first."""
+        ...
+
+    def collateral(self) -> Collateral:
+        """As it is now."""
         ...

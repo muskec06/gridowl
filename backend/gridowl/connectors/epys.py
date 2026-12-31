@@ -13,7 +13,10 @@ from gridowl.connectors import base
 from gridowl.connectors.base import (
     ApprovedHour,
     ApprovedMeter,
+    Collateral,
     ConnectorError,
+    Invoice,
+    InvoiceItem,
     SettledHour,
     SettlementVersion,
 )
@@ -22,11 +25,13 @@ from gridowl.core.time import MARKET_TZ, day_start, next_month, to_utc
 
 PAGE = 5000  # rows
 HOUR = timedelta(hours=1)
-VERSIONS, METERS, READINGS, DETAILS = (
+VERSIONS, METERS, READINGS, DETAILS, INVOICES, COLLATERAL = (
     "v1/settlement/versions",
     "v1/metering/meters",
     "v1/metering/approved-readings",
     "v1/settlement/imbalance-details",
+    "v1/invoice/invoices",
+    "v1/collateral/status",
 )
 
 
@@ -50,7 +55,39 @@ def _number(row: dict[str, Any], name: str) -> float:
     return float(value)
 
 
-def _energy(row: dict[str, Any], name: str) -> float:
+def _text(row: dict[str, Any], name: str) -> str:
+    value = row[name]
+    if not isinstance(value, str) or not value.strip():
+        raise TypeError(name)
+    return value
+
+
+def _invoice(row: dict[str, Any]) -> Invoice:
+    if not isinstance(row["paid"], bool) or not row["items"]:
+        raise TypeError("invoice")
+    found = Invoice(
+        number=_text(row, "invoiceNumber"),
+        period=_month(row["period"]),
+        version=_month(row["version"]),
+        issued_on=date.fromisoformat(row["issueDate"]),
+        due_on=date.fromisoformat(row["dueDate"]),
+        paid=row["paid"],
+        items=[
+            InvoiceItem(
+                _text(item, "code"),
+                _text(item, "name"),
+                _number(item, "amount"),
+                _number(item, "vat"),
+            )
+            for item in row["items"]
+        ],
+    )
+    if found.due_on < found.issued_on or found.version < found.period:
+        raise ValueError("dates")
+    return found
+
+
+def _positive(row: dict[str, Any], name: str) -> float:
     value = _number(row, name)
     if value < 0:
         raise ValueError(name)
@@ -135,10 +172,10 @@ class EpysClient:
                 meter.hours.append(
                     ApprovedHour(
                         hour,
-                        _energy(row, "withdrawal"),
-                        _energy(row, "supply"),
-                        _energy(row, "withdrawalWithLoss"),
-                        _energy(row, "supplyWithLoss"),
+                        _positive(row, "withdrawal"),
+                        _positive(row, "supply"),
+                        _positive(row, "withdrawalWithLoss"),
+                        _positive(row, "supplyWithLoss"),
                     )
                 )
         except (ValueError, KeyError, TypeError):
@@ -166,3 +203,27 @@ class EpysClient:
         except (ValueError, KeyError, TypeError):
             raise self._bad(DETAILS) from None
         return [found[hour] for hour in sorted(found)]
+
+    def invoices(self, first: date, last: date) -> list[Invoice]:
+        span = {"startDate": first.isoformat(), "endDate": last.isoformat()}
+        try:
+            found = [_invoice(row) for row in self._rows(INVOICES, **span)]
+            if any(not first <= one.issued_on <= last for one in found):
+                raise ValueError("another day")
+            if len({one.number for one in found}) != len(found):
+                raise ValueError("an invoice twice")
+        except (ValueError, KeyError, TypeError):
+            raise self._bad(INVOICES) from None
+        return sorted(found, key=lambda one: (one.issued_on, one.number))
+
+    def collateral(self) -> Collateral:
+        try:
+            [row] = self._rows(COLLATERAL)
+            until = row["completeBy"]
+            return Collateral(
+                _positive(row, "required"),
+                _positive(row, "posted"),
+                to_utc(datetime.fromisoformat(until)) if until is not None else None,
+            )
+        except (ValueError, KeyError, TypeError):
+            raise self._bad(COLLATERAL) from None

@@ -75,3 +75,4 @@ D-071 | 2026-12-30 | phase-7/03 | Imbalance is netted per participant and hour f
 D-072 | 2026-12-30 | phase-7/03 | Cost of imbalance = the same energy at the PTF minus the imbalance amount, that is, against a perfect forecast | never negative, comparable between days
 D-073 | 2026-12-30 | phase-7/04 | The matching result and the imbalance are reported per participant, a unit shows its energy, approved offers and forecast error | the market matches and settles participants, not units
 D-074 | 2026-12-30 | phase-7/04 | The settled less the computed imbalance amount is split hour by hour: each energy that differs at the settled price, the rest is the price's part | the parts always add up to the difference
+D-075 | 2026-12-31 | phase-7/05 | Invoices and collateral are read hourly from EPYS; due dates and deadlines are never computed here; an unpaid debt is told from three days before until it is paid | the rules change and EPYS decides; a Monday is told on Friday

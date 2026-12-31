@@ -254,3 +254,113 @@ def test_the_month_of_others(
     at = {"party_id": party_id, "period": str(MARCH)}
     assert client.get("/api/settlement/comparison", params=at).status_code == 404
     assert client.get("/api/settlement/months").json() == {"connected": False, "months": []}
+
+
+def test_invoices_and_collateral_are_told_in_time(
+    client: TestClient,
+    session: Session,
+    settings: Settings,
+    account: ConnectorAccount,
+    sim_clock: SimClock,
+    sim_http: TestClient,
+) -> None:
+    def fetch() -> dict[str, int]:
+        context = JobContext(
+            session=session,
+            settings=settings,
+            organization_id=account.organization_id,
+            day=market_day_period(sim_clock.now)[0],
+            now=sim_clock.now,
+            backfill=False,
+            parameters={"days_back": 5},
+        )
+        counts = JOB_KINDS["payments"].function(context)
+        assert context.error is None
+        return counts
+
+    def told() -> list[tuple[str, dict[str, Any]]]:
+        found = events.current(session, account.organization_id, sim_clock.now)
+        kinds = ("invoice_due", "collateral_short")
+        return [(event.kind, event.data) for event in found if event.kind in kinds]
+
+    assert fetch() == {"invoices": 2, "changed": 0}
+    assert fetch() == {"invoices": 0, "changed": 0}
+    seen = client.get("/api/settlement/payments").json()
+    assert seen["connected"] is True
+    assert len(seen["collateral"]) == 1
+    assert seen["collateral"][0]["missing"] == 0
+    [invoice] = [row for row in seen["invoices"] if row["version"] == str(MARCH) == row["period"]]
+    assert (invoice["due_on"], invoice["paid"], invoice["total"] < 0) == ("2026-04-16", False, True)
+    items = {item["code"]: item["amount"] for item in invoice["items"]}
+    assert told() == []
+
+    # the invoice says what the report of the month says
+    _run(session, settings, account, sim_clock, 1)
+    at = {"party_id": account.party_id, "period": str(MARCH)}
+    totals = client.get("/api/settlement/report", params=at).json()["settled"]["totals"]
+    assert items["GOP"] == pytest.approx(totals["trade_amount"], abs=0.01)
+    assert items["EDT"] == pytest.approx(totals["imbalance_amount"], abs=0.01)
+
+    # three days before
+    sim_clock.now = day_start(date(2026, 4, 13)) + timedelta(hours=9)
+    due = ("invoice_due", {"unit": "Demo Supply", "day": "2026-04-16"})
+    assert due in told()
+    simulator: EpysSimulator = cast(FastAPI, sim_http.app).state.epys
+    simulator.collateral["required"] = 10_000_001.0
+    fetch()
+    assert ("collateral_short", {"unit": "Demo Supply"}) in told()
+    states = client.get("/api/settlement/payments").json()["collateral"]
+    assert [state["missing"] for state in states] == [1]
+    simulator.collateral["posted"] = 11_000_000.0
+
+    # paid at noon of the day
+    sim_clock.now = day_start(date(2026, 4, 16)) + timedelta(hours=11)
+    assert due in told()
+    sim_clock.now += timedelta(hours=2)
+    simulator_day = JobContext(
+        session=session,
+        settings=settings,
+        organization_id=account.organization_id,
+        day=date(2026, 4, 1),
+        now=sim_clock.now,
+        backfill=True,
+        parameters={},
+    )
+    assert JOB_KINDS["payments"].function(simulator_day)["changed"] >= 1
+    assert told() == []
+
+
+def test_an_error_leaves_the_invoices(
+    session: Session,
+    settings: Settings,
+    account: ConnectorAccount,
+    sim_clock: SimClock,
+    client: TestClient,
+    sign_in: SignIn,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("sim.epys.app.COLLATERAL", "v1/elsewhere")
+    context = JobContext(
+        session=session,
+        settings=settings,
+        organization_id=account.organization_id,
+        day=market_day_period(sim_clock.now)[0],
+        now=sim_clock.now,
+        backfill=False,
+        parameters={},
+    )
+    JOB_KINDS["payments"].function(context)
+    assert context.error == "connector_refused"
+    seen = client.get("/api/settlement/payments").json()
+    assert (len(seen["invoices"]) > 0, seen["collateral"]) == (True, [])
+
+    other = Organization(name="Other", kind=OrganizationKind.SUPPLIER)
+    session.add(other)
+    session.flush()
+    sign_in(Role.VIEWER, other.id)
+    assert client.get("/api/settlement/payments").json() == {
+        "connected": False,
+        "parties": {},
+        "invoices": [],
+        "collateral": [],
+    }

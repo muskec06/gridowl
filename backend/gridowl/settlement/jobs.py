@@ -7,8 +7,9 @@ from datetime import timedelta
 from gridowl.connectors.base import ConnectorError
 from gridowl.connectors.models import ConnectorKind
 from gridowl.connectors.service import market_accounts, settlement_source
+from gridowl.core.time import next_month
 from gridowl.jobs.registry import JobContext, JobKind
-from gridowl.settlement import service
+from gridowl.settlement import payments, service
 
 
 def _settlement_data(context: JobContext) -> dict[str, int]:
@@ -43,3 +44,32 @@ def _settlement_data(context: JobContext) -> dict[str, int]:
 SETTLEMENT_DATA = JobKind(
     "settlement-data", _settlement_data, schedule="06:20", parameters={"months_back": 13}
 )
+
+
+def _payments(context: JobContext) -> dict[str, int]:
+    """Invoices of the last weeks, on request those of the day's month; collateral as it is now."""
+    session, day = context.session, context.day
+    first = day - timedelta(days=int(context.parameters.get("days_back", 60)))
+    last = day
+    if context.backfill:
+        first = day.replace(day=1)
+        last = next_month(day) - timedelta(days=1)
+    accounts = market_accounts(session, context.organization_id, ConnectorKind.EPYS)
+    if not accounts:
+        context.log("no participant has a connection to EPYS")
+    invoices = changed = 0
+    for account in accounts:
+        try:
+            with settlement_source(account, context.settings) as source:
+                new, other = payments.fetch_invoices(session, account, source, first, last)
+                invoices, changed = invoices + new, changed + other
+                if payments.fetch_collateral(session, account, source, context.now):
+                    context.log(f"{account.name}: collateral changed")
+        except ConnectorError as error:
+            account.last_error, account.last_error_at = error.code, context.now
+            context.fail(error.code, f"{account.name}: {error}")
+        session.commit()
+    return {"invoices": invoices, "changed": changed}
+
+
+PAYMENTS = JobKind("payments", _payments, schedule="*:40", parameters={"days_back": 60})

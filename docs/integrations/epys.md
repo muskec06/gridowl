@@ -31,6 +31,10 @@ account is there:
 - `POST v1/settlement/imbalance-details`: hourly `dayAheadQuantity`, `dayAheadAmount`,
   `meteredQuantity`, `imbalanceQuantity`, `imbalanceAmount` of the participant; purchase, supply and
   money to receive are positive.
+- `POST v1/invoice/invoices` (`startDate`, `endDate` of issue): number, period, version, issue and
+  due date, `paid`, items with code, name, amount and VAT; a correction holds only what it changed.
+- `POST v1/collateral/status`: `required`, `posted`, `completeBy`. The due date and the deadline are
+  read, never computed. The simulator's dates, fee and collateral are made up.
 - `publishedAt` changes when a version is published again; a version after its period is a
   retroactive correction (GDDK).
 - The user sees the meters of one participant; the export queue for large answers is not used.

@@ -64,3 +64,35 @@ test("a month in one page and one file", async ({ page }) => {
   await page.getByLabel("Uzlaştırma ayı").selectOption({ index: 0 });
   await expect(page.getByText("Uzlaştırma daha yayımlanmadı")).toBeVisible();
 });
+
+test("invoices and collateral", async ({ page }) => {
+  await page.request.post("/api/login", { data: READER });
+  const jobs = await (await page.request.get("/api/jobs")).json();
+  const job = jobs.find((row: { kind: string }) => row.kind === "payments");
+  // the invoice of the month before last was issued last month and is paid
+  const now = new Date(Date.now() + 3 * 3_600_000);
+  const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15))
+    .toISOString()
+    .slice(0, 10);
+  const asked = await page.request.post(`/api/jobs/${job.id}/run`, {
+    data: { first: day, last: day },
+  });
+  expect(asked.ok()).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect
+    .poll(async () => (await (await page.request.get("/api/settlement/payments")).json()).collateral.length, {
+      timeout: 30_000,
+    })
+    .toBe(1);
+  await page.goto("/payments");
+  await expect(page.getByText("Yeterli")).toBeVisible();
+  await expect(page.getByText("Ödendi").first()).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/payments-dark.png` });
+  await page.getByRole("button", { name: "Açık temaya geç" }).click();
+  await page.getByRole("button", { name: /^DEMO/ }).first().click();
+  await expect(page.getByRole("dialog").getByText("KDV hariç (TRY)")).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/payments-light.png` });
+  await page.getByRole("link", { name: "Ayın raporunu gör" }).click();
+  await expect(page.getByRole("heading", { name: "Aylık rapor" })).toBeVisible();
+});

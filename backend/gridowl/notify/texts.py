@@ -21,6 +21,8 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.NOTICE_TROUBLE: "TPYS bildirimi tamamlanmadı",
         Kind.EAK_OUTDATED: "TPYS'deki EAK güncel değil",
         Kind.SETTLEMENT_CHANGED: "Onaylı sayaç verileri değişti",
+        Kind.INVOICE_DUE: "Fatura vadesi yaklaştı",
+        Kind.COLLATERAL_SHORT: "Teminat eksik",
     },
     Locale.EN: {
         Kind.FORECAST_READY: "Forecast ready",
@@ -32,6 +34,8 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.NOTICE_TROUBLE: "The TPYS notice was not sent properly",
         Kind.EAK_OUTDATED: "The EAK at TPYS is out of date",
         Kind.SETTLEMENT_CHANGED: "Approved meter data changed",
+        Kind.INVOICE_DUE: "An invoice is due",
+        Kind.COLLATERAL_SHORT: "Collateral is short",
     },
 }
 LINES: dict[Locale, dict[Kind, str]] = {
@@ -48,6 +52,8 @@ LINES: dict[Locale, dict[Kind, str]] = {
         Kind.EAK_OUTDATED: "{unit}, teslim günü {day}: emre amade güç, TPYS'ye bildirilenden "
         "farklı.",
         Kind.SETTLEMENT_CHANGED: "{unit}, {month}: EPYS'de yeni sürüm yayımlandı.",
+        Kind.INVOICE_DUE: "{unit}: ödenmemiş EPİAŞ faturası, son ödeme günü {day}.",
+        Kind.COLLATERAL_SHORT: "{unit}: EPİAŞ'taki teminat gerekenin altında.",
     },
     Locale.EN: {
         Kind.FORECAST_READY: "{unit}, delivery day {day}: the forecast is ready.",
@@ -62,6 +68,8 @@ LINES: dict[Locale, dict[Kind, str]] = {
         Kind.EAK_OUTDATED: "{unit}, delivery day {day}: the available power differs from what "
         "TPYS was told.",
         Kind.SETTLEMENT_CHANGED: "{unit}, {month}: a new version was published at EPYS.",
+        Kind.INVOICE_DUE: "{unit}: unpaid EPİAŞ invoice, due on {day}.",
+        Kind.COLLATERAL_SHORT: "{unit}: the collateral at EPİAŞ is below what is required.",
     },
 }
 JOBS: dict[Locale, dict[str, str]] = {
@@ -75,6 +83,7 @@ JOBS: dict[Locale, dict[str, str]] = {
         "offer-results": "Eşleşme sonuçlarını al",
         "operator-data": "Talimatları ve TPYS'deki SMF'yi al",
         "settlement-data": "Onaylı sayaç verilerini al",
+        "payments": "Faturaları ve teminatı al",
         "forecast-train": "Tahmin modelini eğit",
         "forecast-issue": "Tahmini üret",
         "session-cleanup": "Eski oturumları sil",
@@ -89,6 +98,7 @@ JOBS: dict[Locale, dict[str, str]] = {
         "offer-results": "Fetch the matching results",
         "operator-data": "Fetch instructions and the SMF of TPYS",
         "settlement-data": "Fetch approved meter data",
+        "payments": "Fetch invoices and collateral",
         "forecast-train": "Train the forecast model",
         "forecast-issue": "Issue the forecast",
         "session-cleanup": "Remove old sign-ins",

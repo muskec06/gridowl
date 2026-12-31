@@ -80,6 +80,13 @@ def current(session: Session, organization_id: int, now: datetime) -> list[Event
         }
         found.append(Event(Kind.SETTLEMENT_CHANGED, f"settlement {row.id}", about))
 
+    for row in settlement.due(session, organization_id, today):
+        about = {"unit": session.get_one(Party, row.party_id).name, "day": row.due_on.isoformat()}
+        found.append(Event(Kind.INVOICE_DUE, f"invoice {row.id}", about))
+    for row in settlement.short(session, organization_id):
+        about = {"unit": session.get_one(Party, row.party_id).name}
+        found.append(Event(Kind.COLLATERAL_SHORT, f"collateral {row.party_id}", about))
+
     # before that hour a late reading is normal and helps nobody to know
     if now >= loop.due_at(tomorrow, targets.readings) - NEAR:
         count = metering.late_meters(session, organization_id, now)

@@ -21,6 +21,8 @@ class Kind(StrEnum):
     EAK_OUTDATED = "eak_outdated"  # an outage came, changed or ended after the EAK was sent
     NOTICE_TROUBLE = "notice_trouble"  # KGÜP or EAK is not, or not surely, at TPYS
     SETTLEMENT_CHANGED = "settlement_changed"  # a new version changed the approved energy
+    INVOICE_DUE = "invoice_due"  # an unpaid invoice is due soon or late
+    COLLATERAL_SHORT = "collateral_short"
     SEND_TROUBLE = "send_trouble"  # the offer is not, or not surely, at the market
 
 

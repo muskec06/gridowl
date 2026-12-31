@@ -13,6 +13,8 @@ export const KINDS = [
   "notice_trouble",
   "eak_outdated",
   "settlement_changed",
+  "invoice_due",
+  "collateral_short",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 

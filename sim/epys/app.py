@@ -10,6 +10,10 @@ values are those of the meters, except:
 
 The settlement's detail is that of the consumption: the plants are settled with others. On the 15th
 at 18:00 half a MWh was bought intraday, of which nobody else tells.
+
+Every version brings an invoice, a correction only of what it changed; it is due eight days later,
+moved off a weekend, and paid at noon of that day. The collateral is always enough unless
+`collateral` says otherwise.
 """
 
 from collections.abc import Callable
@@ -23,7 +27,15 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from gridowl.connectors.base import SystemDirection
-from gridowl.connectors.epys import DETAILS, METERS, READINGS, VERSIONS, month_text
+from gridowl.connectors.epys import (
+    COLLATERAL,
+    DETAILS,
+    INVOICES,
+    METERS,
+    READINGS,
+    VERSIONS,
+    month_text,
+)
 from gridowl.core.time import MARKET_TZ, day_start, next_month, utc_now
 from gridowl.settlement.imbalance_price import price
 from sim.cas.app import CasSimulator
@@ -122,12 +134,47 @@ def _details(period: date, corrected: bool) -> list[dict[str, Any]]:
     return rows
 
 
+VAT = 0.2
+FEE = 1.25  # TRY/MWh of traded energy; not the real one
+
+
+def due_date(issued: date) -> date:
+    due = issued + timedelta(days=8)
+    return due + timedelta(days=max(0, 7 - due.weekday()) if due.weekday() > 4 else 0)
+
+
+@lru_cache(maxsize=32)
+def _items(period: date, corrected: bool) -> list[dict[str, Any]]:
+    rows = _details(period, corrected)
+    earlier = _details(period, False) if corrected else []
+
+    def change(name: str) -> float:
+        return sum(row[name] for row in rows) - sum(row[name] for row in earlier)
+
+    traded = 0.0 if corrected else sum(row["dayAheadQuantity"] for row in rows)
+    found = [
+        ("GOP", "Gün Öncesi Piyasası Tutarı", change("dayAheadAmount")),
+        ("EDT", "Enerji Dengesizlik Tutarı", change("imbalanceAmount")),
+        ("PIU", "Piyasa İşletim Ücreti", -FEE * traded),
+    ]
+    return [
+        {"code": code, "name": name, "amount": round(amount, 2), "vat": round(VAT * amount, 2)}
+        for code, name, amount in found
+        if round(amount, 2)
+    ]
+
+
 class EpysSimulator:
     def __init__(self, cas: CasSimulator, clock: Callable[[], datetime] = utc_now) -> None:
         self._cas = cas
         self._clock = clock
         self.republished: dict[date, datetime] = {}  # a month's first version came out again
         self.requests: list[str] = []
+        self.collateral: dict[str, Any] = {
+            "required": 9_000_000.0,
+            "posted": 10_000_000.0,
+            "completeBy": None,
+        }
         self.app = self._make_app()
 
     def _versions(self, period: date) -> dict[date, datetime]:
@@ -136,7 +183,38 @@ class EpysSimulator:
             out[period] = self.republished[period]
         return {version: at for version, at in out.items() if at <= self._clock()}
 
+    def _invoices(self, first: date, last: date) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        period = first.replace(day=1)
+        for _ in range(2):
+            period = (period - timedelta(days=1)).replace(day=1)
+        while period <= last:
+            for version, at in publications(period):
+                issued = at.astimezone(MARKET_TZ).date()
+                items = _items(period, version > period)
+                if not first <= issued <= last or at > self._clock() or not items:
+                    continue
+                due = due_date(issued)
+                rows.append(
+                    {
+                        "invoiceNumber": f"DEMO{period:%Y%m}{version:%m}",
+                        "period": month_text(period),
+                        "version": month_text(version),
+                        "issueDate": issued.isoformat(),
+                        "dueDate": due.isoformat(),
+                        "paid": self._clock() >= day_start(due) + timedelta(hours=12),
+                        "items": items,
+                    }
+                )
+            period = next_month(period)
+        return rows
+
     def _answer(self, path: str, body: dict[str, Any]) -> list[dict[str, Any]]:
+        if path == COLLATERAL:
+            return [self.collateral]
+        if path == INVOICES:
+            span = (date.fromisoformat(body[name]) for name in ("startDate", "endDate"))
+            return self._invoices(*span)
         period = datetime.fromisoformat(body["period"]).date()
         versions = self._versions(period)
         if path == VERSIONS:
@@ -167,7 +245,7 @@ class EpysSimulator:
         async def ask(path: str, request: Request) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]
             if not self._cas.knows(request.headers.get("TGT")):
                 return JSONResponse({"message": "TGT"}, status_code=401)
-            if path not in (VERSIONS, METERS, READINGS, DETAILS):
+            if path not in (VERSIONS, METERS, READINGS, DETAILS, INVOICES, COLLATERAL):
                 return JSONResponse({"message": "path"}, status_code=404)
             self.requests.append(path)
             body: dict[str, Any] = await request.json()

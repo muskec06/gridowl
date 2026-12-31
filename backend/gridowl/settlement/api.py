@@ -20,7 +20,7 @@ from gridowl.core.export import XLSX
 from gridowl.core.models import User
 from gridowl.core.time import utc_now
 from gridowl.metering.models import Direction, Meter, Party
-from gridowl.settlement import comparison, imbalance, report, report_file
+from gridowl.settlement import comparison, imbalance, payments, report, report_file
 from gridowl.settlement.models import Settlement
 
 router = APIRouter(prefix="/settlement", tags=["settlement"])
@@ -271,3 +271,51 @@ def month_report_file(
     name, content = report_file.excel(found, party.name, month, user.locale)
     headers = {"Content-Disposition": f'attachment; filename="{name}"'}
     return Response(content, media_type=XLSX, headers=headers)
+
+
+class InvoiceItemOut(BaseModel):
+    code: str
+    name: str
+    amount: float
+    vat: float
+
+
+class InvoiceOut(_Out):
+    id: int
+    party_id: int
+    number: str
+    period: date
+    version: date
+    issued_on: date
+    due_on: date
+    paid: bool
+    total: float
+    items: list[InvoiceItemOut]
+
+
+class CollateralOut(_Out):
+    party_id: int
+    required: float
+    posted: float
+    missing: float
+    complete_by: datetime | None
+    since: datetime
+    checked_at: datetime
+
+
+class PaymentsOut(BaseModel):
+    connected: bool
+    parties: dict[int, str]
+    invoices: list[InvoiceOut]
+    collateral: list[CollateralOut]
+
+
+@router.get("/payments")
+def payments_of(user: CurrentUser, session: SessionDep) -> PaymentsOut:
+    own = user.organization_id
+    return PaymentsOut(
+        connected=bool(market_accounts(session, own, ConnectorKind.EPYS)),
+        parties={party.id: party.name for party in records.list_own(session, Party, user)},
+        invoices=[InvoiceOut.model_validate(row) for row in payments.invoices(session, own)],
+        collateral=[CollateralOut.model_validate(row) for row in payments.collateral(session, own)],
+    )

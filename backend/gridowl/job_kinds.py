@@ -9,7 +9,7 @@ from gridowl.market.jobs import MARKET_BALANCING, MARKET_DAY_AHEAD
 from gridowl.metering.jobs import FILL_GAPS, METER_SYNC
 from gridowl.offers.jobs import OFFER_RESULTS
 from gridowl.schedules.jobs import OPERATOR_DATA
-from gridowl.settlement.jobs import SETTLEMENT_DATA
+from gridowl.settlement.jobs import PAYMENTS, SETTLEMENT_DATA
 from gridowl.weather.jobs import WEATHER_ARCHIVE, WEATHER_FORECAST
 
 JOB_KINDS: dict[str, JobKind] = {
@@ -26,6 +26,7 @@ JOB_KINDS: dict[str, JobKind] = {
         OFFER_RESULTS,
         OPERATOR_DATA,
         SETTLEMENT_DATA,
+        PAYMENTS,
         SESSION_CLEANUP,
     )
 }

@@ -23,6 +23,7 @@ from gridowl.metering.imports import import_workbooks
 from gridowl.metering.models import Meter, Site
 from gridowl.metering.service import sync_meter
 from gridowl.settings import get_settings
+from gridowl.settlement import payments
 from gridowl.settlement import service as settlement
 from gridowl.weather.service import fetch_archive, fetch_forecast
 from sim.demo.forecasting import prepare
@@ -61,6 +62,8 @@ def main(folder: Path) -> None:
             for _ in range(4):
                 settled += settlement.fetch(session, account, source, month, now)[0]
                 month = (month - timedelta(days=1)).replace(day=1)
+            payments.fetch_invoices(session, account, source, today - timedelta(days=90), today)
+            payments.fetch_collateral(session, account, source, now)
         traded = trade(session, account, today, now)
         session.commit()
         prepare(session, admin, now, settings)

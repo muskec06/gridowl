@@ -14,6 +14,7 @@ import { MeterPage } from "@/pages/MeterPage";
 import { MetersPage } from "@/pages/MetersPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { OffersPage } from "@/pages/OffersPage";
+import { PaymentsPage } from "@/pages/PaymentsPage";
 import { PlanPage } from "@/pages/PlanPage";
 import { PlantPage } from "@/pages/PlantPage";
 import { ReportPage } from "@/pages/ReportPage";
@@ -32,6 +33,7 @@ const CONTENT: Record<PageKey, ReactNode> = {
   market: <MarketPage />,
   meters: <MetersPage />,
   offers: <OffersPage />,
+  payments: <PaymentsPage />,
   report: <ReportPage />,
   settings: <SettingsPage />,
   imbalance: <ImbalancePage />,

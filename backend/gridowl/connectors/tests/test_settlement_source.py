@@ -3,7 +3,7 @@
 """Contract of `SettlementSource`; so far only the simulator can run it."""
 
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
 
 import httpx2
@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from gridowl.conftest import SimClock
 from gridowl.connectors import epys
-from gridowl.connectors.base import ConnectorError, SettlementSource, SettlementVersion
+from gridowl.connectors.base import Collateral, ConnectorError, SettlementSource, SettlementVersion
 from gridowl.connectors.cas import CasClient, TicketStore
 from gridowl.connectors.epys import EpysClient
 from gridowl.core.time import day_start
@@ -85,6 +85,37 @@ def test_the_detail_of_the_settlement(source: SettlementSource, sim_clock: SimCl
     for hour in hours:  # bought energy is paid
         assert hour.matched_mwh > 0 > hour.matched_amount
         assert hour.imbalance_mwh * hour.imbalance_amount >= 0
+
+
+def test_invoices_and_collateral(
+    source: SettlementSource, sim_clock: SimClock, sim_http: TestClient
+) -> None:
+    sim_clock.now = SECOND_OUT
+    april = source.invoices(APRIL, date(2026, 4, 30))
+    # the correction of February and the first settlement of March, on the same day
+    assert [(one.period, one.version) for one in april] == [
+        (date(2026, 2, 1), MARCH),
+        (MARCH, MARCH),
+    ]
+    first = april[1]
+    assert (first.issued_on, first.due_on, first.paid) == (
+        date(2026, 4, 8),
+        date(2026, 4, 16),
+        True,
+    )
+    [version, _] = source.versions(MARCH)
+    hours = source.settled_hours(version)
+    items = {item.code: item for item in first.items}
+    assert items["GOP"].amount == pytest.approx(sum(h.matched_amount for h in hours), abs=0.01)
+    assert items["EDT"].amount == pytest.approx(sum(h.imbalance_amount for h in hours), abs=0.01)
+    assert first.total == pytest.approx(sum(1.2 * item.amount for item in first.items), abs=0.02)
+    [_, may] = source.invoices(date(2026, 5, 1), date(2026, 5, 31))
+    assert (may.due_on, may.paid) == (date(2026, 5, 18), False)  # the 16th is a Saturday
+    assert source.collateral() == Collateral(9_000_000, 10_000_000, None)
+    simulator: EpysSimulator = cast(FastAPI, sim_http.app).state.epys
+    simulator.collateral |= {"required": 1.1e7, "completeBy": "2026-05-11T11:00:00+03:00"}
+    until = datetime(2026, 5, 11, 8, tzinfo=UTC)
+    assert source.collateral() == Collateral(1.1e7, 1e7, until)
 
 
 def test_a_ticket_that_ended_is_replaced(
@@ -175,6 +206,45 @@ def test_a_detail_that_cannot_be_right(change: dict[str, Any]) -> None:
     for rows in ([DETAIL | change], [DETAIL, DETAIL]):
         client = _fixed([], rows)
         assert _code(lambda client=client: client.settled_hours(version)) == "connector_answer"
+
+
+INVOICE: dict[str, Any] = {
+    "invoiceNumber": "1",
+    "period": "2026-03-01T00:00:00+03:00",
+    "version": "2026-03-01T00:00:00+03:00",
+    "issueDate": "2026-04-08",
+    "dueDate": "2026-04-16",
+    "paid": False,
+    "items": [{"code": "A", "name": "B", "amount": -10, "vat": -2}],
+}
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"invoiceNumber": ""},
+        {"dueDate": "2026-04-07"},
+        {"dueDate": None},
+        {"issueDate": "2026-05-01"},
+        {"paid": "no"},
+        {"items": []},
+        {"items": [{"code": "A", "name": "B", "amount": -10}]},
+    ],
+)
+def test_an_invoice_that_cannot_be_right(change: dict[str, Any]) -> None:
+    span = (APRIL, date(2026, 4, 30))
+    assert _fixed([], [INVOICE]).invoices(*span)[0].total == -12
+    for rows in ([INVOICE | change], [INVOICE, INVOICE]):
+        client = _fixed([], rows)
+        assert _code(lambda client=client: client.invoices(*span)) == "connector_answer"
+
+
+def test_a_collateral_that_cannot_be_right() -> None:
+    good = {"required": 1, "posted": 0, "completeBy": None}
+    assert _fixed([], [good]).collateral() == Collateral(1, 0, None)
+    for rows in ([], [good, good], [good | {"posted": -1}], [good | {"completeBy": "soon"}]):
+        client = _fixed([], rows)
+        assert _code(client.collateral) == "connector_answer"
 
 
 def test_a_part_of_the_rows_is_refused() -> None:
