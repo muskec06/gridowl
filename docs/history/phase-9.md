@@ -49,3 +49,10 @@
 - Run: `cd backend; uv run pytest -q gridowl/core/tests/test_second_factor.py`
 - Decision: D-096, D-097
 - Open/problem: the QR code was not scanned with a real phone; attempts are counted in one process (D-005)
+
+### phase-9/06-import-mapping — done (c1a8acd)
+- What exists: `connectors/meter_layout.py` (`Layout`, `read`, `fits`, `guess`), `metering/imports.py` (one report per file and meter, `trial`, `chosen`), `ImportLayout`, `/api/import-layouts`, `/api/imports/inspect`, `meters/LayoutForm.tsx`, `records.delete`
+- Next step will use: `settlement/imbalance.py`, `connectors/meter_layout.open_book`
+- Run: `cd backend; uv run pytest -q gridowl/connectors/tests/test_meter_layout.py gridowl/metering/tests/test_imports.py`
+- Decision: D-098
+- Open/problem: not tried with a real file of another portal; hours as columns, `.xls` and CSV are not read

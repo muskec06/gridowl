@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-10/02-counters-to-energy.md
+**Next step:** docs/steps/phase-10/03-live-page.md
 **Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-9-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md), 8 (docs/history/phase-8.md), 9 on the simulator (docs/history/phase-9.md)
@@ -15,7 +15,7 @@ There is no device: every step works against `sim/field` (D-092).
 | Step | File | State |
 | --- | --- | --- |
 | 01 Devices and intake | docs/steps/phase-10/01-devices-intake.md | done |
-| 02 Counters to energy | docs/steps/phase-10/02-counters-to-energy.md | pending |
+| 02 Counters to energy | docs/steps/phase-10/02-counters-to-energy.md | done |
 | 03 Live page | docs/steps/phase-10/03-live-page.md | pending |
 | 04 Profile InHand IG502 | docs/steps/phase-10/04-inhand-ig502.md | pending |
 | 05 Profile Teltonika RUT956 / TRB246 | docs/steps/phase-10/05-teltonika.md | pending |
@@ -27,13 +27,6 @@ docs/steps/phase-6/05-tpys-test-system-gate.md (partial): test accounts, permiss
 test hosts, a server whose IP both accept. They go before any other step once these are there.
 
 ## Handoff notes (last 3)
-
-### phase-9/06-import-mapping — done (c1a8acd)
-- What exists: `connectors/meter_layout.py` (`Layout`, `read`, `fits`, `guess`), `metering/imports.py` (one report per file and meter, `trial`, `chosen`), `ImportLayout`, `/api/import-layouts`, `/api/imports/inspect`, `meters/LayoutForm.tsx`, `records.delete`
-- Next step will use: `settlement/imbalance.py`, `connectors/meter_layout.open_book`
-- Run: `cd backend; uv run pytest -q gridowl/connectors/tests/test_meter_layout.py gridowl/metering/tests/test_imports.py`
-- Decision: D-098
-- Open/problem: not tried with a real file of another portal; hours as columns, `.xls` and CSV are not read
 
 ### phase-9/07-shadow-run-gate — done (5b9e17f)
 - What exists: `offers/given.py` (`given_lots`, `put`, `read_file`, `write_file`), table `given_offer`, `/api/given-offers`, `settlement/shadow.py` (`of_month`, `excel`), `imbalance.settle`, `/api/settlement/shadow`, page `/shadow` (`pages/ShadowPage.tsx`, `shadow/`)
@@ -48,6 +41,13 @@ test hosts, a server whose IP both accept. They go before any other step once th
 - Run: `cd backend; uv run pytest -q gridowl/field`
 - Decision: D-100
 - Open/problem: only the simulator so far; the limit of batches is counted in one process (D-005)
+
+### phase-10/02-counters-to-energy — done (116c255)
+- What exists: `field/counters.py` (`stretches`, `quarters`, pure), `field/energy.py` (`refresh` after each batch, `compare`, `apart`), tables `field_quarter`, `field_event`, `Quality.FIELD` with `rank` and `STAND_INS`, `readings.take_back`, `Channel.earlier_multipliers`, notification `field_differs`, `/api/gateways/comparison`, `field/DayPairs.tsx`
+- Next step will use: `FieldQuarter` (also reactive), `RawValue` of power and voltage, `market/parameters.py`, `notify/events.py`
+- Run: `cd backend; uv run pytest -q gridowl/field`
+- Decision: D-101, D-102
+- Open/problem: the forecast still uses field hours only where an OSOS hour is late (step 06); an estimated quarter on a steep slope can be off by the change of power in it
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
