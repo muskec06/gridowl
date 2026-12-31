@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-10/01-devices-intake.md
+**Next step:** docs/steps/phase-10/02-counters-to-energy.md
 **Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-9-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md), 8 (docs/history/phase-8.md), 9 on the simulator (docs/history/phase-9.md)
@@ -14,7 +14,7 @@ There is no device: every step works against `sim/field` (D-092).
 
 | Step | File | State |
 | --- | --- | --- |
-| 01 Devices and intake | docs/steps/phase-10/01-devices-intake.md | pending |
+| 01 Devices and intake | docs/steps/phase-10/01-devices-intake.md | done |
 | 02 Counters to energy | docs/steps/phase-10/02-counters-to-energy.md | pending |
 | 03 Live page | docs/steps/phase-10/03-live-page.md | pending |
 | 04 Profile InHand IG502 | docs/steps/phase-10/04-inhand-ig502.md | pending |
@@ -27,13 +27,6 @@ docs/steps/phase-6/05-tpys-test-system-gate.md (partial): test accounts, permiss
 test hosts, a server whose IP both accept. They go before any other step once these are there.
 
 ## Handoff notes (last 3)
-
-### phase-9/05-second-factor — done (75f2fc0)
-- What exists: `core/second_factor.py` (`start`, `confirm`, `verify`, `reset`, `change_rules`), `auth.SignedInUser` (own account only) beside `CurrentUser`, `audit.refuse_own`, `/api/me/second-factor*`, `/api/organization-rules`, `account/SecondFactor.tsx`, `account/Rules.tsx`
-- Next step will use: `metering/imports.py`, `connectors/meter_excel.py`
-- Run: `cd backend; uv run pytest -q gridowl/core/tests/test_second_factor.py`
-- Decision: D-096, D-097
-- Open/problem: the QR code was not scanned with a real phone; attempts are counted in one process (D-005)
 
 ### phase-9/06-import-mapping — done (c1a8acd)
 - What exists: `connectors/meter_layout.py` (`Layout`, `read`, `fits`, `guess`), `metering/imports.py` (one report per file and meter, `trial`, `chosen`), `ImportLayout`, `/api/import-layouts`, `/api/imports/inspect`, `meters/LayoutForm.tsx`, `records.delete`
@@ -48,6 +41,13 @@ test hosts, a server whose IP both accept. They go before any other step once th
 - Run: `cd backend; uv run pytest -q gridowl/settlement/tests/test_shadow.py`
 - Decision: D-099
 - Open/problem: only demo data so far; the figures mean something once own readings, weather and prices are there
+
+### phase-10/01-devices-intake — done (d92d8b0)
+- What exists: module `field` (`models.Gateway/Channel/RawValue/Quantity`, `intake.take`, `service.name_channel`), `/api/field/v1/readings` by key, `/api/gateways`, `/api/gateway-channels`, job `field-cleanup`, `sim/field/site.py` (`Analyser`, `Gateway` with its faults), `python -m sim.field`, `sim/demo/field.py`, Settings > Field devices
+- Next step will use: `RawValue.timed`, `Channel.multiplier` (no first day yet), `metering/readings.py` `store`, `metering/gaps.py`
+- Run: `cd backend; uv run pytest -q gridowl/field`
+- Decision: D-100
+- Open/problem: only the simulator so far; the limit of batches is counted in one process (D-005)
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.

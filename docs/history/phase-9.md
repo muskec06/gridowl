@@ -42,3 +42,10 @@
 - Run: `cd backend; uv run pytest -q gridowl/settlement/tests/test_deviation.py`
 - Decision: D-095
 - Open/problem: consumption pays from 2027-01-01, so the page shows nothing for it before; assumptions in docs/integrations/epys.md
+
+### phase-9/05-second-factor — done (75f2fc0)
+- What exists: `core/second_factor.py` (`start`, `confirm`, `verify`, `reset`, `change_rules`), `auth.SignedInUser` (own account only) beside `CurrentUser`, `audit.refuse_own`, `/api/me/second-factor*`, `/api/organization-rules`, `account/SecondFactor.tsx`, `account/Rules.tsx`
+- Next step will use: `metering/imports.py`, `connectors/meter_excel.py`
+- Run: `cd backend; uv run pytest -q gridowl/core/tests/test_second_factor.py`
+- Decision: D-096, D-097
+- Open/problem: the QR code was not scanned with a real phone; attempts are counted in one process (D-005)
