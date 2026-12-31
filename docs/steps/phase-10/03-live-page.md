@@ -8,6 +8,9 @@ Read: docs/ui.md, handoffs of 01–02, `notify/events.py`.
 - Reactive share of the month, inductive and capacitive, against limits with a source and a first day (`market/parameters.py`).
 - Notifications: gateway silent, plant stands still in daylight, reactive limit near.
 
+Note: one search did not find an official text for the reactive limits. Look for the EPDK decision on
+tariff procedures; without it the limits are marked `assumed`, never given a source.
+
 **Done when:** check clean; tests; screenshots in both themes and on a phone; pushed.
 
 **Out of scope:** general monitoring; switching anything.
