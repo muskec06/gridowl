@@ -24,3 +24,10 @@
 - Decision: D-070 (price rule and sources), D-071 (netting and inputs), D-072 (cost).
 - Open/problem: bilateral contracts and intraday trades are not known here; a unit's hour needs a value of every active meter, so days before a meter joined stay empty; the simulator still offers up to 3400 TRY/MWh, the market 7500 from 2027-01-01.
 
+### phase-7/04-monthly-report — done (e6b9e62)
+- What exists: `settlement/report.py` (`of_month` → `Report`: `UnitMonth`, `Totals`, `Reason`, `Settled` with `Parts`), `settlement/report_file.py` (`excel`), `SettlementSource.settled_hours`, table `settled_imbalance` (0028), `core.export.sheets`, API `/api/settlement/report[/file]`, page `/report`.
+- Next step will use: `report.of_month`, `connectors/epys.py` (paths and fields in one place), `sim/epys/app.py` (`_details`).
+- Run: `cd backend && uv run pytest -q gridowl/settlement`
+- Decision: D-073 (participant and unit), D-074 (parts of a difference).
+- Open/problem: settlements stored before migration 0028 have no detail; the EPYS fields are assumed.
+

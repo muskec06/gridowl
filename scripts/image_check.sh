@@ -35,6 +35,19 @@ curl -sf -i -H 'Content-Type: application/json' "$app/api/login" \
   && echo "sign-in: ok"
 curl -sf -H 'X-Forwarded-For: 203.0.113.7' -o /dev/null "$app/api/health"
 compose logs app | grep -q 203.0.113.7 && echo "client address from the web server in front: ok"
+# a backup goes into a new database
+compose exec -T app python -m gridowl.backup create >/dev/null
+file=$(compose exec -T app sh -c 'ls /backups/*.backup | tail -1')
+compose exec -T db createdb -U gridowl restored
+restore() {
+  compose exec -T -e GRIDOWL_DATABASE_URL="postgresql+pg8000://gridowl:$GRIDOWL_DB_PASSWORD@db/$1" \
+    -e GRIDOWL_MODEL_DIR=/tmp/models app python -m gridowl.backup restore "$file" 2>&1
+}
+restore restored | tail -1
+[ "$(compose exec -T db psql -U gridowl -d restored -Atc 'select email from user_account')" = admin@example.com ] \
+  && echo "backup put back: ok"
+if restore gridowl >/tmp/image-restore.log; then echo "overwrote a database"; exit 1; fi
+grep -q "not empty" /tmp/image-restore.log && echo "full database left alone: ok"
 # the database goes away and comes back
 compose stop -t 5 db >/dev/null 2>&1
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$app/api/health")" = 503 ] && echo "database away: noticed"

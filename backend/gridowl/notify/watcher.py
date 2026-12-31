@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from gridowl.connectors import service as connectors
+from gridowl.core.auth import host_organization_id
 from gridowl.core.heartbeat import Heartbeat
 from gridowl.core.models import Organization
 from gridowl.core.time import utc_now
@@ -30,6 +31,7 @@ class Watcher:
         interval: float = 30,
     ) -> None:
         self._factory = factory
+        self._settings = settings
         self._notifier = connectors.notifier(settings)
         self._clock = clock
         self._interval = interval
@@ -64,6 +66,8 @@ class Watcher:
             with self._factory() as session:
                 try:
                     found = events.current(session, organization_id, now)
+                    if organization_id == host_organization_id(session):
+                        found += events.of_installation(self._settings, now)
                     by_mail = self._notifier is not None
                     service.record(session, organization_id, found, now, by_mail)
                 except Exception:

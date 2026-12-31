@@ -13,12 +13,12 @@ from typing import Annotated, Any
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy import Select, delete, or_, select
+from sqlalchemy import Select, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from gridowl.core import audit
 from gridowl.core.db import SessionDep
-from gridowl.core.models import AuthSession, Role, User
+from gridowl.core.models import AuthSession, Organization, Role, User
 from gridowl.core.time import utc_now
 from gridowl.settings import Settings
 
@@ -153,6 +153,24 @@ def require_role(*roles: Role) -> Callable[[User], User]:
 
 AdminUser = Annotated[User, Depends(require_role(Role.ADMIN))]
 OperatorUser = Annotated[User, Depends(require_role(Role.OPERATOR))]
+
+
+def host_organization_id(session: Session) -> int | None:
+    """The organization that runs the installation: the first one (D-079)."""
+    return session.scalar(select(func.min(Organization.id)))
+
+
+def is_host(session: Session, user: User) -> bool:
+    return user.role == Role.ADMIN and user.organization_id == host_organization_id(session)
+
+
+def _host_user(user: AdminUser, session: SessionDep) -> User:
+    if not is_host(session, user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "not allowed for this organization")
+    return user
+
+
+HostUser = Annotated[User, Depends(_host_user)]
 
 
 def own[*Ts](query: Select[*Ts], column: Any, user: User) -> Select[*Ts]:

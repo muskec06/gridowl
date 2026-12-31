@@ -34,10 +34,10 @@ def test_a_database_that_is_away_is_told(client: TestClient, tmp_path: Path) -> 
 def test_a_scheduler_that_stopped_is_told(client: TestClient) -> None:
     alive, stopped = Heartbeat(60), Heartbeat(60)
     alive.beat()
-    client.app.state.workers = [  # pyright: ignore
-        SimpleNamespace(heart=stopped),
-        SimpleNamespace(heart=alive),
-    ]
+    client.app.state.workers = {  # pyright: ignore
+        "jobs": SimpleNamespace(heart=stopped),
+        "notifications": SimpleNamespace(heart=alive),
+    }
     response = client.get("/api/health")
     assert response.status_code == 503
     assert response.json()["parts"] == {"database": True, "jobs": False, "notifications": True}

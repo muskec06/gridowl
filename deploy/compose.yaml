@@ -32,7 +32,7 @@ services:
       GRIDOWL_SMTP_SENDER: ${GRIDOWL_SMTP_SENDER:-}
       # the web server in front, as seen from the container: only it may name the client's address
       FORWARDED_ALLOW_IPS: ${GRIDOWL_NETWORK:-172.30.77}.1
-    volumes: ["data:/data"]
+    volumes: ["data:/data", "${GRIDOWL_BACKUP_PLACE:-backups}:/backups"]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -62,4 +62,5 @@ networks:
           gateway: ${GRIDOWL_NETWORK:-172.30.77}.1
 volumes:
   data:
+  backups:
   db:

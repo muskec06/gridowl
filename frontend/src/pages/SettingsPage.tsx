@@ -19,6 +19,7 @@ import { Sites } from "@/masterData/Sites";
 import { COLLECTIONS } from "@/masterData/collections";
 import { Choices } from "@/notify/Choices";
 import { usePreferences } from "@/preferences";
+import { BackupCard } from "@/system/BackupCard";
 import { Card, Page } from "@/shell/Page";
 
 function Users() {
@@ -60,13 +61,15 @@ const MASTER_DATA: CollectionName[] = ["plants", "settlement-units", "membership
 
 export function SettingsPage() {
   const { t } = usePreferences();
-  const admin = useMe().data?.role === "admin";
+  const me = useMe().data;
+  const admin = me?.role === "admin";
   const tabs = [
     ...MASTER_DATA.map((name) => ({ id: name as string, label: t(COLLECTIONS[name].title) })),
     { id: "holidays", label: t("holiday.title") },
     { id: "connections", label: t("conn.title") },
     { id: "notifications", label: t("notify.title") },
     ...(admin ? [{ id: "users", label: t("users.title") }] : []),
+    ...(me?.host ? [{ id: "system", label: t("system.title") }] : []),
   ];
   const tab = useTab(tabs.map(({ id }) => id));
   return (
@@ -79,6 +82,8 @@ export function SettingsPage() {
           </h2>
           <Users />
         </Card>
+      ) : tab === "system" ? (
+        <BackupCard />
       ) : tab === "connections" ? (
         <Connections canEdit={admin} />
       ) : tab === "notifications" ? (

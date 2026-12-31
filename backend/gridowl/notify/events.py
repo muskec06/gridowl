@@ -10,6 +10,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from gridowl.backup import service as backup
 from gridowl.core.time import day_start, market_day_period
 from gridowl.forecast import service as forecast
 from gridowl.forecast.models import Method
@@ -22,6 +23,7 @@ from gridowl.offers import sending
 from gridowl.offers import service as offers
 from gridowl.offers import today as loop
 from gridowl.schedules import service as schedules
+from gridowl.settings import Settings
 from gridowl.settlement import service as settlement
 
 NEAR = timedelta(hours=1)  # before a target time, as the page "Today" shows it
@@ -32,6 +34,7 @@ class Event:
     kind: Kind
     subject: str
     data: dict[str, Any]
+    admins_only: bool = False
 
 
 def _notice(session: Session, unit: SettlementUnit, day: date) -> dict[str, Any]:
@@ -98,3 +101,10 @@ def current(session: Session, organization_id: int, now: datetime) -> list[Event
         for kind in jobs.failed_kinds(session, organization_id, day_start(today))
     ]
     return found
+
+
+def of_installation(settings: Settings, now: datetime) -> list[Event]:
+    """For the admins of the organization that runs the installation."""
+    if backup.late(settings, now):
+        return [Event(Kind.BACKUP_LATE, "backup", {}, admins_only=True)]
+    return []

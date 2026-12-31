@@ -191,6 +191,7 @@ export const en = {
   "error.connector_disabled": "The connection is switched off.",
   "error.no_connection": "The meter has no portal connection.",
   "error.password_again": "The address changed: enter the password again.",
+  "error.no_backups": "Backups are not set up on this server.",
   "error.no_secret_key": "The server has no encryption key; passwords cannot be stored.",
   "error.wrong_secret_key": "The server's encryption key has changed: enter the password again.",
   "job.meter-sync": "Fetch meter readings",
@@ -861,6 +862,19 @@ export const en = {
   "payments.noneHint": "Invoices and collateral are fetched every hour; you can run the job now.",
   "payments.notConnectedHint": "Add an EPYS connection in the settings to see invoices and collateral.",
   "payments.limits": "To receive is positive, to pay negative. gridowl pays nothing: it shows what EPYS says.",
+  "system.title": "System",
+  "backup.title": "Backups",
+  "backup.good": "Up to date",
+  "backup.late": "No recent backup",
+  "backup.now": "Back up now",
+  "backup.busy": "Backing up…",
+  "backup.failed": "The last try failed ({at}). The reason is in the server's log.",
+  "backup.at": "Made at",
+  "backup.size": "Size (MB)",
+  "backup.none": "No backup yet",
+  "backup.off": "Backups are not set up",
+  "backup.hint": "A backup is made every night. Copies should also be kept away from this server.",
+  "notify.backup_late": "No recent backup",
 } as const;
 
 export type MessageKey = keyof typeof en;

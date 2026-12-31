@@ -23,6 +23,7 @@ const LOOK: Record<Kind, { icon: typeof Clock; colour: string }> = {
   settlement_changed: { icon: Clock, colour: "text-wait" },
   invoice_due: { icon: Clock, colour: "text-wait" },
   collateral_short: { icon: CircleAlert, colour: "text-fail" },
+  backup_late: { icon: CircleAlert, colour: "text-fail" },
 };
 
 /** Where the matter is dealt with. */
@@ -45,6 +46,8 @@ export function placeOf({ kind, data }: Notification): string {
     case "invoice_due":
     case "collateral_short":
       return "/payments";
+    case "backup_late":
+      return "/settings?tab=system";
     case "send_trouble":
       return `/offers?day=${data.day}`;
     default:

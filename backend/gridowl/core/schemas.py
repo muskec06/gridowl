@@ -44,3 +44,4 @@ class UserOut(BaseModel):
 
 class MeOut(UserOut):
     organization: OrganizationOut
+    host: bool = False  # an admin of the organization that runs the installation

@@ -23,14 +23,15 @@ FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
   && rm -rf /var/lib/apt/lists/* \
   && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin gridowl \
-  && install -d -o gridowl -g gridowl /data
+  && install -d -o gridowl -g gridowl /data /backups
 COPY --from=backend /app /app
 COPY --from=frontend /src/dist /app/frontend/dist
 ENV PATH=/app/backend/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-  GRIDOWL_ENVIRONMENT=production GRIDOWL_MODEL_DIR=/data/models
+  GRIDOWL_ENVIRONMENT=production GRIDOWL_MODEL_DIR=/data/models \
+  GRIDOWL_BACKUP_DIR=/backups
 WORKDIR /app/backend
 USER gridowl
-VOLUME /data
+VOLUME /data /backups
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --start-interval=2s CMD ["python", "-c", \
   "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/health', timeout=8)"]

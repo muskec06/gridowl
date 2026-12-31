@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from gridowl.connectors.base import REFUSED, ConnectorError, Message, Notifier
 from gridowl.core import audit
-from gridowl.core.models import User
+from gridowl.core.models import Role, User
 from gridowl.core.time import market_day_period
 from gridowl.notify import texts
 from gridowl.notify.events import Event
@@ -65,6 +65,8 @@ def record(
     for user in users:
         chosen = settings_of(session, user)
         for event in events:
+            if event.admins_only and user.role is not Role.ADMIN:
+                continue
             if event.kind in chosen.muted or (user.id, event.kind, event.subject) in told:
                 continue
             session.add(

@@ -17,6 +17,8 @@ export interface User {
 }
 
 export interface Me extends User {
+  /** An admin of the organization that runs the installation. */
+  host: boolean;
   organization: { id: number; name: string; kind: "supplier" | "generator" | "aggregator" };
 }
 

@@ -9,6 +9,9 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.concurrency import run_in_threadpool
 
 from gridowl import __version__
+from gridowl.backup import api as backup_api
+from gridowl.backup import service as backup
+from gridowl.backup.keeper import Keeper
 from gridowl.connectors import api as connectors_api
 from gridowl.core import api as core_api
 from gridowl.core import errors, export
@@ -34,11 +37,11 @@ from gridowl.weather import api as weather_api
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    workers: list[Scheduler | Watcher] = app.state.workers
-    for worker in workers:
+    workers: dict[str, Scheduler | Watcher | Keeper] = app.state.workers
+    for worker in workers.values():
         worker.start()
     yield
-    for worker in workers:
+    for worker in workers.values():
         await run_in_threadpool(worker.stop)
 
 
@@ -59,9 +62,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.scheduler = (
         Scheduler(factory, JOB_KINDS, settings) if settings.scheduler_enabled else None
     )
-    app.state.workers = (
-        [app.state.scheduler, Watcher(factory, settings)] if app.state.scheduler else []
+    app.state.keeper = (
+        Keeper(settings) if settings.scheduler_enabled and backup.possible(settings) else None
     )
+    workers: dict[str, Scheduler | Watcher | Keeper | None] = {
+        "jobs": app.state.scheduler,
+        "backups": app.state.keeper,
+    }
+    if app.state.scheduler:
+        workers["notifications"] = Watcher(factory, settings)
+    app.state.workers = {name: worker for name, worker in workers.items() if worker}
     app.state.job_kinds = JOB_KINDS
     app.state.login_throttle = LoginThrottle()
 
@@ -84,6 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settlement_api.router,
         market_api.router,
         notify_api.router,
+        backup_api.router,
         jobs_api.router,
     ):
         protected.include_router(router)

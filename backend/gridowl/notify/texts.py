@@ -23,6 +23,7 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.SETTLEMENT_CHANGED: "Onaylı sayaç verileri değişti",
         Kind.INVOICE_DUE: "Fatura vadesi yaklaştı",
         Kind.COLLATERAL_SHORT: "Teminat eksik",
+        Kind.BACKUP_LATE: "Yedek alınamıyor",
     },
     Locale.EN: {
         Kind.FORECAST_READY: "Forecast ready",
@@ -36,6 +37,7 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.SETTLEMENT_CHANGED: "Approved meter data changed",
         Kind.INVOICE_DUE: "An invoice is due",
         Kind.COLLATERAL_SHORT: "Collateral is short",
+        Kind.BACKUP_LATE: "No recent backup",
     },
 }
 LINES: dict[Locale, dict[Kind, str]] = {
@@ -54,6 +56,7 @@ LINES: dict[Locale, dict[Kind, str]] = {
         Kind.SETTLEMENT_CHANGED: "{unit}, {month}: EPYS'de yeni sürüm yayımlandı.",
         Kind.INVOICE_DUE: "{unit}: ödenmemiş EPİAŞ faturası, son ödeme günü {day}.",
         Kind.COLLATERAL_SHORT: "{unit}: EPİAŞ'taki teminat gerekenin altında.",
+        Kind.BACKUP_LATE: "Bir günden uzun süredir sağlam yedek yok.",
     },
     Locale.EN: {
         Kind.FORECAST_READY: "{unit}, delivery day {day}: the forecast is ready.",
@@ -70,6 +73,7 @@ LINES: dict[Locale, dict[Kind, str]] = {
         Kind.SETTLEMENT_CHANGED: "{unit}, {month}: a new version was published at EPYS.",
         Kind.INVOICE_DUE: "{unit}: unpaid EPİAŞ invoice, due on {day}.",
         Kind.COLLATERAL_SHORT: "{unit}: the collateral at EPİAŞ is below what is required.",
+        Kind.BACKUP_LATE: "There has been no good backup for more than a day.",
     },
 }
 JOBS: dict[Locale, dict[str, str]] = {

@@ -4,6 +4,7 @@
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from gridowl import __version__
 from gridowl.core import auth
@@ -17,13 +18,16 @@ public_router = APIRouter(tags=["core"])  # reachable without signing in
 router = APIRouter(tags=["core"])
 
 
+def _me(user: User, session: Session) -> MeOut:
+    return MeOut.model_validate(user).model_copy(update={"host": auth.is_host(session, user)})
+
+
 @public_router.get("/health")
 def health(request: Request, response: Response) -> Health:
     """For the container and the web server in front: 503 when a part is down."""
     state = request.app.state
     parts = {"database": reachable(state.session_factory)}
-    if state.workers:
-        parts["jobs"], parts["notifications"] = (worker.heart.alive() for worker in state.workers)
+    parts |= {name: worker.heart.alive() for name, worker in state.workers.items()}
     if not all(parts.values()):
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return Health(status="ok" if all(parts.values()) else "down", version=__version__, parts=parts)
@@ -50,7 +54,7 @@ def login(body: LoginRequest, request: Request, response: Response, session: Ses
         secure=settings.environment == "production",
         samesite="strict",
     )
-    return MeOut.model_validate(user)
+    return _me(user, session)
 
 
 @public_router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -61,8 +65,8 @@ def logout(request: Request, response: Response, session: SessionDep) -> None:
 
 
 @router.get("/me")
-def me(user: CurrentUser) -> MeOut:
-    return MeOut.model_validate(user)
+def me(user: CurrentUser, session: SessionDep) -> MeOut:
+    return _me(user, session)
 
 
 @router.get("/users")

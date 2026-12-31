@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     smtp_sender: str = "gridowl@localhost"
     # trained forecast models; belongs in the backup together with the database
     model_dir: Path = REPO_ROOT / "out" / "models"
+    # nightly backups of the database and the models; without a place there are none
+    backup_dir: Path | None = None
     forecast_threads: int = 2
     scheduler_enabled: bool = True
     session_idle_hours: int = 12
