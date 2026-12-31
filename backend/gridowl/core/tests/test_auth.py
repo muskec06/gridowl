@@ -8,10 +8,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from gridowl.app import create_app
 from gridowl.conftest import PASSWORD, SignIn
 from gridowl.core.auth import COOKIE, LoginThrottle, hash_password
 from gridowl.core.models import AuditLog, AuthSession, Organization, OrganizationKind, Role, User
+from gridowl.core.time import market_day_period, utc_now
 from gridowl.seed import seed_admin
+from gridowl.settings import Settings
 
 PUBLIC = {"/api/health", "/api/login", "/api/logout"}
 
@@ -144,3 +147,108 @@ def test_seed_creates_one_admin_only(session: Session) -> None:
 def test_short_password_is_refused() -> None:
     with pytest.raises(ValueError, match="12"):
         hash_password("short")
+
+
+def test_one_address_with_many_names_is_throttled(app: FastAPI, client: TestClient) -> None:
+    app.state.address_throttle = LoginThrottle(limit=3)
+    for name in "abc":
+        body = {"email": f"{name}@example.com", "password": "wrong"}
+        assert client.post("/api/login", json=body).status_code == 401
+    body = {"email": "d@example.com", "password": "wrong"}
+    assert client.post("/api/login", json=body).status_code == 429
+
+
+NEW = "a different long password"
+
+
+def test_a_new_password_ends_the_other_sessions(
+    app: FastAPI, client: TestClient, session: Session, sign_in: SignIn
+) -> None:
+    user = sign_in(Role.VIEWER)
+    elsewhere = TestClient(app)
+    elsewhere.post("/api/login", json={"email": user.email, "password": PASSWORD})
+    assert elsewhere.get("/api/me").status_code == 200
+    body = {"old": PASSWORD, "new": NEW}
+    assert client.post("/api/me/password", json=body).status_code == 204
+    assert client.get("/api/me").status_code == 200
+    assert elsewhere.get("/api/me").status_code == 401
+    login = {"email": user.email, "password": PASSWORD}
+    assert client.post("/api/login", json=login).status_code == 401
+    assert client.post("/api/login", json=login | {"password": NEW}).status_code == 200
+    [entry] = session.scalars(select(AuditLog).where(AuditLog.action == "change_password"))
+    assert (entry.before, entry.after) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "code"),
+    [
+        ("wrong", NEW, "wrong_password"),
+        (PASSWORD, "short", "password_short"),
+        (PASSWORD, PASSWORD, "password_same"),
+    ],
+)
+def test_a_password_that_is_not_taken(
+    client: TestClient, sign_in: SignIn, old: str, new: str, code: str
+) -> None:
+    user = sign_in()
+    answer = client.post("/api/me/password", json={"old": old, "new": new})
+    assert answer.json()["code"] == code
+    login = {"email": user.email, "password": PASSWORD}
+    assert client.post("/api/login", json=login).status_code == 200
+
+
+def test_the_old_password_cannot_be_guessed(client: TestClient, sign_in: SignIn) -> None:
+    sign_in()
+    for _ in range(10):
+        client.post("/api/me/password", json={"old": "wrong", "new": NEW})
+    answer = client.post("/api/me/password", json={"old": PASSWORD, "new": NEW})
+    assert answer.status_code == 429
+
+
+def test_sign_out_everywhere(app: FastAPI, client: TestClient, sign_in: SignIn) -> None:
+    user = sign_in()
+    elsewhere = TestClient(app)
+    elsewhere.post("/api/login", json={"email": user.email, "password": PASSWORD})
+    assert client.post("/api/me/sign-out-everywhere").status_code == 204
+    assert client.get("/api/me").status_code == 401
+    assert elsewhere.get("/api/me").status_code == 401
+
+
+def test_headers(client: TestClient, settings: Settings) -> None:
+    headers = client.get("/api/health").headers
+    assert "frame-ancestors 'none'" in headers["content-security-policy"]
+    assert "script-src" not in headers["content-security-policy"]  # so 'self' is the rule
+    assert headers["cache-control"] == "no-store"
+    assert headers["x-content-type-options"] == "nosniff"
+    assert "strict-transport-security" not in headers
+    production = create_app(settings.model_copy(update={"environment": "production"}))
+    assert "strict-transport-security" in TestClient(production).get("/api/health").headers
+
+
+def test_the_audit_log_is_read_by_filter(
+    client: TestClient, session: Session, sign_in: SignIn
+) -> None:
+    sign_in(Role.OPERATOR)
+    client.post("/api/parties", json={"name": "First"})
+    admin = sign_in(Role.ADMIN)
+    client.post("/api/parties", json={"name": "Second"})
+    client.post("/api/sites", json={"name": "Hill", "latitude": 39, "longitude": 32})
+
+    def found(**query: object) -> list[object]:
+        answer = client.get("/api/audit", params={k: str(v) for k, v in query.items()}).json()
+        assert answer["more"] is False
+        return [
+            row["after"]["name"] if row["after"] else row["action"] for row in answer["entries"]
+        ]
+
+    assert found() == ["Hill", "Second", "login", "First", "login"]
+    assert found(object_type="party") == ["Second", "First"]
+    assert found(object_type="party", person=admin.id) == ["Second"]
+    today = market_day_period(utc_now())[0]
+    assert len(found(first=today, last=today)) == 5
+    assert found(first=today + timedelta(days=1)) == []
+    newest = client.get("/api/audit").json()["entries"][0]["id"]
+    assert found(before=newest)[0] == "Second"
+    filters = client.get("/api/audit/filters").json()
+    assert filters["object_types"] == ["party", "site", "user"]
+    assert {row["id"] for row in filters["people"]} >= {admin.id}

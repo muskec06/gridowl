@@ -157,3 +157,14 @@ def test_table_export_keeps_text_as_text(client: TestClient, sign_in: SignIn) ->
         ["Çağ", None],
     ]
     assert sheet["A2"].data_type == "s"
+
+
+def test_a_change_to_a_name_that_exists_is_refused(client: TestClient, sign_in: SignIn) -> None:
+    """Also when a reference is looked up after the name was put in."""
+    sign_in()
+    party = _post(client, "parties", {"name": "P"})
+    unit = {"name": "One", "direction": "consumption", "party_id": party["id"]}
+    _post(client, "settlement-units", unit)
+    second = _post(client, "settlement-units", unit | {"name": "Two"})
+    response = client.put(f"/api/settlement-units/{second['id']}", json=unit)
+    assert (response.status_code, response.json()["code"]) == (409, "duplicate")

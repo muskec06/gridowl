@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from gridowl.core import audit
 from gridowl.core.db import SessionDep
+from gridowl.core.errors import Problem
 from gridowl.core.models import AuthSession, Organization, Role, User
 from gridowl.core.time import utc_now
 from gridowl.settings import Settings
@@ -95,6 +96,29 @@ def sign_out(session: Session, token: str) -> None:
         return
     audit.record(session, "logout", "user", row.user_id, user=row.user)
     session.delete(row)
+    session.commit()
+
+
+def end_sessions(session: Session, user: User, except_token: str | None = None) -> int:
+    """Sign the person out everywhere, but for the given browser."""
+    query = delete(AuthSession).where(AuthSession.user_id == user.id)
+    if except_token:
+        query = query.where(AuthSession.token_hash != _token_hash(except_token))
+    return len(session.scalars(query.returning(AuthSession.id)).all())
+
+
+def change_password(session: Session, user: User, old: str, new: str, token: str) -> None:
+    """The other browsers are signed out: the old password may have been known to somebody."""
+    if not verify_password(user.password_hash, old):
+        raise Problem("wrong_password", "this is not the password", status=422, field="old")
+    try:
+        user.password_hash = hash_password(new)
+    except ValueError as error:
+        raise Problem("password_short", str(error), status=422, field="new") from None
+    if old == new:
+        raise Problem("password_same", "it is the old one", status=422, field="new")
+    end_sessions(session, user, except_token=token)
+    audit.record(session, "change_password", "user_account", user.id, user=user)
     session.commit()
 
 

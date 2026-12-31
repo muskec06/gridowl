@@ -14,9 +14,10 @@ from gridowl.backup import service as backup
 from gridowl.backup.keeper import Keeper
 from gridowl.connectors import api as connectors_api
 from gridowl.core import api as core_api
-from gridowl.core import errors, export
+from gridowl.core import audit_api, errors, export
 from gridowl.core.auth import LoginThrottle, current_user
 from gridowl.core.db import make_engine, make_session_factory
+from gridowl.core.headers import SecurityHeaders
 from gridowl.core.logs import RequestLog
 from gridowl.core.spa import mount_frontend
 from gridowl.core.time import utc_now
@@ -77,16 +78,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.workers = {name: worker for name, worker in workers.items() if worker}
     app.state.job_kinds = JOB_KINDS
     app.state.login_throttle = LoginThrottle()
+    # an address may stand for a whole office, so it has more tries
+    app.state.address_throttle = LoginThrottle(limit=50)
 
     app.state.started_at = utc_now()
     errors.install(app)
     app.add_middleware(RequestLog)
+    app.add_middleware(SecurityHeaders, production=not development)
 
     app.include_router(core_api.public_router, prefix="/api")
     # everything registered here needs a signed-in user
     protected = APIRouter(prefix="/api", dependencies=[Depends(current_user)])
     for router in (
         core_api.router,
+        audit_api.router,
         export.router,
         metering_api.router,
         connectors_api.router,

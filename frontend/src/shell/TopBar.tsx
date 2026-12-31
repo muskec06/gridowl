@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import { Building2, CircleUser, Languages, LogOut, Moon, Sun } from "lucide-react";
+import { Building2, CircleUser, KeyRound, Languages, LogOut, Moon, Sun } from "lucide-react";
+import { useState } from "react";
+import { AccountDrawer } from "@/account/AccountDrawer";
 import { useLogout, useMe } from "@/api/auth";
 import { useHealth } from "@/api/client";
 import { Button, IconButton } from "@/components/Button";
@@ -16,6 +18,7 @@ export function TopBar() {
   const me = useMe().data;
   const logout = useLogout();
   const health = useHealth();
+  const [account, setAccount] = useState(false);
   return (
     <header className="flex h-12 shrink-0 items-center gap-4 border-b border-line bg-surface px-4">
       <div className="flex min-w-0 items-center gap-2 text-muted" title={t("top.organization")}>
@@ -38,7 +41,7 @@ export function TopBar() {
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         />
         <Menu icon={CircleUser} label={t("top.user")}>
-          {() => (
+          {(close) => (
             <div className="px-3 py-2">
               <div className="truncate font-medium">{me?.name}</div>
               <div className="truncate text-xs text-muted">
@@ -52,8 +55,18 @@ export function TopBar() {
                     : t("state.loading")}
               </div>
               <Button
-                icon={LogOut}
+                icon={KeyRound}
                 className="mt-3 w-full"
+                onClick={() => {
+                  close();
+                  setAccount(true);
+                }}
+              >
+                {t("account.title")}
+              </Button>
+              <Button
+                icon={LogOut}
+                className="mt-2 w-full"
                 disabled={logout.isPending}
                 onClick={() => logout.mutate()}
               >
@@ -63,6 +76,7 @@ export function TopBar() {
           )}
         </Menu>
       </div>
+      {account && <AccountDrawer onClose={() => setAccount(false)} />}
     </header>
   );
 }

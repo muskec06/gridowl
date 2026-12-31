@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+# Known holes in the locked dependencies: when they change and once a week.
+name: audit
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+  push:
+    paths: [backend/uv.lock, frontend/package-lock.json, .github/workflows/audit.yml]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # the ignored one: a crafted model file with SHAP values; gridowl reads only models it made
+      # itself and asks for no SHAP values
+      - run: uv audit --frozen --ignore-until-fixed GHSA-fhjh-xqqj-cjf5
+        working-directory: backend
+      - if: always()
+        run: npm audit --package-lock-only
+        working-directory: frontend

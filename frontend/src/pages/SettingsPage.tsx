@@ -19,6 +19,7 @@ import { Sites } from "@/masterData/Sites";
 import { COLLECTIONS } from "@/masterData/collections";
 import { Choices } from "@/notify/Choices";
 import { usePreferences } from "@/preferences";
+import { AuditLog } from "@/system/AuditLog";
 import { SystemState } from "@/system/SystemState";
 import { Card, Page } from "@/shell/Page";
 
@@ -68,7 +69,7 @@ export function SettingsPage() {
     { id: "holidays", label: t("holiday.title") },
     { id: "connections", label: t("conn.title") },
     { id: "notifications", label: t("notify.title") },
-    ...(admin ? [{ id: "users", label: t("users.title") }] : []),
+    ...(admin ? [{ id: "users", label: t("users.title") }, { id: "audit", label: t("audit.title") }] : []),
     ...(me?.host ? [{ id: "system", label: t("system.title") }] : []),
   ];
   const tab = useTab(tabs.map(({ id }) => id));
@@ -82,6 +83,8 @@ export function SettingsPage() {
           </h2>
           <Users />
         </Card>
+      ) : tab === "audit" ? (
+        <AuditLog />
       ) : tab === "system" ? (
         <SystemState />
       ) : tab === "connections" ? (

@@ -9,11 +9,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gridowl import __version__
-from gridowl.core import auth
+from gridowl.core import audit, auth
 from gridowl.core.auth import AdminUser, CurrentUser
 from gridowl.core.db import SessionDep, reachable
+from gridowl.core.errors import Problem
 from gridowl.core.models import User
-from gridowl.core.schemas import Health, LoginRequest, MeOut, UserOut
+from gridowl.core.schemas import Health, LoginRequest, MeOut, PasswordBody, UserOut
 from gridowl.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -44,14 +45,17 @@ def health(request: Request, response: Response) -> Health:
 def login(body: LoginRequest, request: Request, response: Response, session: SessionDep) -> MeOut:
     settings: Settings = request.app.state.settings
     throttle: auth.LoginThrottle = request.app.state.login_throttle
-    key = f"{request.client.host if request.client else ''}|{body.email.strip().lower()}"
-    if throttle.blocked(key):
+    addresses: auth.LoginThrottle = request.app.state.address_throttle
+    address = request.client.host if request.client else "-"
+    key = f"{address}|{body.email.strip().lower()}"
+    if throttle.blocked(key) or addresses.blocked(address):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too many failed attempts")
     result = auth.sign_in(session, body.email, body.password)
     if result is None:
         throttle.failed(key)
+        addresses.failed(address)
         # the address, so that the installation can shut out who tries again and again
-        log.warning("sign-in refused from %s", request.client.host if request.client else "-")
+        log.warning("sign-in refused from %s", address)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "wrong e-mail or password")
     throttle.succeeded(key)
     user, token = result
@@ -76,6 +80,31 @@ def logout(request: Request, response: Response, session: SessionDep) -> None:
 @router.get("/me")
 def me(user: CurrentUser, session: SessionDep) -> MeOut:
     return _me(user, session)
+
+
+@router.post("/me/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    body: PasswordBody, request: Request, user: CurrentUser, session: SessionDep
+) -> None:
+    throttle: auth.LoginThrottle = request.app.state.login_throttle
+    key = f"password|{user.id}"
+    if throttle.blocked(key):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too many failed attempts")
+    try:
+        auth.change_password(session, user, body.old, body.new, request.cookies[auth.COOKIE])
+    except Problem as problem:
+        if problem.code == "wrong_password":
+            throttle.failed(key)
+        raise
+    throttle.succeeded(key)
+
+
+@router.post("/me/sign-out-everywhere", status_code=status.HTTP_204_NO_CONTENT)
+def sign_out_everywhere(response: Response, user: CurrentUser, session: SessionDep) -> None:
+    auth.end_sessions(session, user)
+    audit.record(session, "sign_out_everywhere", "user_account", user.id, user=user)
+    session.commit()
+    response.delete_cookie(auth.COOKIE)
 
 
 @router.get("/users")

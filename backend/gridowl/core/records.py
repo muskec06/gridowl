@@ -57,7 +57,9 @@ def _apply(session: Session, row: OwnedRecord, data: BaseModel, user: User) -> N
             )
             if value is not None:
                 try:
-                    get_own(session, target, value, user)
+                    # what is half applied is written, and its errors told, by _flush
+                    with session.no_autoflush:
+                        get_own(session, target, value, user)
                 except Problem:
                     raise Problem(
                         "unknown_reference", f"{name}: no such record", status=422, field=name

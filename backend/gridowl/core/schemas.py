@@ -22,6 +22,11 @@ class LoginRequest(BaseModel):
     password: str = Field(max_length=200)
 
 
+class PasswordBody(BaseModel):
+    old: str = Field(max_length=200)
+    new: str = Field(max_length=200)
+
+
 class OrganizationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

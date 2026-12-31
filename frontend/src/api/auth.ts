@@ -62,3 +62,21 @@ export function useLogout() {
 
 export const useUsers = () =>
   useQuery({ queryKey: ["users"], queryFn: () => api<User[]>("/users") });
+
+export const useChangePassword = () =>
+  useMutation({
+    mutationFn: (body: { old: string; new: string }) =>
+      api<void>("/me/password", { method: "POST", body: JSON.stringify(body) }),
+  });
+
+/** Also this browser; the answer to the next question is the sign-in page. */
+export function useSignOutEverywhere() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>("/me/sign-out-everywhere", { method: "POST" }),
+    onSuccess: () => {
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+      client.setQueryData(ME, null);
+    },
+  });
+}
