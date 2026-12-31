@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-8/05-second-organization.md
-**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-8/06-installation-guide-gate.md
+**Report counter:** 1/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-8-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md)
 
@@ -16,7 +16,7 @@ Rules: CLAUDE.md → "Session routine".
 | 02 Backups and restore | docs/steps/phase-8/02-backups.md | done |
 | 03 Monitoring | docs/steps/phase-8/03-monitoring.md | done |
 | 04 Role and security review | docs/steps/phase-8/04-role-review.md | done |
-| 05 Second organization | docs/steps/phase-8/05-second-organization.md | pending |
+| 05 Second organization | docs/steps/phase-8/05-second-organization.md | done |
 | 06 Installation guide (gate) | docs/steps/phase-8/06-installation-guide-gate.md | pending |
 
 **Open from phases 5 and 6:** the gates docs/steps/phase-5/05-test-environment-gate.md and
@@ -24,13 +24,6 @@ docs/steps/phase-6/05-tpys-test-system-gate.md are partial and wait for the owne
 permission to call the test hosts, a server whose IP both accept. Tables: docs/history.
 
 ## Handoff notes (last 3)
-
-### phase-8/02-backups — done (24bc31e)
-- What exists: module `backup` (`vault` sealed stream, `service.create/check/restore/listed/late/thin_out`, `keeper.Keeper`, `python -m gridowl.backup`), `GRIDOWL_BACKUP_DIR` (compose: `GRIDOWL_BACKUP_PLACE`), `/api/backups`, `core.auth.HostUser` and `Me.host`, `Event.admins_only`, `events.of_installation`, Settings > System (`system/BackupCard`).
-- Next step will use: `app.state.workers` (name → thread with `heart`), `app.state.keeper`, `events.of_installation`, the tab `system`.
-- Run: `bash scripts/image_check.sh` (backup and restore on PostgreSQL)
-- Decision: D-078, D-079, D-080.
-- Open/problem: where copies outside the server are kept is the owner's decision; the tests of the way back need GRIDOWL_TEST_POSTGRES_URL (CI has it).
 
 ### phase-8/03-monitoring — done (b03f54c)
 - What exists: module `system` (`service.disks/sources`, `/api/system`), `core/logs.py` (`configure`, `RequestLog`, X-Request-ID), `jobs.service.late_kinds`, `connectors.service.silent`, `events.of_installation/of_jobs`, notifications `job_late`, `source_silent`, `disk_full`, `system/SystemState.tsx`.
@@ -45,6 +38,13 @@ permission to call the test hosts, a server whose IP both accept. Tables: docs/h
 - Run: `cd backend && uv run pytest -q gridowl/core/tests/test_access.py`
 - Decision: D-083, D-084, D-085.
 - Open/problem: a person who forgot the password needs an admin (step 05); no second factor yet.
+
+### phase-8/05-second-organization — done (2d159d2)
+- What exists: `core/people.py` (`create_organization`, `add_person`, `invite_again`, `change_person`, `choose_password`), `python -m gridowl.organizations`, `/api/users` writes, `/api/welcome`, `offers/first_steps.py`, `account/People.tsx`, `account/FirstSteps.tsx`, `pages/WelcomePage.tsx`; `jobs.claim` is fair between organizations.
+- Next step will use: `deploy/compose.yaml`, `scripts/image_check.sh`, `python -m gridowl.backup`, `python -m gridowl.organizations`.
+- Run: `cd backend && uv run pytest -q gridowl/offers/tests/test_two_organizations.py`
+- Decision: D-086, D-087.
+- Open/problem: the link is handed over by the admin; gridowl does not mail it.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
