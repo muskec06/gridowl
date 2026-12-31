@@ -3,9 +3,9 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-8/04-role-review.md
-**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-7-phase-end.md
+**Next step:** docs/steps/phase-8/05-second-organization.md
+**Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-31-phase-8-interim.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md)
 
 ## Phase 8 — Hardening and deployment
@@ -15,7 +15,7 @@ Rules: CLAUDE.md → "Session routine".
 | 01 Deployment package | docs/steps/phase-8/01-deployment-package.md | done |
 | 02 Backups and restore | docs/steps/phase-8/02-backups.md | done |
 | 03 Monitoring | docs/steps/phase-8/03-monitoring.md | done |
-| 04 Role and security review | docs/steps/phase-8/04-role-review.md | pending |
+| 04 Role and security review | docs/steps/phase-8/04-role-review.md | done |
 | 05 Second organization | docs/steps/phase-8/05-second-organization.md | pending |
 | 06 Installation guide (gate) | docs/steps/phase-8/06-installation-guide-gate.md | pending |
 
@@ -24,13 +24,6 @@ docs/steps/phase-6/05-tpys-test-system-gate.md are partial and wait for the owne
 permission to call the test hosts, a server whose IP both accept. Tables: docs/history.
 
 ## Handoff notes (last 3)
-
-### phase-8/01-deployment-package — done (ce2c4ae)
-- What exists: `Dockerfile`, `deploy/compose.yaml`, `deploy/env.example`, `gridowl/serve.py`, `settings.problems`, `core/heartbeat.py`, `/api/health` with `parts` (503 when one is down), `scripts/image_check.sh`, CI job `image`.
-- Next step will use: volumes `db` and `data` (`/data/models`), `GRIDOWL_SECRET_KEY`, user 10001, read-only root with `/tmp`.
-- Run: `bash scripts/image_check.sh`
-- Decision: D-076, D-077.
-- Open/problem: licenses of the base images need a word of the owner before an image is handed to a customer.
 
 ### phase-8/02-backups — done (24bc31e)
 - What exists: module `backup` (`vault` sealed stream, `service.create/check/restore/listed/late/thin_out`, `keeper.Keeper`, `python -m gridowl.backup`), `GRIDOWL_BACKUP_DIR` (compose: `GRIDOWL_BACKUP_PLACE`), `/api/backups`, `core.auth.HostUser` and `Me.host`, `Event.admins_only`, `events.of_installation`, Settings > System (`system/BackupCard`).
@@ -45,6 +38,13 @@ permission to call the test hosts, a server whose IP both accept. Tables: docs/h
 - Run: `cd backend && uv run pytest -q gridowl/system gridowl/core`
 - Decision: D-081, D-082.
 - Open/problem: when the whole server is away nobody is told; that needs a service outside (cost, owner).
+
+### phase-8/04-role-review — done (7de2fc4)
+- What exists: `core/tests/test_access.py` (table of endpoints, `_world`), `core/headers.py`, `core/audit_api.py`, `auth.change_password/end_sessions`, `/api/me/password`, `/api/me/sign-out-everywhere`, `system/AuditLog.tsx`, `account/AccountDrawer.tsx`, workflow `audit`; vitest 4.
+- Next step will use: `seed.seed_admin`, `core.auth.HostUser`, `hash_password`, `end_sessions`, `/api/users`, the table in test_access.py.
+- Run: `cd backend && uv run pytest -q gridowl/core/tests/test_access.py`
+- Decision: D-083, D-084, D-085.
+- Open/problem: a person who forgot the password needs an admin (step 05); no second factor yet.
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
