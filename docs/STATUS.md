@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-9/03-phone.md
+**Next step:** docs/steps/phase-9/04-schedule-deviation.md
 **Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-8-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md), 8 (docs/history/phase-8.md)
@@ -14,7 +14,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 Market parameters and price limits | docs/steps/phase-9/01-market-parameters.md | done |
 | 02 Dates, signs and menu | docs/steps/phase-9/02-dates-signs-menu.md | done |
-| 03 Phone | docs/steps/phase-9/03-phone.md | pending |
+| 03 Phone | docs/steps/phase-9/03-phone.md | done |
 | 04 Charge for leaving the schedule (KÜPST) | docs/steps/phase-9/04-schedule-deviation.md | pending |
 | 05 Second factor at sign-in | docs/steps/phase-9/05-second-factor.md | pending |
 | 06 Workbooks of other portals | docs/steps/phase-9/06-import-mapping.md | pending |
@@ -27,13 +27,6 @@ docs/steps/phase-6/05-tpys-test-system-gate.md (partial): test accounts, permiss
 test hosts, a server whose IP both accept. They go before any other step once these are there.
 
 ## Handoff notes (last 3)
-
-### phase-8/06-installation-guide-gate — done (26b827f)
-- What exists: `docs/install.md`, `scripts/guide_check.sh` (`--built`, `--browser`), `frontend/guide/first-offer.spec.ts`, `frontend/playwright.guide.ts`, `organizations link EMAIL`.
-- Next step will use: `docs/install.md` sections 2 to 5 on the owner's server, section 9 for each connection.
-- Run: `bash scripts/guide_check.sh --browser`
-- Decision: D-088.
-- Open/problem: the guide was walked on this machine and in CI, not yet on the owner's server.
 
 ### phase-9/01-market-parameters — done (316e89b)
 - What exists: `market/parameters.py` (`Rules.on/price_limits`, `rules`, `add`, `remove`), table `market_parameter`, `/api/market-parameters` (host), `offers.service.has_limits`, issue `prices_limits`, `Offer.prices_current`, Settings > Market rules (`system/MarketParameters.tsx`), simulator limits per day (`sim/demo/market.limit`).
@@ -49,6 +42,13 @@ test hosts, a server whose IP both accept. They go before any other step once th
 - Run: `cd frontend; npx playwright test --trace off dates imbalance settlement`
 - Decision: D-093 own date field, D-094 words instead of signs
 - Open/problem: the name of a failed connection in the top bar has no browser test
+
+### phase-9/03-phone — done (a4bfa16)
+- What exists: `shell/PhoneMenu.tsx` with `NavLinks`, `h-thumb` (44 px) in the Tailwind config, `max-md:` classes in the shared components, manifest and icons in `frontend/public`
+- An offer's checks stand above its hours in one column; approved and typed to the total on 390 px in `e2e/sending.spec.ts`
+- Next step will use: `market/parameters.py` `Rules.on`, `settlement/imbalance.py`
+- Run: `cd frontend; PHONE_SHOTS=1 npx playwright test --trace off phone` (pictures of all pages in out/screenshots)
+- Open/problem: measured in Chromium only, not on a real phone; installing needs HTTPS
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.

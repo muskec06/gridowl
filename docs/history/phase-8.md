@@ -45,3 +45,10 @@
 - Run: `cd backend && uv run pytest -q gridowl/offers/tests/test_two_organizations.py`
 - Decision: D-086, D-087.
 - Open/problem: the link is handed over by the admin; gridowl does not mail it.
+
+### phase-8/06-installation-guide-gate — done (26b827f)
+- What exists: `docs/install.md`, `scripts/guide_check.sh` (`--built`, `--browser`), `frontend/guide/first-offer.spec.ts`, `frontend/playwright.guide.ts`, `organizations link EMAIL`.
+- Next step will use: `docs/install.md` sections 2 to 5 on the owner's server, section 9 for each connection.
+- Run: `bash scripts/guide_check.sh --browser`
+- Decision: D-088.
+- Open/problem: the guide was walked on this machine and in CI, not yet on the owner's server.
