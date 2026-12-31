@@ -8,6 +8,7 @@ import sys
 
 import uvicorn
 
+from gridowl.core import logs
 from gridowl.migrate import upgrade
 from gridowl.settings import get_settings, problems
 
@@ -17,6 +18,7 @@ def main() -> int:
     if found := problems(settings):
         print("gridowl does not start:", *found, sep="\n  ", file=sys.stderr)
         return 1
+    logs.configure()
     upgrade(settings.database_url)
     uvicorn.run(
         "gridowl.app:create_app",
@@ -24,6 +26,8 @@ def main() -> int:
         host="0.0.0.0",
         port=8000,
         server_header=False,
+        log_config=None,
+        access_log=False,
     )
     return 0
 

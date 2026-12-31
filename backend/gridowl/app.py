@@ -17,7 +17,9 @@ from gridowl.core import api as core_api
 from gridowl.core import errors, export
 from gridowl.core.auth import LoginThrottle, current_user
 from gridowl.core.db import make_engine, make_session_factory
+from gridowl.core.logs import RequestLog
 from gridowl.core.spa import mount_frontend
+from gridowl.core.time import utc_now
 from gridowl.forecast import api as forecast_api
 from gridowl.generation import api as generation_api
 from gridowl.job_kinds import JOB_KINDS
@@ -32,6 +34,7 @@ from gridowl.offers import sending_api
 from gridowl.schedules import api as schedules_api
 from gridowl.settings import Settings, get_settings
 from gridowl.settlement import api as settlement_api
+from gridowl.system import api as system_api
 from gridowl.weather import api as weather_api
 
 
@@ -75,7 +78,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.job_kinds = JOB_KINDS
     app.state.login_throttle = LoginThrottle()
 
+    app.state.started_at = utc_now()
     errors.install(app)
+    app.add_middleware(RequestLog)
 
     app.include_router(core_api.public_router, prefix="/api")
     # everything registered here needs a signed-in user
@@ -95,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         market_api.router,
         notify_api.router,
         backup_api.router,
+        system_api.router,
         jobs_api.router,
     ):
         protected.include_router(router)

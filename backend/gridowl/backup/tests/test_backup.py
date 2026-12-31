@@ -58,9 +58,9 @@ def test_late_is_told_to_admins_of_the_installation_only(
     admin = sign_in(Role.ADMIN)
     sign_in(Role.VIEWER)
     _put(place, NIGHT)
-    assert events.of_installation(place, NIGHT + timedelta(hours=29)) == []
+    assert events.of_installation(session, place, NIGHT + timedelta(hours=29)) == []
     now = NIGHT + timedelta(hours=31)
-    found = events.of_installation(place, now)
+    found = events.of_installation(session, place, now)
     assert [event.kind for event in found] == [Kind.BACKUP_LATE]
     assert notify.record(session, admin.organization_id, found, now, by_mail=False) == 1
     assert len(notify.recent(session, admin, now)) == 1

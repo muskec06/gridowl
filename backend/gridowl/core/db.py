@@ -74,12 +74,15 @@ class RecordMixin:
 
 
 def make_engine(url: str) -> Engine:
+    """Errors name the statement but not its values, which could end in the log."""
     parsed = make_url(url)
     if parsed.get_backend_name() != "sqlite":
-        return create_engine(url, pool_pre_ping=True)
+        return create_engine(url, pool_pre_ping=True, hide_parameters=True)
     if parsed.database and parsed.database != ":memory:":
         Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": 10})
+    engine = create_engine(
+        url, connect_args={"check_same_thread": False, "timeout": 10}, hide_parameters=True
+    )
 
     def on_connect(connection: Any, _record: object) -> None:
         connection.execute("PRAGMA foreign_keys=ON")

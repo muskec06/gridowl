@@ -4,11 +4,12 @@
 
 from collections.abc import Generator
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 
 import httpx2
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from gridowl.connectors import base
@@ -46,6 +47,7 @@ from gridowl.core.time import market_day_period, utc_now
 from gridowl.settings import Settings
 
 _tickets = TicketStore()
+SILENT_AFTER = timedelta(hours=26)  # some are read once a day
 
 
 def check_host(url: str, settings: Settings) -> None:
@@ -131,6 +133,19 @@ def market_account(
         ConnectorAccount.kind == kind,
     )
     return session.scalars(query.order_by(ConnectorAccount.id)).first()
+
+
+def silent(session: Session, organization_id: int, now: datetime) -> list[ConnectorAccount]:
+    """Connections in use that have only failed for more than a day."""
+    a = ConnectorAccount
+    since = func.coalesce(a.last_ok_at, a.created_at)
+    query = select(a).where(
+        a.organization_id == organization_id,
+        a.enabled,
+        a.last_error_at > since,
+        since < now - SILENT_AFTER,
+    )
+    return list(session.scalars(query.order_by(a.id)))
 
 
 def make_http() -> httpx2.Client:

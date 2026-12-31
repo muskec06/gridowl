@@ -23,6 +23,9 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.SETTLEMENT_CHANGED: "Onaylı sayaç verileri değişti",
         Kind.INVOICE_DUE: "Fatura vadesi yaklaştı",
         Kind.COLLATERAL_SHORT: "Teminat eksik",
+        Kind.JOB_LATE: "Görevler zamanında çalışmadı",
+        Kind.SOURCE_SILENT: "Uzun süredir veri gelmiyor",
+        Kind.DISK_FULL: "Diskte yer azaldı",
         Kind.BACKUP_LATE: "Yedek alınamıyor",
     },
     Locale.EN: {
@@ -37,6 +40,9 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.SETTLEMENT_CHANGED: "Approved meter data changed",
         Kind.INVOICE_DUE: "An invoice is due",
         Kind.COLLATERAL_SHORT: "Collateral is short",
+        Kind.JOB_LATE: "Jobs did not run on time",
+        Kind.SOURCE_SILENT: "No data for a long time",
+        Kind.DISK_FULL: "The disk is nearly full",
         Kind.BACKUP_LATE: "No recent backup",
     },
 }
@@ -56,6 +62,9 @@ LINES: dict[Locale, dict[Kind, str]] = {
         Kind.SETTLEMENT_CHANGED: "{unit}, {month}: EPYS'de yeni sürüm yayımlandı.",
         Kind.INVOICE_DUE: "{unit}: ödenmemiş EPİAŞ faturası, son ödeme günü {day}.",
         Kind.COLLATERAL_SHORT: "{unit}: EPİAŞ'taki teminat gerekenin altında.",
+        Kind.JOB_LATE: "Zamanında çalışmayan görev sayısı: {jobs}.",
+        Kind.SOURCE_SILENT: "{unit}: uzun süredir veri alınamıyor.",
+        Kind.DISK_FULL: "Sunucunun diskinde yer azaldı; dolarsa kayıt yapılamaz.",
         Kind.BACKUP_LATE: "Bir günden uzun süredir sağlam yedek yok.",
     },
     Locale.EN: {
@@ -73,6 +82,9 @@ LINES: dict[Locale, dict[Kind, str]] = {
         Kind.SETTLEMENT_CHANGED: "{unit}, {month}: a new version was published at EPYS.",
         Kind.INVOICE_DUE: "{unit}: unpaid EPİAŞ invoice, due on {day}.",
         Kind.COLLATERAL_SHORT: "{unit}: the collateral at EPİAŞ is below what is required.",
+        Kind.JOB_LATE: "Jobs that did not run on time: {jobs}.",
+        Kind.SOURCE_SILENT: "{unit}: nothing has come for a long time.",
+        Kind.DISK_FULL: "The disk of the server is nearly full; then nothing can be stored.",
         Kind.BACKUP_LATE: "There has been no good backup for more than a day.",
     },
 }
@@ -108,6 +120,10 @@ JOBS: dict[Locale, dict[str, str]] = {
         "session-cleanup": "Remove old sign-ins",
     },
 }
+SOURCES: dict[Locale, dict[str, str]] = {
+    Locale.TR: {"ptf": "PTF", "smf": "SMF ve sistem yönü", "weather": "Hava tahmini"},
+    Locale.EN: {"ptf": "PTF", "smf": "SMF and system direction", "weather": "Weather forecast"},
+}
 MANY = {Locale.TR: "{count} bildirim", Locale.EN: "{count} notifications"}
 FOOT = {
     Locale.TR: "Ayrıntılar gridowl'da. Bu iletileri Ayarlar > Bildirimler'den kapatabilirsiniz.",
@@ -125,6 +141,8 @@ def line(row: Notification, locale: Locale) -> str:
         known["time"] = f"{datetime.fromisoformat(known['due_at']).astimezone(MARKET_TZ):%H:%M}"
     if "job" in known:
         known["job"] = JOBS[locale].get(known["job"], known["job"])
+    if "source" in known:
+        known["unit"] = SOURCES[locale].get(known["source"], known["source"])
     return LINES[locale][row.kind].format_map(known)
 
 

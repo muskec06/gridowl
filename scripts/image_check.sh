@@ -33,8 +33,9 @@ compose exec -T -e GRIDOWL_ADMIN_EMAIL=admin@example.com -e GRIDOWL_ADMIN_PASSWO
 curl -sf -i -H 'Content-Type: application/json' "$app/api/login" \
   -d "{\"email\":\"admin@example.com\",\"password\":\"$password\"}" | grep -qi 'set-cookie:.*; secure' \
   && echo "sign-in: ok"
-curl -sf -H 'X-Forwarded-For: 203.0.113.7' -o /dev/null "$app/api/health"
-compose logs app | grep -q 203.0.113.7 && echo "client address from the web server in front: ok"
+curl -s -H 'X-Forwarded-For: 203.0.113.7' -H 'Content-Type: application/json' -o /dev/null \
+  "$app/api/login" -d '{"email":"nobody@example.com","password":"wrong"}'
+compose logs app | grep -q 'refused from 203.0.113.7'  && echo "client address from the web server in front: ok"
 # a backup goes into a new database
 compose exec -T app python -m gridowl.backup create >/dev/null
 file=$(compose exec -T app sh -c 'ls /backups/*.backup | tail -1')

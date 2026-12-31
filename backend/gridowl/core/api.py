@@ -2,7 +2,9 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Core endpoints: health, sign-in, users."""
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+import logging
+
+from fastapi import APIRouter, FastAPI, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -14,6 +16,7 @@ from gridowl.core.models import User
 from gridowl.core.schemas import Health, LoginRequest, MeOut, UserOut
 from gridowl.settings import Settings
 
+log = logging.getLogger(__name__)
 public_router = APIRouter(tags=["core"])  # reachable without signing in
 router = APIRouter(tags=["core"])
 
@@ -22,12 +25,16 @@ def _me(user: User, session: Session) -> MeOut:
     return MeOut.model_validate(user).model_copy(update={"host": auth.is_host(session, user)})
 
 
+def parts_of(app: FastAPI) -> dict[str, bool]:
+    """What must work, and whether it does."""
+    parts = {"database": reachable(app.state.session_factory)}
+    return parts | {name: worker.heart.alive() for name, worker in app.state.workers.items()}
+
+
 @public_router.get("/health")
 def health(request: Request, response: Response) -> Health:
     """For the container and the web server in front: 503 when a part is down."""
-    state = request.app.state
-    parts = {"database": reachable(state.session_factory)}
-    parts |= {name: worker.heart.alive() for name, worker in state.workers.items()}
+    parts = parts_of(request.app)
     if not all(parts.values()):
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return Health(status="ok" if all(parts.values()) else "down", version=__version__, parts=parts)
@@ -43,6 +50,8 @@ def login(body: LoginRequest, request: Request, response: Response, session: Ses
     result = auth.sign_in(session, body.email, body.password)
     if result is None:
         throttle.failed(key)
+        # the address, so that the installation can shut out who tries again and again
+        log.warning("sign-in refused from %s", request.client.host if request.client else "-")
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "wrong e-mail or password")
     throttle.succeeded(key)
     user, token = result

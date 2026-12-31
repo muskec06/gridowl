@@ -31,3 +31,10 @@
 - Decision: D-073 (participant and unit), D-074 (parts of a difference).
 - Open/problem: settlements stored before migration 0028 have no detail; the EPYS fields are assumed.
 
+### phase-7/05-invoice-collateral-gate — done (a3236ab)
+- What exists: `settlement/payments.py` (`fetch_invoices`, `fetch_collateral`, `due`, `short`), tables `settlement_invoice`, `collateral_state` (0029), job `payments` (hourly), `/api/settlement/payments`, page `/payments`, notifications `invoice_due` and `collateral_short`, `SettlementSource.invoices/collateral`.
+- Next step will use: `gridowl/settings.py`, `gridowl/app.py`, `gridowl/migrate.py`, `core/spa.py`, scripts/setup.sh.
+- Run: `bash scripts/demo.sh --check`
+- Decision: D-075.
+- Open/problem: EPYS fields for invoices and collateral are assumed; whether EPYS says that an invoice is paid is not known.
+

@@ -23,6 +23,9 @@ class Kind(StrEnum):
     SETTLEMENT_CHANGED = "settlement_changed"  # a new version changed the approved energy
     INVOICE_DUE = "invoice_due"  # an unpaid invoice is due soon or late
     COLLATERAL_SHORT = "collateral_short"
+    JOB_LATE = "job_late"  # planned runs were not made or do not end
+    SOURCE_SILENT = "source_silent"  # a connection or service gives nothing for long
+    DISK_FULL = "disk_full"  # to the admins of the installation only
     BACKUP_LATE = "backup_late"  # to the admins of the installation only
     SEND_TROUBLE = "send_trouble"  # the offer is not, or not surely, at the market
 

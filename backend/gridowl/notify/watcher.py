@@ -6,7 +6,7 @@ not hold up a job, and a job every half minute would bury the history of the oth
 import logging
 import threading
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -20,6 +20,7 @@ from gridowl.notify import events, service
 from gridowl.settings import Settings
 
 log = logging.getLogger(__name__)
+SETTLED = timedelta(minutes=10)  # by then the scheduler has made up for a stop
 
 
 class Watcher:
@@ -32,6 +33,7 @@ class Watcher:
     ) -> None:
         self._factory = factory
         self._settings = settings
+        self._started: datetime | None = None
         self._notifier = connectors.notifier(settings)
         self._clock = clock
         self._interval = interval
@@ -60,6 +62,7 @@ class Watcher:
     def look(self) -> None:
         """One round over every organization; trouble with one does not hide the others."""
         now = self._clock()
+        started = self._started = self._started or now
         with self._factory() as session:
             active = session.scalars(select(Organization.id).where(Organization.active)).all()
         for organization_id in active:
@@ -67,7 +70,9 @@ class Watcher:
                 try:
                     found = events.current(session, organization_id, now)
                     if organization_id == host_organization_id(session):
-                        found += events.of_installation(self._settings, now)
+                        found += events.of_installation(session, self._settings, now)
+                    if now - started > SETTLED:
+                        found += events.of_jobs(session, organization_id, now)
                     by_mail = self._notifier is not None
                     service.record(session, organization_id, found, now, by_mail)
                 except Exception:

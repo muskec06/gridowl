@@ -23,6 +23,7 @@ from gridowl.settings import Settings
 CATCH_UP = timedelta(hours=6)  # after a stop, a missed run this old is still made
 MAX_BACKFILL_DAYS = 400
 LOG_LINES = 300
+WAITS, RUNS = timedelta(minutes=30), timedelta(hours=3)  # longer is not normal
 
 
 def ensure_jobs(session: Session, kinds: Mapping[str, JobKind], now: datetime) -> None:
@@ -115,6 +116,23 @@ def failed_kinds(session: Session, organization_id: int, since: datetime) -> lis
         .order_by(Job.kind)
     )
     return list(session.scalars(query))
+
+
+def late_kinds(session: Session, organization_id: int, now: datetime) -> list[str]:
+    """Kinds of job whose last planned run was not made, waits for long or does not end."""
+    found: list[str] = []
+    jobs = select(Job).where(Job.organization_id == organization_id, Job.enabled)
+    for job in session.scalars(jobs.order_by(Job.kind)):
+        planned = schedule.latest(job.schedule, now - WAITS)
+        if planned < job.updated_at:
+            continue  # belongs to an older schedule
+        run = session.scalar(
+            select(JobRun).where(JobRun.job_id == job.id, JobRun.planned_for == planned)
+        )
+        stuck = run and run.state is RunState.RUNNING and (run.started_at or now) < now - RUNS
+        if run is None or run.state is RunState.QUEUED or stuck:
+            found.append(job.kind)
+    return found
 
 
 def claim(session: Session, now: datetime) -> int | None:

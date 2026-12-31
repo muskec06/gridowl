@@ -23,6 +23,9 @@ const LOOK: Record<Kind, { icon: typeof Clock; colour: string }> = {
   settlement_changed: { icon: Clock, colour: "text-wait" },
   invoice_due: { icon: Clock, colour: "text-wait" },
   collateral_short: { icon: CircleAlert, colour: "text-fail" },
+  job_late: { icon: CircleAlert, colour: "text-fail" },
+  source_silent: { icon: CircleAlert, colour: "text-fail" },
+  disk_full: { icon: CircleAlert, colour: "text-fail" },
   backup_late: { icon: CircleAlert, colour: "text-fail" },
 };
 
@@ -46,6 +49,11 @@ export function placeOf({ kind, data }: Notification): string {
     case "invoice_due":
     case "collateral_short":
       return "/payments";
+    case "job_late":
+      return "/jobs";
+    case "source_silent":
+      return data.source ? "/settings?tab=system" : "/settings?tab=connections";
+    case "disk_full":
     case "backup_late":
       return "/settings?tab=system";
     case "send_trouble":
@@ -57,6 +65,8 @@ export function placeOf({ kind, data }: Notification): string {
 
 function detail({ data }: Notification, t: Translate, locale: "tr" | "en"): string {
   if (data.count !== undefined) return t("notify.meters", { count: data.count });
+  if (data.jobs !== undefined) return t("notify.jobs", { count: data.jobs });
+  if (data.source) return t(`system.source.${data.source}` as MessageKey);
   if (data.job) {
     const key = `job.${data.job}`;
     return key in en ? t(key as MessageKey) : data.job;

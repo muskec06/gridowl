@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from gridowl.backup import service as backup
+from gridowl.connectors import service as connectors
 from gridowl.core.time import day_start, market_day_period
 from gridowl.forecast import service as forecast
 from gridowl.forecast.models import Method
@@ -25,6 +26,7 @@ from gridowl.offers import today as loop
 from gridowl.schedules import service as schedules
 from gridowl.settings import Settings
 from gridowl.settlement import service as settlement
+from gridowl.system import service as system
 
 NEAR = timedelta(hours=1)  # before a target time, as the page "Today" shows it
 
@@ -96,6 +98,9 @@ def current(session: Session, organization_id: int, now: datetime) -> list[Event
         if count:
             found.append(Event(Kind.READINGS_LATE, "meters", {"count": count}))
 
+    for row in connectors.silent(session, organization_id, now):
+        found.append(Event(Kind.SOURCE_SILENT, f"connection {row.id}", {"unit": row.name}))
+
     found += [
         Event(Kind.JOB_FAILED, kind, {"job": kind})
         for kind in jobs.failed_kinds(session, organization_id, day_start(today))
@@ -103,8 +108,21 @@ def current(session: Session, organization_id: int, now: datetime) -> list[Event
     return found
 
 
-def of_installation(settings: Settings, now: datetime) -> list[Event]:
+def of_installation(session: Session, settings: Settings, now: datetime) -> list[Event]:
     """For the admins of the organization that runs the installation."""
+    found = [
+        Event(Kind.SOURCE_SILENT, f"source {row.name}", {"source": row.name}, admins_only=True)
+        for row in system.sources(session, settings, now)
+        if row.silent
+    ]
+    if any(disk.tight for disk in system.disks(settings)):
+        found.append(Event(Kind.DISK_FULL, "disk", {}, admins_only=True))
     if backup.late(settings, now):
-        return [Event(Kind.BACKUP_LATE, "backup", {}, admins_only=True)]
-    return []
+        found.append(Event(Kind.BACKUP_LATE, "backup", {}, admins_only=True))
+    return found
+
+
+def of_jobs(session: Session, organization_id: int, now: datetime) -> list[Event]:
+    """Apart from `current`: right after a start the missed runs are still being made up for."""
+    kinds = jobs.late_kinds(session, organization_id, now)
+    return [Event(Kind.JOB_LATE, "jobs", {"jobs": len(kinds)})] if kinds else []

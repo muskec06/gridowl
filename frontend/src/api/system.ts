@@ -11,6 +11,31 @@ export interface Backups {
   backups: { at: string; size: number }[];
 }
 
+export interface System {
+  version: string;
+  started_at: string;
+  parts: Record<string, boolean>;
+  mail: boolean;
+  disks: { total: number; free: number; tight: boolean }[];
+  sources: { name: "ptf" | "smf" | "weather"; on: boolean; newest: string | null; silent: boolean }[];
+  /** Counts only: what another company does is not shown. */
+  organizations: {
+    id: number;
+    name: string;
+    active: boolean;
+    failed_jobs: number;
+    late_jobs: number;
+    silent_connections: number;
+  }[];
+}
+
+export const useSystem = () =>
+  useQuery({
+    queryKey: ["system"],
+    queryFn: () => api<System>("/system"),
+    refetchInterval: 60_000,
+  });
+
 const BACKUPS = ["backups"];
 
 export const useBackups = () =>

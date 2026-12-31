@@ -118,3 +118,8 @@ def status(session: Session, sites: Sequence[Site]) -> list[SiteWeather]:
 def first_actual(session: Session, site_id: int) -> datetime | None:
     w = WeatherActual
     return session.scalar(select(func.min(w.hour)).where(w.site_id == site_id))
+
+
+def newest_issue(session: Session) -> datetime | None:
+    """When the newest forecast of any site was issued."""
+    return session.scalar(select(func.max(WeatherForecast.issued_at)))

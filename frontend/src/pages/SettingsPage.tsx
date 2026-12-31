@@ -19,7 +19,7 @@ import { Sites } from "@/masterData/Sites";
 import { COLLECTIONS } from "@/masterData/collections";
 import { Choices } from "@/notify/Choices";
 import { usePreferences } from "@/preferences";
-import { BackupCard } from "@/system/BackupCard";
+import { SystemState } from "@/system/SystemState";
 import { Card, Page } from "@/shell/Page";
 
 function Users() {
@@ -83,7 +83,7 @@ export function SettingsPage() {
           <Users />
         </Card>
       ) : tab === "system" ? (
-        <BackupCard />
+        <SystemState />
       ) : tab === "connections" ? (
         <Connections canEdit={admin} />
       ) : tab === "notifications" ? (

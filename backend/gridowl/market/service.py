@@ -196,3 +196,8 @@ def market_day(session: Session, day: date) -> MarketDay:
 def is_empty(session: Session, series: Series) -> bool:
     query = select(func.min(MarketValue.hour)).where(MarketValue.series == series)
     return session.scalar(query) is None
+
+
+def newest(session: Session, series: Series) -> datetime | None:
+    """The newest hour that has a value."""
+    return session.scalar(select(func.max(MarketValue.hour)).where(MarketValue.series == series))
