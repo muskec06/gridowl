@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-9/02-dates-signs-menu.md
+**Next step:** docs/steps/phase-9/03-phone.md
 **Report counter:** 0/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-8-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md), 8 (docs/history/phase-8.md)
@@ -13,7 +13,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | State |
 | --- | --- | --- |
 | 01 Market parameters and price limits | docs/steps/phase-9/01-market-parameters.md | done |
-| 02 Dates, signs and menu | docs/steps/phase-9/02-dates-signs-menu.md | pending |
+| 02 Dates, signs and menu | docs/steps/phase-9/02-dates-signs-menu.md | done |
 | 03 Phone | docs/steps/phase-9/03-phone.md | pending |
 | 04 Charge for leaving the schedule (KÜPST) | docs/steps/phase-9/04-schedule-deviation.md | pending |
 | 05 Second factor at sign-in | docs/steps/phase-9/05-second-factor.md | pending |
@@ -28,13 +28,6 @@ test hosts, a server whose IP both accept. They go before any other step once th
 
 ## Handoff notes (last 3)
 
-### phase-8/05-second-organization — done (2d159d2)
-- What exists: `core/people.py` (`create_organization`, `add_person`, `invite_again`, `change_person`, `choose_password`), `python -m gridowl.organizations`, `/api/users` writes, `/api/welcome`, `offers/first_steps.py`, `account/People.tsx`, `account/FirstSteps.tsx`, `pages/WelcomePage.tsx`; `jobs.claim` is fair between organizations.
-- Next step will use: `deploy/compose.yaml`, `scripts/image_check.sh`, `python -m gridowl.backup`, `python -m gridowl.organizations`.
-- Run: `cd backend && uv run pytest -q gridowl/offers/tests/test_two_organizations.py`
-- Decision: D-086, D-087.
-- Open/problem: the link is handed over by the admin; gridowl does not mail it.
-
 ### phase-8/06-installation-guide-gate — done (26b827f)
 - What exists: `docs/install.md`, `scripts/guide_check.sh` (`--built`, `--browser`), `frontend/guide/first-offer.spec.ts`, `frontend/playwright.guide.ts`, `organizations link EMAIL`.
 - Next step will use: `docs/install.md` sections 2 to 5 on the owner's server, section 9 for each connection.
@@ -48,6 +41,14 @@ test hosts, a server whose IP both accept. They go before any other step once th
 - Run: `cd backend && uv run pytest -q gridowl/market gridowl/offers`
 - Decision: D-091, D-092.
 - Open/problem: a decision learned about late cannot be entered for days already past; those come with an update. The lowest price 0 is assumed. When the regulator changes the limit and nobody has entered it, sending is refused and the file has the old one.
+
+### phase-9/02-dates-signs-menu — done (d3cd9e4)
+- What exists: `components/DateField.tsx` (`DateField`, `FormDate`) with `Calendar.tsx` and `lib/dayText.ts`; `components/Signed.tsx` (money, gap, imbalance); `meta.sign` of a DataTable column names the sign in the exported heading; `shell/nav.ts` `GROUPS`
+- `GET /offers/nearest`; first steps fold (localStorage); a plant without readings says it in a sentence; a failed connection is named in the top bar
+- Next step will use: `Sidebar`, `TopBar`, `Page`, `Card`, `Drawer`
+- Run: `cd frontend; npx playwright test --trace off dates imbalance settlement`
+- Decision: D-093 own date field, D-094 words instead of signs
+- Open/problem: the name of a failed connection in the top bar has no browser test
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.

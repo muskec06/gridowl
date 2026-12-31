@@ -38,3 +38,10 @@
 - Run: `cd backend && uv run pytest -q gridowl/core/tests/test_access.py`
 - Decision: D-083, D-084, D-085.
 - Open/problem: a person who forgot the password needs an admin (step 05); no second factor yet.
+
+### phase-8/05-second-organization — done (2d159d2)
+- What exists: `core/people.py` (`create_organization`, `add_person`, `invite_again`, `change_person`, `choose_password`), `python -m gridowl.organizations`, `/api/users` writes, `/api/welcome`, `offers/first_steps.py`, `account/People.tsx`, `account/FirstSteps.tsx`, `pages/WelcomePage.tsx`; `jobs.claim` is fair between organizations.
+- Next step will use: `deploy/compose.yaml`, `scripts/image_check.sh`, `python -m gridowl.backup`, `python -m gridowl.organizations`.
+- Run: `cd backend && uv run pytest -q gridowl/offers/tests/test_two_organizations.py`
+- Decision: D-086, D-087.
+- Open/problem: the link is handed over by the admin; gridowl does not mail it.
