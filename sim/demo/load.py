@@ -7,7 +7,7 @@ running. Can be repeated; only newer readings are stored.
 """
 
 import sys
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 from sqlalchemy import select
@@ -37,7 +37,7 @@ def main(folder: Path) -> None:
     with make_session_factory(make_engine(settings.database_url))() as session:
         admin = session.scalars(select(User).where(User.role == Role.ADMIN).limit(1)).one()
         reports = import_workbooks(session, files, admin, now, confirm=True)
-        months = [date(r.year, r.month, 1) for r in reports if r.year and r.month]
+        months = [r.first for r in reports if r.first]
         first = min(months, default=today - timedelta(days=60))
         fetched = 0
         filled = 0

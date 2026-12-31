@@ -83,10 +83,10 @@ function Month({ partyId, day }: { partyId: number; day: string }) {
   if (days.every((row) => row.hours === 0)) {
     return (
       <div className="space-y-4">
-      <Card>
-        <EmptyState icon={Scale} title={t("imbalance.none")} text={t("imbalance.noneHint")} />
-        <DayTable rows={days} onPick={setDay} />
-      </Card>
+        <Card>
+          <EmptyState icon={Scale} title={t("imbalance.none")} text={t("imbalance.noneHint")} />
+          <DayTable rows={days} onPick={setDay} />
+        </Card>
         <Deviation partyId={partyId} day={day} />
       </div>
     );

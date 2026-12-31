@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 # Copyright (C) 2026 Mustafa Keceli
-from datetime import UTC, date, datetime
+import json
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gridowl.conftest import SignIn
+from gridowl.connectors.tests.test_meter_layout import workbook
 from gridowl.core.models import AuditLog, Role
 from gridowl.core.time import day_start
 from gridowl.metering import readings
@@ -92,7 +95,7 @@ def test_problems_do_not_stop_the_other_files(
     assert [f["problem"] for f in answer["files"]] == [
         None,
         "repeated_file",
-        "file_name",
+        "not_a_workbook",
         "unknown_meter",
         "not_a_workbook",
     ]
@@ -103,3 +106,94 @@ def test_viewer_cannot_import(client: TestClient, sign_in: SignIn) -> None:
     sign_in(Role.VIEWER)
     response = client.post("/api/imports/meter-excel", files=[("files", ("a.xlsx", b""))])
     assert response.status_code == 403
+
+
+HEADER = ["Tarih", "Tüketim (kWh)"]
+SPEC: dict[str, Any] = {
+    "header_row": 1,
+    "time": {"index": 0, "name": "Tarih"},
+    "consumption": {"index": 1, "name": "Tüketim (kWh)"},
+    "meter_from": "file_name",
+    "unit": "kWh",
+    "minutes": 60,
+    "clock": "start",
+}
+
+
+def _portal_file(name: str, *values: float | None, day: int = 2) -> tuple[str, bytes]:
+    rows = [[f"{day:02d}.05.2025 {hour:02d}:00", v] for hour, v in enumerate(values)]
+    return name, workbook(HEADER, *rows)
+
+
+def _send(client: TestClient, *files: tuple[str, bytes], confirm: bool = False, **form: Any) -> Any:
+    answer = client.post(
+        f"/api/imports/meter-excel?confirm={confirm}",
+        files=[("files", file) for file in files],
+        data={name: json.dumps(value) for name, value in form.items()},
+    )
+    assert answer.status_code == 200, answer.text
+    return answer.json()["files"]
+
+
+def test_a_described_layout(
+    client: TestClient, session: Session, sign_in: SignIn, settings: Settings
+) -> None:
+    user = sign_in(Role.OPERATOR)
+    seed_master_data(session, user, settings)
+    number = consumption.METERS[0].meter_id
+    file = _portal_file(f"rapor {number} mayis.xlsx", 10, 0, None, 30)
+    assert _send(client, file)[0]["problem"] == "unknown_layout"
+    seen = client.post("/api/imports/inspect", files={"file": file}).json()
+    assert seen["sheets"]["Sayfa1"][1] == ["02.05.2025 00:00", "10"]
+    assert (seen["draft"]["time"], seen["draft"]["consumption"]) == (0, 1)
+    [tried] = _send(client, file, layout=SPEC)
+    assert (tried["problem"], tried["new"], tried["incomplete"]) == (None, 3, 1)
+    refused = client.post(
+        "/api/imports/meter-excel?confirm=true",
+        files=[("files", file)],
+        data={"layout": json.dumps(SPEC)},
+    )
+    assert refused.json()["code"] == "layout_not_saved"
+
+    body = {"name": "Portal A", "spec": SPEC}
+    created = client.post("/api/import-layouts", json=body)
+    assert created.status_code == 201, created.text
+    [stored] = _send(client, file, confirm=True)
+    assert (stored["layout"], stored["external_id"], stored["new"]) == ("Portal A", number, 3)
+    assert (stored["first"], stored["last"], stored["total_mwh"]) == (
+        "2025-05-02",
+        "2025-05-02",
+        pytest.approx(0.04),
+    )
+    start = day_start(date(2025, 5, 2))
+    rows = readings.values(session, stored["meter_id"], start, start + timedelta(hours=4))
+    real = {(v.hour - start) // timedelta(hours=1) for v in rows if v.quality.is_real}
+    assert real == {0, 1, 3}  # a written 0 is a reading, an empty cell is none
+    copy = (f"kopya {number}.xlsx", file[1])
+    assert [f["problem"] for f in _send(client, file, copy)] == [None, "repeated_file"]
+
+    [layout] = client.get("/api/import-layouts").json()
+    assert client.delete(f"/api/import-layouts/{layout['id']}").status_code == 204
+    assert _send(client, file)[0]["problem"] == "unknown_layout"
+
+
+def test_a_person_says_which_meter(
+    client: TestClient, session: Session, sign_in: SignIn, settings: Settings
+) -> None:
+    user = sign_in(Role.OPERATOR)
+    seed_master_data(session, user, settings)
+    spec = SPEC | {"meter_from": "choice"}
+    assert client.post("/api/import-layouts", json={"name": "B", "spec": spec}).status_code == 201
+    file = _portal_file("rapor.xlsx", 1, 2)
+    assert _send(client, file)[0]["problem"] == "choose_meter"
+    meter = session.scalars(select(Meter)).first()
+    assert meter
+    assert _send(client, file, meters={"rapor.xlsx": meter.id})[0]["meter_id"] == meter.id
+    assert _send(client, file, meters={"rapor.xlsx": 9999})[0]["problem"] == "choose_meter"
+
+
+def test_a_layout_that_says_too_little(client: TestClient, sign_in: SignIn) -> None:
+    sign_in(Role.OPERATOR)
+    for change in ({"consumption": None}, {"meter_from": "column"}, {"clock": "number"}):
+        body = {"name": "X", "spec": SPEC | change}
+        assert client.post("/api/import-layouts", json=body).status_code == 422, change

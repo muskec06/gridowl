@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from gridowl.connectors.base import ParticipantRole
+from gridowl.connectors.meter_layout import Clock, Layout, MeterFrom
 from gridowl.metering.models import Direction, LicenseType, ReadingSource, Technology
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -180,18 +181,54 @@ class FileReportOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     file_name: str
+    layout: str | None
     problem: str | None
     problem_row: int | None
     external_id: str | None
     meter_id: int | None
     meter_name: str | None
-    year: int | None
-    month: int | None
+    first: date | None
+    last: date | None
     new: int
     changed: int
     unchanged: int
     not_arrived: int
+    incomplete: int
     total_mwh: float
+
+
+class LayoutIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    spec: Layout
+
+
+class LayoutOut(LayoutIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+
+class DraftOut(BaseModel):
+    """What the program takes the workbook for; columns by index."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    sheet: str | None
+    header_row: int
+    date: int | None
+    time: int | None
+    consumption: int | None
+    generation: int | None
+    meter: int | None
+    meter_from: MeterFrom
+    unit: str
+    minutes: int
+    clock: Clock
+
+
+class WorkbookOut(BaseModel):
+    sheets: dict[str, list[list[str]]]  # the first rows as text
+    draft: DraftOut
 
 
 class ImportOut(BaseModel):

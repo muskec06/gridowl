@@ -9,7 +9,7 @@ from calendar import monthrange
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Protocol
 
 from openpyxl import load_workbook
 
@@ -73,15 +73,19 @@ class ExcelHour:
         return self.consumption_kwh == 0 and self.generation_kwh == 0
 
 
-def _plain(text: object) -> str:
+def plain(text: object) -> str:
     """Lower case without Turkish letters; İ and I both become i."""
     lowered = str(text or "").strip().replace("İ", "i").replace("I", "i").lower()
     return lowered.translate(_TO_ASCII).replace("\u0307", "")
 
 
+def is_name(file_name: str) -> bool:
+    return _NAME.match(file_name.strip()) is not None
+
+
 def parse_name(file_name: str) -> FileName:
     match = _NAME.match(file_name.strip())
-    month = _MONTH_NUMBER.get(_plain(match[1])) if match else None
+    month = _MONTH_NUMBER.get(plain(match[1])) if match else None
     if match is None or month is None:
         raise FileProblem("file_name")
     return FileName(int(match[2]), month, match[3])
@@ -103,7 +107,7 @@ def _sheet_rows(content: bytes) -> Iterator[tuple[Any, ...]]:
         book.close()
 
 
-def _number(value: object, row: int) -> float:
+def number_of(value: object, row: int) -> float:
     if value is None or value == "":
         return 0.0
     if isinstance(value, str):
@@ -123,7 +127,7 @@ def parse(content: bytes, name: FileName) -> list[ExcelHour]:
     """All hours of the file in time order, zeros included."""
     rows = _sheet_rows(content)
     header = next(rows, ())
-    columns = {_HEADERS[_plain(c)]: i for i, c in enumerate(header) if _plain(c) in _HEADERS}
+    columns = {_HEADERS[plain(c)]: i for i, c in enumerate(header) if plain(c) in _HEADERS}
     if not {"time", "date", "consumption"} <= columns.keys():
         raise FileProblem("missing_columns")
     last_day = monthrange(name.year, name.month)[1]
@@ -149,14 +153,21 @@ def parse(content: bytes, name: FileName) -> list[ExcelHour]:
         if hour in found:
             raise FileProblem("repeated_hour", number)
         found[hour] = ExcelHour(
-            hour, _number(cell("consumption"), number), _number(cell("generation"), number)
+            hour, number_of(cell("consumption"), number), number_of(cell("generation"), number)
         )
     if not found:
         raise FileProblem("no_rows")
     return [found[hour] for hour in sorted(found)]
 
 
-def arrived(hours: Sequence[ExcelHour], others: Sequence[Sequence[ExcelHour]]) -> list[ExcelHour]:
+class _Hour(Protocol):
+    @property
+    def hour(self) -> datetime: ...
+    @property
+    def is_zero(self) -> bool: ...
+
+
+def arrived[H: _Hour](hours: Sequence[H], others: Sequence[Sequence[H]]) -> list[H]:
     """Hours of a consumption meter that have been read.
 
     The portal shows 0 for an hour it has not read. So a 0 at the end, or while another meter

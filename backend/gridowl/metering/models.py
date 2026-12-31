@@ -4,8 +4,9 @@
 
 from datetime import date, datetime
 from enum import StrEnum
+from typing import Any
 
-from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, text
+from sqlalchemy import JSON, ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gridowl.connectors.base import ParticipantRole
@@ -89,6 +90,16 @@ class PortfolioMembership(OwnedRecord):
     acting_party_id: Mapped[int] = mapped_column(ForeignKey("party.id"))
     valid_from: Mapped[date]
     valid_to: Mapped[date | None]  # last day; None: still valid
+
+
+class ImportLayout(OwnedRecord):
+    """How the workbooks of a portal are written, described by a person."""
+
+    __tablename__ = "import_layout"
+    __table_args__ = (UniqueConstraint("organization_id", "name"),)
+
+    name: Mapped[str] = mapped_column(String(100))
+    spec: Mapped[dict[str, Any]] = mapped_column(JSON)  # connectors/meter_layout.py, Layout
 
 
 class Meter(OwnedRecord):

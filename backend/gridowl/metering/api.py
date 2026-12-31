@@ -5,8 +5,12 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, UploadFile, status
+from fastapi import APIRouter, Form, Query, Request, UploadFile, status
+from pydantic import Json
 
+from gridowl.connectors import meter_layout
+from gridowl.connectors.meter_excel import FileProblem
+from gridowl.connectors.meter_layout import Layout
 from gridowl.core import records
 from gridowl.core.auth import CurrentUser, OperatorUser
 from gridowl.core.db import SessionDep
@@ -16,6 +20,7 @@ from gridowl.metering import gaps, imports, readings, schemas, service
 from gridowl.metering import plants as plant_figures
 from gridowl.metering.models import (
     Direction,
+    ImportLayout,
     Meter,
     Party,
     Plant,
@@ -262,20 +267,66 @@ MAX_FILES = 100
 MAX_FILE_BYTES = 5_000_000
 
 
+def _content(file: UploadFile) -> bytes:
+    content = file.file.read(MAX_FILE_BYTES + 1)
+    if len(content) > MAX_FILE_BYTES:
+        raise Problem("file_too_large", "a file is too large", status=422, field="files")
+    return content
+
+
+@router.post("/imports/inspect")
+def inspect_workbook(
+    file: UploadFile, user: OperatorUser, session: SessionDep
+) -> schemas.WorkbookOut:
+    """The first rows of a workbook and what they look like, for describing its layout."""
+    try:
+        book = meter_layout.open_book(_content(file))
+    except FileProblem as problem:
+        raise Problem(problem.code, "the file cannot be read", status=422) from None
+    numbers = {m.external_id for m in records.list_own(session, Meter, user)}
+    draft = meter_layout.guess(book, file.filename or "", numbers)
+    return schemas.WorkbookOut(
+        sheets=meter_layout.shown(book), draft=schemas.DraftOut.model_validate(draft)
+    )
+
+
+@router.get("/import-layouts")
+def import_layouts(user: CurrentUser, session: SessionDep) -> list[schemas.LayoutOut]:
+    rows = records.list_own(session, ImportLayout, user)
+    return [schemas.LayoutOut.model_validate(row) for row in rows]
+
+
+@router.post("/import-layouts", status_code=CREATED)
+def create_import_layout(
+    data: schemas.LayoutIn, user: OperatorUser, session: SessionDep
+) -> schemas.LayoutOut:
+    return schemas.LayoutOut.model_validate(records.create(session, ImportLayout, data, user))
+
+
+@router.delete("/import-layouts/{row_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_import_layout(row_id: int, user: OperatorUser, session: SessionDep) -> None:
+    records.delete(session, ImportLayout, row_id, user)
+
+
 @router.post("/imports/meter-excel")
 def import_meter_excel(
-    files: list[UploadFile], user: OperatorUser, session: SessionDep, confirm: bool = False
+    files: list[UploadFile],
+    user: OperatorUser,
+    session: SessionDep,
+    confirm: bool = False,
+    layout: Annotated[Json[Layout] | None, Form()] = None,
+    meters: Annotated[Json[dict[str, int]] | None, Form()] = None,
 ) -> schemas.ImportOut:
-    """Preview of the files; the same files again with `confirm` are stored."""
+    """Preview of the files; the same files again with `confirm` are stored. A `layout` is one
+    that is being described: it is tried, not stored. `meters`: file name to id of the meter."""
+    if layout and confirm:
+        raise Problem("layout_not_saved", "save the layout first")
     if len(files) > MAX_FILES:
         raise Problem("too_many_files", "too many files at once", status=422, field="files")
-    contents: list[tuple[str, bytes]] = []
-    for file in files:
-        content = file.file.read(MAX_FILE_BYTES + 1)
-        if len(content) > MAX_FILE_BYTES:
-            raise Problem("file_too_large", "a file is too large", status=422, field="files")
-        contents.append((file.filename or "", content))
-    reports = imports.import_workbooks(session, contents, user, utc_now(), confirm=confirm)
+    contents = [(file.filename or "", _content(file)) for file in files]
+    reports = imports.import_workbooks(
+        session, contents, user, utc_now(), confirm=confirm, trial=layout, chosen=meters
+    )
     return schemas.ImportOut(
         stored=confirm, files=[schemas.FileReportOut.model_validate(r) for r in reports]
     )

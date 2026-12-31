@@ -21,6 +21,7 @@ from gridowl.generation.models import Outage, OutageReason, Plan, PlanHour, Plan
 from gridowl.jobs.models import Job, JobRun, RunState
 from gridowl.metering.models import (
     Direction,
+    ImportLayout,
     LicenseType,
     Meter,
     Party,
@@ -41,7 +42,7 @@ SIGNED_IN = """
 GET /me, POST /me/second-factor, POST /me/second-factor/confirm,
 POST /me/second-factor/recovery-codes, POST /me/second-factor/off,
 POST /me/password, POST /me/sign-out-everywhere, POST /export/xlsx,
-GET /parties, GET /sites, GET /settlement-units, GET /memberships,
+GET /import-layouts, GET /parties, GET /sites, GET /settlement-units, GET /memberships,
 GET /meters, GET /meters/status, GET /meters/{row_id}, GET /meters/{row_id}/readings,
 GET /plants, GET /plants/status, GET /plants/{row_id}/readings, GET /plants/{row_id}/availability,
 GET /plants/{row_id}/income, GET /readings/total, GET /readings/rate, GET /connector-accounts,
@@ -63,6 +64,7 @@ POST /parties, PUT /parties/{row_id}, POST /sites, PUT /sites/{row_id},
 POST /settlement-units, PUT /settlement-units/{row_id}, POST /memberships,
 PUT /memberships/{row_id}, POST /meters, PUT /meters/{row_id}, POST /plants,
 PUT /plants/{row_id}, POST /meters/{row_id}/sync, POST /imports/meter-excel,
+POST /imports/inspect, POST /import-layouts, DELETE /import-layouts/{row_id},
 POST /connector-accounts/{row_id}/test, PUT /holidays/{day}, DELETE /holidays/{day},
 POST /forecast/models/{model_id}/activate, POST /forecast/runs, PUT /offer-settings,
 POST /offers, PUT /offers/{offer_id}, POST /offers/{offer_id}/approve,
@@ -193,6 +195,7 @@ def _world(session: Session, name: str) -> tuple[Organization, World]:
             **own,
         ),
     )
+    add("layout", ImportLayout(name=name, spec=LAYOUT, **own))
     plant = add(
         "plant",
         PlantRow(
@@ -270,6 +273,15 @@ def _world(session: Session, name: str) -> tuple[Organization, World]:
     return organization, ids
 
 
+LAYOUT = {
+    "header_row": 1,
+    "time": {"index": 0, "name": "T"},
+    "consumption": {"index": 1, "name": "C"},
+    "meter_from": "choice",
+    "unit": "kWh",
+    "minutes": 60,
+    "clock": "start",
+}
 # which record an id in an address or a body means
 NAMED = {
     "party_id": "party",
@@ -295,6 +307,7 @@ COLLECTION = {
     "plans": "plan",
     "jobs": "job",
     "offers": "offer",
+    "import-layouts": "layout",
 }
 OPTIONAL = {"site_id", "meter_id", "connector_account_id", "settlement_unit_id", "party_id"}
 # what is said of a record that does not exist, when it is not the one in the address
@@ -329,6 +342,7 @@ VALUES: dict[str, Any] = {
     "enabled": True,
     "offer_ids": [1],  # compared with the approved ones, never looked up
     "seen": "",
+    "spec": LAYOUT,
     "total_mwh": 0,
 }
 

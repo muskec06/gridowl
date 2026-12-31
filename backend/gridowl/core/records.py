@@ -85,6 +85,13 @@ def create[T: OwnedRecord](session: Session, model: type[T], data: BaseModel, us
     return row
 
 
+def delete[T: OwnedRecord](session: Session, model: type[T], row_id: int, user: User) -> None:
+    row = get_own(session, model, row_id, user)
+    audit.record(session, "delete", model.__tablename__, row.id, user=user, before=snapshot(row))
+    session.delete(row)
+    session.commit()
+
+
 def update[T: OwnedRecord](
     session: Session, model: type[T], row_id: int, data: BaseModel, user: User
 ) -> T:
