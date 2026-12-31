@@ -22,6 +22,35 @@ const Num = ({ children }: { children: ReactNode }) => (
   <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums">{children}</td>
 );
 
+/** The charge for leaving the schedule, beside the invoice. */
+export function DeviationLine({ charge }: { charge: NonNullable<MonthReport["deviation"]> }) {
+  const { t, locale } = usePreferences();
+  return (
+    <div className="flex flex-wrap gap-x-8 gap-y-2 px-4 py-3 tabular-nums">
+      <span>
+        <span className="text-muted">{t("deviation.computed")}: </span>
+        <Signed value={charge.amount} unit="TRY" />
+      </span>
+      <span>
+        <span className="text-muted">{t("deviation.invoiced")}: </span>
+        {charge.invoiced === null ? (
+          t("deviation.notInvoiced")
+        ) : (
+          <Signed value={charge.invoiced} unit="TRY" />
+        )}
+      </span>
+      <span className="text-muted">
+        {t("deviation.monthNote", {
+          count: charge.outside_hours,
+          mwh: formatNumber(charge.outside_mwh, locale),
+          hours: charge.hours,
+          all: charge.hours_expected,
+        })}
+      </span>
+    </div>
+  );
+}
+
 /** The own calculation line by line, beside the settlement where there is one. */
 export function TotalsTable({ report }: { report: MonthReport }) {
   const { t, locale } = usePreferences();

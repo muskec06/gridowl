@@ -15,6 +15,7 @@ import { Signed } from "@/components/Signed";
 import { SkeletonRows } from "@/components/Skeleton";
 import { StatCard } from "@/components/StatCard";
 import { DayHours } from "@/imbalance/DayHours";
+import { Deviation } from "@/imbalance/Deviation";
 import { DayTable } from "@/imbalance/DayTable";
 import { settledDay, share, sumOf } from "@/imbalance/sums";
 import { addDays, marketToday, useDeliveryDay } from "@/lib/day";
@@ -81,16 +82,20 @@ function Month({ partyId, day }: { partyId: number; day: string }) {
   const days = query.data;
   if (days.every((row) => row.hours === 0)) {
     return (
+      <div className="space-y-4">
       <Card>
         <EmptyState icon={Scale} title={t("imbalance.none")} text={t("imbalance.noneHint")} />
         <DayTable rows={days} onPick={setDay} />
       </Card>
+        <Deviation partyId={partyId} day={day} />
+      </div>
     );
   }
   return (
     <div className={`space-y-4 ${query.isPlaceholderData ? "opacity-60" : ""}`}>
       <Cards days={days} />
       <DayHours partyId={partyId} day={day} />
+      <Deviation partyId={partyId} day={day} />
       <Card>
         <BarStrip
           caption={`${t("imbalance.cost")} (TRY)`}

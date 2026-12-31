@@ -20,7 +20,7 @@ from gridowl.core.export import XLSX
 from gridowl.core.models import User
 from gridowl.core.time import utc_now
 from gridowl.metering.models import Direction, Meter, Party
-from gridowl.settlement import comparison, imbalance, payments, report, report_file
+from gridowl.settlement import comparison, deviation, imbalance, payments, report, report_file
 from gridowl.settlement.models import Settlement
 
 router = APIRouter(prefix="/settlement", tags=["settlement"])
@@ -207,6 +207,60 @@ def imbalance_day(
     ]
 
 
+class DeviationHourOut(_Out):
+    hour: datetime
+    planned_mwh: float
+    instructed_mwh: float
+    metered_mwh: float | None
+    tolerated_mwh: float
+    outside_mwh: float | None
+    amount: float | None
+    provisional: bool
+
+
+class DeviationDayOut(BaseModel):
+    """A unit's day. Sums over the hours with a schedule and energy; money to pay is negative."""
+
+    unit_id: int
+    unit: str
+    direction: Direction
+    day: date
+    planned: bool
+    at_tpys: bool
+    hours: int
+    outside_hours: int
+    outside_mwh: float
+    amount: float | None  # None while a price of an hour outside is missing
+    outside: list[DeviationHourOut]
+
+
+@router.get("/deviation/month")
+def deviation_month(
+    party_id: int, day: date, user: CurrentUser, session: SessionDep
+) -> list[DeviationDayOut]:
+    """Units that pay for leaving their schedule: the days of the month up to the day."""
+    party = records.get_own(session, Party, party_id, user)
+    answer: list[DeviationDayOut] = []
+    for row in deviation.of_days(session, party, day.replace(day=1), day):
+        amounts = [hour.amount for hour in row.outside if hour.amount is not None]
+        answer.append(
+            DeviationDayOut(
+                unit_id=row.unit.id,
+                unit=row.unit.name,
+                direction=row.unit.direction,
+                day=row.day,
+                planned=row.planned,
+                at_tpys=row.at_tpys,
+                hours=len(row.known),
+                outside_hours=len(row.outside),
+                outside_mwh=sum(hour.outside_mwh or 0.0 for hour in row.outside),
+                amount=sum(amounts) if len(amounts) == len(row.outside) else None,
+                outside=[DeviationHourOut.model_validate(hour) for hour in row.outside],
+            )
+        )
+    return answer
+
+
 class UnitMonthOut(_Out):
     name: str
     direction: Direction
@@ -246,6 +300,15 @@ class SettledOut(_Out):
     parts: PartsOut
 
 
+class DeviationMonthOut(_Out):
+    hours: int
+    hours_expected: int
+    outside_hours: int
+    outside_mwh: float
+    amount: float | None
+    invoiced: float | None
+
+
 class ReportOut(_Out):
     hours_expected: int
     units: list[UnitMonthOut]
@@ -253,6 +316,7 @@ class ReportOut(_Out):
     cost: float
     reasons: dict[report.Reason, int]
     settled: SettledOut | None
+    deviation: DeviationMonthOut | None
 
 
 @router.get("/report")

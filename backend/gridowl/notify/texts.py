@@ -21,6 +21,7 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.NOTICE_TROUBLE: "TPYS bildirimi tamamlanmadı",
         Kind.EAK_OUTDATED: "TPYS'deki EAK güncel değil",
         Kind.SETTLEMENT_CHANGED: "Onaylı sayaç verileri değişti",
+        Kind.LEFT_SCHEDULE: "Plandan sapma tolerans dışında",
         Kind.INVOICE_DUE: "Fatura vadesi yaklaştı",
         Kind.COLLATERAL_SHORT: "Teminat eksik",
         Kind.JOB_LATE: "Görevler zamanında çalışmadı",
@@ -38,6 +39,7 @@ TITLES: dict[Locale, dict[Kind, str]] = {
         Kind.NOTICE_TROUBLE: "The TPYS notice was not sent properly",
         Kind.EAK_OUTDATED: "The EAK at TPYS is out of date",
         Kind.SETTLEMENT_CHANGED: "Approved meter data changed",
+        Kind.LEFT_SCHEDULE: "The schedule was left",
         Kind.INVOICE_DUE: "An invoice is due",
         Kind.COLLATERAL_SHORT: "Collateral is short",
         Kind.JOB_LATE: "Jobs did not run on time",
@@ -60,6 +62,7 @@ LINES: dict[Locale, dict[Kind, str]] = {
         Kind.EAK_OUTDATED: "{unit}, teslim günü {day}: emre amade güç, TPYS'ye bildirilenden "
         "farklı.",
         Kind.SETTLEMENT_CHANGED: "{unit}, {month}: EPYS'de yeni sürüm yayımlandı.",
+        Kind.LEFT_SCHEDULE: "{unit}, teslim günü {day}: KGÜP'ten sapma toleransı aştı.",
         Kind.INVOICE_DUE: "{unit}: ödenmemiş EPİAŞ faturası, son ödeme günü {day}.",
         Kind.COLLATERAL_SHORT: "{unit}: EPİAŞ'taki teminat gerekenin altında.",
         Kind.JOB_LATE: "Zamanında çalışmayan görev sayısı: {jobs}.",
@@ -80,6 +83,7 @@ LINES: dict[Locale, dict[Kind, str]] = {
         Kind.EAK_OUTDATED: "{unit}, delivery day {day}: the available power differs from what "
         "TPYS was told.",
         Kind.SETTLEMENT_CHANGED: "{unit}, {month}: a new version was published at EPYS.",
+        Kind.LEFT_SCHEDULE: "{unit}, delivery day {day}: further from the KGÜP than tolerated.",
         Kind.INVOICE_DUE: "{unit}: unpaid EPİAŞ invoice, due on {day}.",
         Kind.COLLATERAL_SHORT: "{unit}: the collateral at EPİAŞ is below what is required.",
         Kind.JOB_LATE: "Jobs that did not run on time: {jobs}.",

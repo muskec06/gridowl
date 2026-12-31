@@ -56,6 +56,16 @@ class ParameterKind(StrEnum):
     FEE = "fee"  # B, TRY/MWh: paid for a surplus when prices are below V
     SAME_WAY = "same_way"  # k and l for whoever worsens the state of the system, a share of 1
     OTHER_WAY = "other_way"  # the same for whoever does not
+    # the charge for leaving the schedule (KÜPST): what is free, as a share of the schedule,
+    TOLERANCE_CONSUMPTION = "tolerance_consumption"
+    TOLERANCE_SOLAR = "tolerance_solar"
+    TOLERANCE_OTHER = "tolerance_other"
+    TOLERANCE_UNLICENSED = "tolerance_unlicensed"
+    # and what the rest costs, as a share of the higher price
+    DEVIATION_CONSUMPTION = "deviation_consumption"
+    DEVIATION_LICENSED = "deviation_licensed"
+    DEVIATION_UNLICENSED = "deviation_unlicensed"
+    DEVIATION_FLOOR = "deviation_floor"  # TRY/MWh: the least that price counts
 
 
 class MarketParameter(Base):

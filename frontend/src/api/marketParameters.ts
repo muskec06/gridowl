@@ -11,6 +11,14 @@ export const PARAMETERS = [
   "fee",
   "same_way",
   "other_way",
+  "tolerance_consumption",
+  "tolerance_solar",
+  "tolerance_other",
+  "tolerance_unlicensed",
+  "deviation_consumption",
+  "deviation_licensed",
+  "deviation_unlicensed",
+  "deviation_floor",
 ] as const;
 export type ParameterKind = (typeof PARAMETERS)[number];
 

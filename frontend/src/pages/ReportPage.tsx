@@ -18,7 +18,7 @@ import { addDays, marketToday } from "@/lib/day";
 import { formatDateTime, formatMonth, formatNumber } from "@/lib/format";
 import { usePreferences } from "@/preferences";
 import { monthEnd, monthsBack } from "@/report/months";
-import { PartsTable, TotalsTable } from "@/report/Settled";
+import { DeviationLine, PartsTable, TotalsTable } from "@/report/Settled";
 import { UnitTable } from "@/report/UnitTable";
 import { Card, Page } from "@/shell/Page";
 
@@ -136,6 +136,12 @@ function Month({ partyId, period }: { partyId: number; period: string }) {
           )}
         </Card>
       </div>
+      {report.deviation && (
+        <Card>
+          <Heading>{t("deviation.title")}</Heading>
+          <DeviationLine charge={report.deviation} />
+        </Card>
+      )}
       <Card>
         <Heading>{t("report.units")}</Heading>
         <UnitTable units={report.units} />

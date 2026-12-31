@@ -23,7 +23,16 @@ from gridowl.market.models import MarketParameter
 from gridowl.market.models import ParameterKind as Kind
 
 IN_FORCE = date(2026, 1, 1)
-SHARES = (Kind.SAME_WAY, Kind.OTHER_WAY)
+NEW_CHARGE = date(2026, 11, 1)  # the invoice period after its publication on 2026-10-19
+AMOUNTS = (
+    Kind.DAY_AHEAD_MIN,
+    Kind.DAY_AHEAD_MAX,
+    Kind.BALANCING_MAX,
+    Kind.FLOOR,
+    Kind.FEE,
+    Kind.DEVIATION_FLOOR,
+)
+SHARES = tuple(kind for kind in Kind if kind not in AMOUNTS)
 
 
 @dataclass(frozen=True)
@@ -48,6 +57,14 @@ BUILT_IN = (
     Parameter(Kind.FEE, IN_FORCE, 100.0, "DUY 110"),
     Parameter(Kind.SAME_WAY, IN_FORCE, 0.06, "EPDK 14030"),
     Parameter(Kind.OTHER_WAY, IN_FORCE, 0.03, "EPDK 14030"),
+    Parameter(Kind.TOLERANCE_CONSUMPTION, date(2027, 1, 1), 0.30, "EPDK 14907"),
+    Parameter(Kind.TOLERANCE_SOLAR, NEW_CHARGE, 0.08, "EPDK 14907"),
+    Parameter(Kind.TOLERANCE_OTHER, NEW_CHARGE, 0.05, "EPDK 14907"),
+    Parameter(Kind.TOLERANCE_UNLICENSED, NEW_CHARGE, 0.25, "EPDK 14907"),
+    Parameter(Kind.DEVIATION_CONSUMPTION, date(2027, 1, 1), 0.01, "EPDK 14907"),
+    Parameter(Kind.DEVIATION_LICENSED, NEW_CHARGE, 0.05, "EPDK 14907"),
+    Parameter(Kind.DEVIATION_UNLICENSED, NEW_CHARGE, 0.01, "EPDK 14907"),
+    Parameter(Kind.DEVIATION_FLOOR, NEW_CHARGE, 750.0, "DUY 110"),
 )
 
 

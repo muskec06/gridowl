@@ -54,6 +54,28 @@ and `imbalance_price.py`; the numbers with their days are in `market/parameters.
 - AFL 4500 from 2026-04-04 (14459); from 2027-01-01 7500 day-ahead and 6000 balancing (15201).
   3400 before it, from press reports only.
 - ASSUMED: at two different limits the day-ahead one is meant; every instruction was carried out.
+- Read again on 2026-12-31 in the consolidated text of 2026-12-05: the formulas are unchanged; since
+  2026-10-19 the total to receive counts only positive amounts, negative ones go to the total to pay.
 - Not computed: bilateral contracts, intraday trades, sharing inside a balance group (article 111/5,
-  limit 4.9 % from 2027-01-01), the fee for leaving the schedule (KÜPST; decision 14907, for
-  consumption units of suppliers from 2027-01-01 according to press reports).
+  limit 4.9 % from 2027-01-01).
+
+## Charge for leaving the schedule, KÜPST (looked up 2026-12-31)
+Article 110 (3) and (4) of the regulation; board decision 14907 of 2026-09-24, Official Gazette 33405
+of 2026-10-19 (resmigazete.gov.tr/eskiler/2026/10/20261019-9.pdf, a scan, read as a picture).
+`settlement/deviation.py`.
+- Per unit and hour: expected = schedule after the intraday update (KUDÜP) + YAL − YAT + net
+  secondary reserve + limited frequency reserve; deviation = |supply − withdrawal − expected|; what
+  exceeds m × expected costs max(750, PTF, SMF) × n.
+- m: wind 0.15, solar 0.08, plants with storage 0.05, other licensed 0.05, unlicensed 0.20 at the
+  transmission and 0.25 at the distribution system, storage 0.20, consumption 0.30, but 0.75 for the
+  categories of incumbent suppliers in article 17 (2) a–ç.
+- n: licensed 0.05, or 0.08 from 30 (renewable) or 25 (other) reported faults a month; with storage
+  0.10; communities 0.05; unlicensed 0.02 at the transmission, 0.01 at the distribution system;
+  storage 0.02; consumption 0.01.
+- From the invoice period 2026-11, consumption from 2027-01-01. Before it decision 14029 held, whose
+  text was not read: no amount is shown.
+- ASSUMED: m × expected means its size where the schedule is negative; unlicensed plants are at the
+  distribution system; a supplier is not an incumbent one; fewer faults than the limit; of several
+  plants in a unit the largest is the main source.
+- Not known here: secondary and limited frequency reserve, an intraday update made outside gridowl.
+- The item on the invoice is found by its name, because the item codes of EPYS are not documented.

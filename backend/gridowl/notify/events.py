@@ -85,6 +85,11 @@ def current(session: Session, organization_id: int, now: datetime) -> list[Event
         }
         found.append(Event(Kind.SETTLEMENT_CHANGED, f"settlement {row.id}", about))
 
+    yesterday = today - timedelta(days=1)
+    for row in settlement.left_schedule(session, organization_id, yesterday):
+        about = {"unit": row.unit.name, "unit_id": row.unit.id, "day": yesterday.isoformat()}
+        found.append(Event(Kind.LEFT_SCHEDULE, f"schedule {row.unit.id} {yesterday}", about))
+
     for row in settlement.due(session, organization_id, today):
         about = {"unit": session.get_one(Party, row.party_id).name, "day": row.due_on.isoformat()}
         found.append(Event(Kind.INVOICE_DUE, f"invoice {row.id}", about))

@@ -14,6 +14,7 @@ from gridowl.settlement.models import CollateralState, SettlementInvoice
 
 SOON = timedelta(days=3)  # an invoice due on Monday is told on Friday
 KURUS = 0.005
+DEVIATION = ("KÜPST", "KUPST", "Programından Sapma", "Planından Sapma")
 
 
 def fetch_invoices(
@@ -94,6 +95,20 @@ def invoices(session: Session, organization_id: int) -> list[SettlementInvoice]:
     i = SettlementInvoice
     query = select(i).where(i.organization_id == organization_id)
     return list(session.scalars(query.order_by(i.issued_on.desc(), i.id.desc())))
+
+
+def deviation_charged(session: Session, party_id: int, period: date) -> float | None:
+    """What the invoices of the month hold for leaving the schedule, without VAT; None without
+    such an item. ASSUMED: it is known by its name, the codes are not documented."""
+    i = SettlementInvoice
+    rows = session.scalars(select(i).where(i.party_id == party_id, i.period == period))
+    amounts = [
+        float(item["amount"])
+        for row in rows
+        for item in row.items
+        if any(word in f"{item['code']} {item['name']}" for word in DEVIATION)
+    ]
+    return sum(amounts) if amounts else None
 
 
 def due(session: Session, organization_id: int, today: date) -> list[SettlementInvoice]:

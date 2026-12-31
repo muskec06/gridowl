@@ -16,7 +16,7 @@ from gridowl.metering import service as metering
 from gridowl.metering.models import Direction, Party
 from gridowl.offers import service as offers
 from gridowl.offers.lots import to_mwh
-from gridowl.settlement import comparison, imbalance
+from gridowl.settlement import comparison, deviation, imbalance
 from gridowl.settlement.imbalance import Hour
 from gridowl.settlement.models import SettledImbalance
 
@@ -95,6 +95,7 @@ class Report:
     reasons: dict[Reason, int]
     settled: Settled | None
     hours: list[Hour]
+    deviation: deviation.Month | None  # the charge for leaving the schedule; not in the totals
 
 
 def _computed(hours: Sequence[Hour]) -> Totals:
@@ -229,4 +230,5 @@ def of_month(session: Session, party: Party, period: date, now: datetime) -> Rep
         reasons={reason: count for reason, count in counts.items() if count > 0},
         settled=_settled(session, party, period, hours),
         hours=hours,
+        deviation=deviation.of_month(session, party, period, last),
     )

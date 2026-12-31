@@ -54,7 +54,6 @@ test hosts, a server whose IP both accept. They go before any other step once th
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
 
 ## Needed from the owner
-- Text of EPDK decision 14907 (step 9/04).
 - Make, model and protocol of the meters, analysers and inverters on site; the grid company's consent where the settlement meter's port is used (phase 10).
 - The repository is public and docs/forecasting.md holds summary figures of the own portfolio: make it private?
 - Font license: may the Inter font file (OFL-1.1) be shipped? Until then the system font is the fallback (D-020).

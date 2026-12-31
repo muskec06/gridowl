@@ -23,7 +23,8 @@ import { formatDay, formatNumber } from "@/lib/format";
 import { usePreferences } from "@/preferences";
 import { Card } from "@/shell/Page";
 
-const isShare = (kind: string) => kind === "same_way" || kind === "other_way";
+const isShare = (kind: string) =>
+  /_way$|^tolerance_|^deviation_/.test(kind) && kind !== "deviation_floor";
 
 function ParameterForm({ onClose }: { onClose: () => void }) {
   const { t } = usePreferences();

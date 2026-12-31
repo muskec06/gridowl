@@ -62,6 +62,12 @@ class Wanted:
 
 
 @dataclass(frozen=True)
+class Schedule:
+    megawatts: list[float]  # production positive, consumption negative
+    at_tpys: bool
+
+
+@dataclass(frozen=True)
 class Preview:
     wanted: Wanted
     held: tuple[Decimal, ...] | None
@@ -469,6 +475,15 @@ def outdated(session: Session, organization_id: int, day: date) -> list[Schedule
         ):
             found.append(row)
     return found
+
+
+def final(session: Session, unit: SettlementUnit, day: date) -> Schedule | None:
+    """The KGÜP that counts: what TPYS was seen to hold, else what was approved here."""
+    row = latest(session, unit, day, NoticeKind.SCHEDULE)
+    if row and row.state is SendState.CONFIRMED:
+        return Schedule(row.megawatts, at_tpys=True)
+    want = _wanted_now(session, unit, day, NoticeKind.SCHEDULE)
+    return Schedule(_floats(want.megawatts), at_tpys=False) if want else None
 
 
 def instructed(session: Session, unit: SettlementUnit, day: date) -> list[float]:

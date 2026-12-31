@@ -34,6 +34,8 @@ _WORDS: dict[Locale, dict[str, str]] = {
         "amount": "Dengesizlik tutarı (alınacak +, ödenecek −)",
         "result": "Toplam (alınacak +, ödenecek −)",
         "cost": "Kusursuz tahmine göre maliyet",
+        "deviation": "KÜPST, toplama dahil değil (ödenecek −)",
+        "outside": "KÜPST: tolerans dışı enerji",
         "by_trade": "Fark: eşleşen miktar",
         "by_metered": "Fark: sayaç verisi",
         "by_other": "Fark: burada bilinmeyen enerji",
@@ -91,6 +93,8 @@ _WORDS: dict[Locale, dict[str, str]] = {
         "amount": "Imbalance amount (to receive +, to pay −)",
         "result": "Total (to receive +, to pay −)",
         "cost": "Cost against a perfect forecast",
+        "deviation": "KÜPST, not in the total (to pay −)",
+        "outside": "KÜPST: energy outside the tolerance",
         "by_trade": "Difference: traded energy",
         "by_metered": "Difference: meter data",
         "by_other": "Difference: energy not known here",
@@ -153,6 +157,12 @@ def _summary(report: Report, party: str, period: date, say: dict[str, str]) -> S
         gap = None if theirs is None else theirs - value
         rows.append([say[name], unit, value, theirs, gap])
     rows.append([say["cost"], "TRY", report.cost, None, None])
+    if charge := report.deviation:
+        gap = None
+        if charge.invoiced is not None and charge.amount is not None:
+            gap = charge.invoiced - charge.amount
+        rows.append([say["outside"], "MWh", charge.outside_mwh, None, None])
+        rows.append([say["deviation"], "TRY", charge.amount, charge.invoiced, gap])
     if settled:
         parts = settled.parts
         for name, value in (

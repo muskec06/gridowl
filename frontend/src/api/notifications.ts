@@ -13,6 +13,7 @@ export const KINDS = [
   "notice_trouble",
   "eak_outdated",
   "settlement_changed",
+  "left_schedule",
   "invoice_due",
   "collateral_short",
   "job_late",

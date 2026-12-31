@@ -60,6 +60,17 @@ export interface MonthReport {
   /** Why the numbers may still change or are not whole: hours, or days for "running". */
   reasons: Partial<Record<Reason, number>>;
   settled: { version: string; published_at: string; totals: Totals; parts: Parts } | null;
+  /** The charge for leaving the schedule, not in the totals; null when no unit pays it. */
+  deviation: {
+    hours: number;
+    hours_expected: number;
+    outside_hours: number;
+    outside_mwh: number;
+    /** Null while a price is missing. */
+    amount: number | null;
+    /** What the invoices of the month say. */
+    invoiced: number | null;
+  } | null;
 }
 
 const address = (partyId: number, period: string) => `party_id=${partyId}&period=${period}`;
