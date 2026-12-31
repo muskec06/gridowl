@@ -27,6 +27,29 @@ class PasswordBody(BaseModel):
     new: str = Field(max_length=200)
 
 
+class PersonIn(BaseModel):
+    email: str = Field(max_length=254, pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")
+    name: str = Field(min_length=1, max_length=200)
+    role: Role
+
+
+class PersonChange(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    role: Role
+    active: bool
+
+
+class InvitationOut(BaseModel):
+    """The secret part of the link; it is shown once and cannot be read again."""
+
+    token: str
+
+
+class WelcomeBody(BaseModel):
+    token: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+
 class OrganizationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -44,6 +67,7 @@ class UserOut(BaseModel):
     role: Role
     locale: Locale
     active: bool
+    invited: bool
     created_at: datetime
 
 

@@ -3,6 +3,7 @@
 import { AlarmClock, CircleCheck, CircleDashed, Layers } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
+import { FirstSteps } from "@/account/FirstSteps";
 import { useMe } from "@/api/auth";
 import { useAccuracy } from "@/api/forecast";
 import { useJobs } from "@/api/jobs";
@@ -259,6 +260,7 @@ export function TodayPage() {
       subtitle={t("today.subtitle", { day: formatDay(day, locale) })}
       actions={canEdit && <DeadlinesButton />}
     >
+      <FirstSteps />
       {content}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {suppliers.map((unit) => (

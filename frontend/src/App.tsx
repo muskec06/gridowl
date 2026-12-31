@@ -22,6 +22,7 @@ import { SettingsPage } from "@/pages/SettingsPage";
 import { ImbalancePage } from "@/pages/ImbalancePage";
 import { SettlementPage } from "@/pages/SettlementPage";
 import { TodayPage } from "@/pages/TodayPage";
+import { WelcomePage } from "@/pages/WelcomePage";
 import { HAD_STORED_LOCALE, usePreferences } from "@/preferences";
 import { PAGES, type PageKey } from "@/shell/nav";
 import { Shell } from "@/shell/Shell";
@@ -55,7 +56,7 @@ function Guard({ children }: { children: ReactNode }) {
   return me.data ? children : <LoginPage />;
 }
 
-export function App() {
+function SignedIn() {
   return (
     <Guard>
       <Routes>
@@ -70,5 +71,14 @@ export function App() {
         </Route>
       </Routes>
     </Guard>
+  );
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/welcome" element={<WelcomePage />} />
+      <Route path="*" element={<SignedIn />} />
+    </Routes>
   );
 }

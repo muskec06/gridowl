@@ -6,7 +6,7 @@ import traceback
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, sessionmaker
 
@@ -23,6 +23,7 @@ from gridowl.settings import Settings
 CATCH_UP = timedelta(hours=6)  # after a stop, a missed run this old is still made
 MAX_BACKFILL_DAYS = 400
 LOG_LINES = 300
+MOST_AT_ONCE = 2  # runs of one organization; the scheduler has three workers
 WAITS, RUNS = timedelta(minutes=30), timedelta(hours=3)  # longer is not normal
 
 
@@ -136,17 +137,29 @@ def late_kinds(session: Session, organization_id: int, now: datetime) -> list[st
 
 
 def claim(session: Session, now: datetime) -> int | None:
-    """Take the next queued run whose job is free. Planned runs go before runs by hand."""
+    """Take the next queued run whose job is free. Planned runs go before runs by hand, and the
+    organization with the least work in progress goes first; no organization takes every worker,
+    so a long backfill of one never holds up another."""
     busy = aliased(JobRun)
+    other = aliased(Job)
+    working = (
+        select(func.count())
+        .select_from(busy)
+        .join(other, other.id == busy.job_id)
+        .where(other.organization_id == Job.organization_id, busy.state == RunState.RUNNING)
+        .correlate(Job)
+        .scalar_subquery()
+    )
     candidate = session.scalar(
         select(JobRun.id)
-        .where(JobRun.state == RunState.QUEUED)
+        .join(Job, Job.id == JobRun.job_id)
+        .where(JobRun.state == RunState.QUEUED, working < MOST_AT_ONCE)
         .where(
             ~select(busy.id)
             .where(busy.job_id == JobRun.job_id, busy.state == RunState.RUNNING)
             .exists()
         )
-        .order_by(JobRun.planned_for.is_(None), JobRun.id)
+        .order_by(JobRun.planned_for.is_(None), working, JobRun.id)
         .limit(1)
     )
     if candidate is None:

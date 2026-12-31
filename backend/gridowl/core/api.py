@@ -5,16 +5,28 @@
 import logging
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response, status
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gridowl import __version__
-from gridowl.core import audit, auth
+from gridowl.core import audit, auth, people
 from gridowl.core.auth import AdminUser, CurrentUser
 from gridowl.core.db import SessionDep, reachable
 from gridowl.core.errors import Problem
 from gridowl.core.models import User
-from gridowl.core.schemas import Health, LoginRequest, MeOut, PasswordBody, UserOut
+from gridowl.core.schemas import (
+    Health,
+    InvitationOut,
+    LoginRequest,
+    MeOut,
+    PasswordBody,
+    PersonChange,
+    PersonIn,
+    UserOut,
+    WelcomeBody,
+)
+from gridowl.core.time import utc_now
 from gridowl.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -70,6 +82,26 @@ def login(body: LoginRequest, request: Request, response: Response, session: Ses
     return _me(user, session)
 
 
+class WelcomeOut(BaseModel):
+    email: str
+
+
+@public_router.post("/welcome")
+def welcome(body: WelcomeBody, request: Request, session: SessionDep) -> WelcomeOut:
+    """Choose a password with the link of an admin; the page signs in with it afterwards."""
+    addresses: auth.LoginThrottle = request.app.state.address_throttle
+    address = request.client.host if request.client else "-"
+    if addresses.blocked(address):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too many failed attempts")
+    try:
+        person = people.choose_password(session, body.token, body.password, utc_now())
+    except Problem as problem:
+        if problem.code == "link_ended":
+            addresses.failed(address)
+        raise
+    return WelcomeOut(email=person.email)
+
+
 @public_router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(request: Request, response: Response, session: SessionDep) -> None:
     if token := request.cookies.get(auth.COOKIE):
@@ -111,3 +143,20 @@ def sign_out_everywhere(response: Response, user: CurrentUser, session: SessionD
 def users(user: AdminUser, session: SessionDep) -> list[UserOut]:
     rows = session.scalars(auth.own(select(User), User.organization_id, user).order_by(User.name))
     return [UserOut.model_validate(row) for row in rows]
+
+
+@router.post("/users", status_code=status.HTTP_201_CREATED)
+def add_user(body: PersonIn, user: AdminUser, session: SessionDep) -> InvitationOut:
+    _, token = people.add_person(session, user, body.email, body.name, body.role)
+    return InvitationOut(token=token)
+
+
+@router.put("/users/{user_id}")
+def change_user(user_id: int, body: PersonChange, user: AdminUser, session: SessionDep) -> UserOut:
+    row = people.change_person(session, user, user_id, body.name, body.role, body.active)
+    return UserOut.model_validate(row)
+
+
+@router.post("/users/{user_id}/invitation")
+def invite_again(user_id: int, user: AdminUser, session: SessionDep) -> InvitationOut:
+    return InvitationOut(token=people.invite_again(session, user, user_id))

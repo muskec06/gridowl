@@ -16,7 +16,7 @@ from gridowl.core.time import market_day_period, utc_now
 from gridowl.seed import seed_admin
 from gridowl.settings import Settings
 
-PUBLIC = {"/api/health", "/api/login", "/api/logout"}
+PUBLIC = {"/api/health", "/api/login", "/api/logout", "/api/welcome"}
 
 
 def _actions(session: Session) -> list[str]:

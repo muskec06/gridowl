@@ -13,6 +13,8 @@ export interface User {
   role: Role;
   locale: Locale;
   active: boolean;
+  /** Has not chosen a password yet. */
+  invited: boolean;
   created_at: string;
 }
 
@@ -57,6 +59,56 @@ export function useLogout() {
       client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
       client.setQueryData(ME, null);
     },
+  });
+}
+
+/** The page an invited person opens; the secret stands after the #, so no server log has it. */
+export const welcomeLink = (token: string) => `${window.location.origin}/welcome#${token}`;
+
+export interface Person {
+  email: string;
+  name: string;
+  role: Role;
+  active: boolean;
+}
+
+/** Answers the secret of the link for a new person, and null for a changed one. */
+export function useSavePerson() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...person }: Person & { id: number | null }) => {
+      const body = JSON.stringify(person);
+      if (id === null) {
+        return (await api<{ token: string }>("/users", { method: "POST", body })).token;
+      }
+      await api<User>(`/users/${id}`, { method: "PUT", body });
+      return null;
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["users"] }),
+  });
+}
+
+export const useInvite = () =>
+  useMutation({
+    mutationFn: async (id: number) =>
+      (await api<{ token: string }>(`/users/${id}/invitation`, { method: "POST" })).token,
+  });
+
+/** Chooses the password and signs in with it. */
+export function useWelcome() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { token: string; password: string }) => {
+      const { email } = await api<{ email: string }>("/welcome", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      return api<Me>("/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password: body.password }),
+      });
+    },
+    onSuccess: (me) => client.setQueryData(ME, me),
   });
 }
 

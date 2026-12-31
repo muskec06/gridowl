@@ -17,6 +17,7 @@ from gridowl.forecast import service as forecast
 from gridowl.metering.models import SettlementUnit
 from gridowl.offers import service, today
 from gridowl.offers.files import MEDIA_TYPES, FileKind
+from gridowl.offers.first_steps import FirstStep, first_steps
 from gridowl.offers.lots import to_lots, to_mwh
 from gridowl.offers.models import Offer, OfferSource, OfferState
 
@@ -301,3 +302,15 @@ def change_deadlines(
     data: today.Deadlines, user: OperatorUser, session: SessionDep
 ) -> today.Deadlines:
     return today.set_deadlines(session, data, user)
+
+
+class FirstStepOut(BaseModel):
+    step: FirstStep
+    done: bool
+
+
+@router.get("/first-steps")
+def missing(user: CurrentUser, session: SessionDep) -> list[FirstStepOut]:
+    """From an empty organization to the first approved offer."""
+    found = first_steps(session, user.organization_id)
+    return [FirstStepOut(step=step, done=done) for step, done in found.items()]

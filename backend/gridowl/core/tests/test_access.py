@@ -36,7 +36,7 @@ from gridowl.settlement.models import SettledMeter, Settlement
 
 DAY = market_day_period(utc_now())[0] + timedelta(days=1)
 
-ANYONE = "GET /health, POST /login, POST /logout"
+ANYONE = "GET /health, POST /login, POST /logout, POST /welcome"
 SIGNED_IN = """
 GET /me, POST /me/password, POST /me/sign-out-everywhere, POST /export/xlsx,
 GET /parties, GET /sites, GET /settlement-units, GET /memberships,
@@ -45,7 +45,8 @@ GET /plants, GET /plants/status, GET /plants/{row_id}/readings, GET /plants/{row
 GET /plants/{row_id}/income, GET /readings/total, GET /readings/rate, GET /connector-accounts,
 GET /weather/status, GET /holidays, GET /forecast/models, GET /forecast/runs,
 GET /forecast/days/{day}, GET /forecast/accuracy, GET /forecast/backtests,
-GET /offer-settings, GET /offers, GET /today, GET /deadlines, GET /market-offer,
+GET /offer-settings, GET /offers, GET /today, GET /first-steps, GET /deadlines,
+GET /market-offer,
 GET /market-offer/result, GET /outages, GET /plans, GET /system-notice,
 GET /system-notice/instructions, GET /settlement/months, GET /settlement/comparison,
 GET /settlement/comparison/{meter_id}, GET /settlement/imbalance/participants,
@@ -69,7 +70,8 @@ GET /system-notice/preview, POST /system-notice/send, POST /system-notice/check,
 PUT /jobs/{row_id}, POST /jobs/{row_id}/run
 """
 ADMINS = """
-GET /users, POST /connector-accounts, PUT /connector-accounts/{row_id},
+GET /users, POST /users, PUT /users/{user_id}, POST /users/{user_id}/invitation,
+POST /connector-accounts, PUT /connector-accounts/{row_id},
 GET /audit, GET /audit/filters
 """
 HOSTS = "GET /system, GET /backups, POST /backups"  # admins of the first organization

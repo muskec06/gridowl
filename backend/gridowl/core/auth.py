@@ -70,7 +70,7 @@ class LoginThrottle:
         self._failures.pop(key, None)
 
 
-def _token_hash(token: str) -> str:
+def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -84,14 +84,14 @@ def sign_in(session: Session, email: str, password: str) -> tuple[User, str] | N
         session.commit()
         return None
     token = secrets.token_urlsafe(32)
-    session.add(AuthSession(token_hash=_token_hash(token), user_id=user.id))
+    session.add(AuthSession(token_hash=token_hash(token), user_id=user.id))
     audit.record(session, "login", "user", user.id, user=user)
     session.commit()
     return user, token
 
 
 def sign_out(session: Session, token: str) -> None:
-    row = session.scalar(select(AuthSession).where(AuthSession.token_hash == _token_hash(token)))
+    row = session.scalar(select(AuthSession).where(AuthSession.token_hash == token_hash(token)))
     if row is None:
         return
     audit.record(session, "logout", "user", row.user_id, user=row.user)
@@ -103,7 +103,7 @@ def end_sessions(session: Session, user: User, except_token: str | None = None) 
     """Sign the person out everywhere, but for the given browser."""
     query = delete(AuthSession).where(AuthSession.user_id == user.id)
     if except_token:
-        query = query.where(AuthSession.token_hash != _token_hash(except_token))
+        query = query.where(AuthSession.token_hash != token_hash(except_token))
     return len(session.scalars(query.returning(AuthSession.id)).all())
 
 
@@ -145,7 +145,7 @@ def current_user(request: Request, session: SessionDep) -> User:
     if not token:
         raise unauthorized
     settings: Settings = request.app.state.settings
-    row = session.scalar(select(AuthSession).where(AuthSession.token_hash == _token_hash(token)))
+    row = session.scalar(select(AuthSession).where(AuthSession.token_hash == token_hash(token)))
     now = utc_now()
     if (
         row is None

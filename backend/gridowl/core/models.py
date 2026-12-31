@@ -51,6 +51,21 @@ class User(RecordMixin, Base):
 
     organization: Mapped[Organization] = relationship()
 
+    @property
+    def invited(self) -> bool:
+        """Has not chosen a password yet."""
+        return self.password_hash == ""
+
+
+class Invitation(Base):
+    """A link with which a person chooses a password: new, or forgotten. Only its hash is kept."""
+
+    __tablename__ = "invitation"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
 
 class AuthSession(Base):
     """A signed-in browser. Only a hash of the cookie value is stored."""

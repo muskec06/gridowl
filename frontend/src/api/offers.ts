@@ -153,6 +153,26 @@ export const useDaySteps = (day: string) =>
     refetchInterval: 60_000,
   });
 
+export const FIRST_STEPS = [
+  "party",
+  "unit",
+  "site",
+  "meter",
+  "readings",
+  "limits",
+  "forecast",
+  "offer",
+] as const;
+export type FirstStep = (typeof FIRST_STEPS)[number];
+
+/** From an empty organization to the first approved offer. */
+export const useFirstSteps = () =>
+  useQuery({
+    queryKey: ["first-steps"],
+    queryFn: () => api<{ step: FirstStep; done: boolean }[]>("/first-steps"),
+    staleTime: 0,
+  });
+
 export const useDeadlines = () =>
   useQuery({ queryKey: [KEY, "deadlines"], queryFn: () => api<Deadlines>("/deadlines") });
 
