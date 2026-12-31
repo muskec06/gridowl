@@ -45,7 +45,7 @@ GET /plants, GET /plants/status, GET /plants/{row_id}/readings, GET /plants/{row
 GET /plants/{row_id}/income, GET /readings/total, GET /readings/rate, GET /connector-accounts,
 GET /weather/status, GET /holidays, GET /forecast/models, GET /forecast/runs,
 GET /forecast/days/{day}, GET /forecast/accuracy, GET /forecast/backtests,
-GET /offer-settings, GET /offers, GET /today, GET /first-steps, GET /deadlines,
+GET /offer-settings, GET /offers, GET /offers/nearest, GET /today, GET /first-steps, GET /deadlines,
 GET /market-offer,
 GET /market-offer/result, GET /outages, GET /plans, GET /system-notice,
 GET /system-notice/instructions, GET /settlement/months, GET /settlement/comparison,

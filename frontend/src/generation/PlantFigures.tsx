@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
+import { Link } from "react-router";
 import type { Plant } from "@/api/masterData";
 import type { PlantStatus } from "@/api/readings";
 import { StatCard } from "@/components/StatCard";
@@ -9,6 +10,16 @@ import { usePreferences } from "@/preferences";
 /** Last reading, today, this month and the capacity factor beside that of a year ago. */
 export function PlantFigures({ plant, status }: { plant: Plant; status: PlantStatus }) {
   const { t, locale } = usePreferences();
+  if (status.last_hour === null) {
+    return (
+      <p className="text-muted">
+        {t("plant.noData")}{" "}
+        <Link className="text-accent hover:underline" to={`/meters/${plant.meter_id}`}>
+          {t("plant.toMeter")}
+        </Link>
+      </p>
+    );
+  }
   const percent = (share: number | null) =>
     `${formatNumber(share === null ? null : share * 100, locale, 1)} %`;
   const load = status.last_mwh === null ? null : status.last_mwh / plant.installed_mw;
@@ -19,12 +30,10 @@ export function PlantFigures({ plant, status }: { plant: Plant; status: PlantSta
         value={formatNumber(status.last_mwh, locale, 2)}
         unit="MW"
         note={
-          status.last_hour
-            ? t("plant.lastNote", {
-                time: formatMoment(status.last_hour, locale),
-                percent: percent(load),
-              })
-            : t("readings.empty")
+          t("plant.lastNote", {
+            time: formatMoment(status.last_hour, locale),
+            percent: percent(load),
+          })
         }
       />
       <StatCard

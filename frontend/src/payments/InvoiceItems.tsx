@@ -3,6 +3,7 @@
 import { Link } from "react-router";
 import type { Invoice } from "@/api/payments";
 import { Drawer } from "@/components/Drawer";
+import { Signed } from "@/components/Signed";
 import { formatDate, formatNumber } from "@/lib/format";
 import { usePreferences } from "@/preferences";
 
@@ -12,10 +13,9 @@ const NUMBER = "px-4 py-2 text-right tabular-nums";
 export function InvoiceItems({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
   const { t, locale } = usePreferences();
   const sum = (value: (item: Invoice["items"][number]) => number) =>
-    formatNumber(
-      invoice.items.reduce((total, item) => total + value(item), 0),
-      locale,
-    );
+    invoice.items.reduce((total, item) => total + value(item), 0);
+  // net and VAT have the sign of their total, which has the word
+  const plain = (value: number) => formatNumber(Math.abs(value), locale);
   return (
     <Drawer title={invoice.number} width="wide" onClose={onClose}>
       <p className="px-4 py-3 text-muted">
@@ -37,16 +37,16 @@ export function InvoiceItems({ invoice, onClose }: { invoice: Invoice; onClose: 
           {invoice.items.map((item) => (
             <tr key={item.code} className="border-b border-line">
               <td className="px-4 py-2">{item.name}</td>
-              <td className={NUMBER}>{formatNumber(item.amount, locale)}</td>
-              <td className={NUMBER}>{formatNumber(item.vat, locale)}</td>
-              <td className={NUMBER}>{formatNumber(item.amount + item.vat, locale)}</td>
+              <td className={NUMBER}>{plain(item.amount)}</td>
+              <td className={NUMBER}>{plain(item.vat)}</td>
+              <td className={NUMBER}><Signed value={item.amount + item.vat} /></td>
             </tr>
           ))}
           <tr className="font-medium">
             <td className="px-4 py-2">{t("report.result")}</td>
-            <td className={NUMBER}>{sum((item) => item.amount)}</td>
-            <td className={NUMBER}>{sum((item) => item.vat)}</td>
-            <td className={NUMBER}>{sum((item) => item.amount + item.vat)}</td>
+            <td className={NUMBER}>{plain(sum((item) => item.amount))}</td>
+            <td className={NUMBER}>{plain(sum((item) => item.vat))}</td>
+            <td className={NUMBER}><Signed value={sum((item) => item.amount + item.vat)} /></td>
           </tr>
         </tbody>
       </table>

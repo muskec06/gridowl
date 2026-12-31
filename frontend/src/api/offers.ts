@@ -135,6 +135,15 @@ export const useExportOffer = () =>
     download(`/offers/${id}/files/${kind}`, kind, send("POST")),
   );
 
+/** The day closest to this one that has an offer. */
+export const useNearestOffer = (unitId: number, day: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [KEY, "nearest", unitId, day],
+    queryFn: () =>
+      api<{ day: string | null }>(`/offers/nearest?settlement_unit_id=${unitId}&day=${day}`),
+    enabled,
+  });
+
 export const useOfferSettings = () =>
   useQuery({
     queryKey: [KEY, "settings"],

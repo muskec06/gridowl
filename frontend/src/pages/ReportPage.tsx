@@ -9,6 +9,7 @@ import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { INPUT_CLASS } from "@/components/Field";
+import { Signed } from "@/components/Signed";
 import { SkeletonRows } from "@/components/Skeleton";
 import { StatCard } from "@/components/StatCard";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -31,9 +32,8 @@ function Cards({ report }: { report: MonthReport }) {
   const known = totals.hours > 0;
   const money = (label: string, value: number, note: string) => (
     <StatCard
-      label={label}
-      value={formatNumber(known ? value : null, locale, 0)}
-      unit={known ? "TRY" : undefined}
+      label={`${label} (TRY)`}
+      value={known ? <Signed value={value} digits={0} /> : "–"}
       note={note}
     />
   );
@@ -63,7 +63,7 @@ function Cards({ report }: { report: MonthReport }) {
         t("report.result"),
         totals.result,
         t("report.resultNote", {
-          value: formatNumber(metered > 0 ? totals.result / metered : null, locale),
+          value: formatNumber(metered > 0 ? Math.abs(totals.result) / metered : null, locale),
         }),
       )}
     </div>
@@ -114,7 +114,7 @@ function Month({ partyId, period }: { partyId: number; period: string }) {
     <div className={`space-y-4 ${query.isPlaceholderData ? "opacity-60" : ""}`}>
       <Reasons reasons={report.reasons} />
       <Cards report={report} />
-      <div className="grid items-start gap-4 xl:grid-cols-2">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
           <Heading>{t("report.totals")}</Heading>
           <TotalsTable report={report} />

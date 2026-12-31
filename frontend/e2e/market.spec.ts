@@ -52,8 +52,10 @@ test("a plant's day: prices, income, outage, plan, KGÜP file", async ({ page })
   // a day to come: less water, so a smaller plan; five days ahead, away from other checks
   const ahead = day(-5);
   await page.getByRole("button", { name: "Kesinti ekle" }).click();
-  await page.getByLabel("Başlangıç").fill(`${ahead}T10:00`);
-  await page.getByLabel("Bitiş").fill(`${ahead}T14:00`);
+  await page.getByLabel("Başlangıç").fill(ahead);
+  await page.getByLabel("Saat", { exact: true }).first().fill("10:00");
+  await page.getByLabel("Bitiş").fill(ahead);
+  await page.getByLabel("Saat", { exact: true }).last().fill("14:00");
   await page.getByRole("spinbutton", { name: /Emre amade/ }).fill("1");
   await page.getByLabel("Neden").selectOption({ index: 1 });
   await page.getByRole("button", { name: "Kaydet" }).click();

@@ -67,6 +67,13 @@ export function formatDay(day: string, locale: Locale): string {
   }).format(new Date(`${day}T00:00:00Z`));
 }
 
+/** Calendar day (YYYY-MM-DD) → "Per". */
+export function formatWeekday(day: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(TAG[locale], { weekday: "short", timeZone: "UTC" }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
+}
+
 /** 2026, 2 → "Şubat 2026". */
 export function formatMonth(year: number, month: number, locale: Locale): string {
   return new Intl.DateTimeFormat(TAG[locale], {

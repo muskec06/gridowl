@@ -5,7 +5,7 @@ import { useState } from "react";
 import { NavLink, useLocation } from "react-router";
 import { IconButton } from "@/components/Button";
 import { usePreferences } from "@/preferences";
-import { PAGES } from "./nav";
+import { GROUPS } from "./nav";
 
 export function Sidebar() {
   const { t } = usePreferences();
@@ -28,25 +28,39 @@ export function Sidebar() {
         <img src="/favicon.svg" alt="" width={24} height={24} />
         {!collapsed && <span className="text-base font-semibold">{t("app.name")}</span>}
       </div>
-      <nav aria-label={t("nav.label")} className="flex-1 space-y-1 p-2">
-        {PAGES.map(({ key, path, icon: Icon }) => (
-          <NavLink
-            key={key}
-            to={{ pathname: path, search }}
-            end={path === "/"}
-            title={collapsed ? t(`nav.${key}`) : undefined}
-            aria-label={t(`nav.${key}`)}
-            className={({ isActive }) =>
-              `flex h-9 items-center gap-3 rounded px-3 transition-colors ${
-                isActive
-                  ? "bg-accent/[0.12] font-medium text-accent"
-                  : "text-muted hover:bg-raised hover:text-ink"
-              }`
-            }
+      <nav aria-label={t("nav.label")} className="flex-1 overflow-y-auto p-2">
+        {GROUPS.map(({ key: group, pages }, n) => (
+          <div
+            key={group}
+            role="group"
+            aria-label={t(`nav.group.${group}`)}
+            className={`space-y-1 ${n > 0 ? "mt-3 border-t border-line pt-3" : ""}`}
           >
-            <Icon size={16} aria-hidden className="shrink-0" />
-            {!collapsed && t(`nav.${key}`)}
-          </NavLink>
+            {!collapsed && (
+              <p aria-hidden className="px-3 pb-1 text-xs text-muted">
+                {t(`nav.group.${group}`)}
+              </p>
+            )}
+            {pages.map(({ key, path, icon: Icon }) => (
+              <NavLink
+                key={key}
+                to={{ pathname: path, search }}
+                end={path === "/"}
+                title={collapsed ? t(`nav.${key}`) : undefined}
+                aria-label={t(`nav.${key}`)}
+                className={({ isActive }) =>
+                  `flex h-9 items-center gap-3 rounded px-3 transition-colors ${
+                    isActive
+                      ? "bg-accent/[0.12] font-medium text-accent"
+                      : "text-muted hover:bg-raised hover:text-ink"
+                  }`
+                }
+              >
+                <Icon size={16} aria-hidden className="shrink-0" />
+                {!collapsed && t(`nav.${key}`)}
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
       <div className="border-t border-line p-2">

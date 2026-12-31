@@ -37,6 +37,12 @@ test("invite a person, who chooses a password and sees the first steps", async (
   );
   await own.getByRole("button", { name: "Kaydet ve oturum aç" }).click();
   await expect(own.getByRole("heading", { name: "İlk teklife kadar" })).toBeVisible();
+  await own.getByRole("button", { name: "Küçült" }).click();
+  await own.reload(); // stays folded
+  await expect(own.getByRole("button", { name: "Tüm adımları göster" })).toBeVisible();
+  await expect(own.getByRole("heading", { name: "İlk teklife kadar" })).toBeVisible();
+  await expect(own.getByRole("button", { name: "Küçült" })).toBeHidden();
+  await own.getByRole("button", { name: "Tüm adımları göster" }).click();
   expect(own.url()).not.toContain("welcome");
   await own.waitForTimeout(500);
   await own.screenshot({ path: `${SHOTS}/first-steps-dark.png` });

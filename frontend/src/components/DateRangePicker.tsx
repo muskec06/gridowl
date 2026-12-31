@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 import { useState } from "react";
 import { isDay, marketToday } from "@/lib/day";
+import { DateField } from "./DateField";
 import { type DayRange, lastDays } from "@/lib/range";
 import { usePreferences } from "@/preferences";
 
@@ -23,9 +24,7 @@ export function DateRangePicker({ range, onChange }: DateRangePickerProps) {
 
   const edit = (change: Partial<DayRange>) => {
     const next = { ...shown, ...change };
-    // a half-typed year is a valid date too, so very old ones wait
-    const usable =
-      isDay(next.from) && isDay(next.to) && next.from <= next.to && next.from >= "2000";
+    const usable = isDay(next.from) && isDay(next.to) && next.from <= next.to;
     setDraft(usable ? null : next);
     if (usable) onChange(next);
   };
@@ -56,14 +55,13 @@ export function DateRangePicker({ range, onChange }: DateRangePickerProps) {
         );
       })}
       {(["from", "to"] as const).map((end) => (
-        <input
+        <DateField
           key={end}
-          type="date"
           aria-label={t(end === "from" ? "range.from" : "range.to")}
           aria-invalid={shown.from > shown.to}
           value={shown[end]}
-          onChange={(event) => edit({ [end]: event.target.value })}
-          className="bg-transparent px-2 tabular-nums last:rounded-r aria-[invalid=true]:text-fail"
+          onChange={(day) => edit({ [end]: day })}
+          className="border-r border-line last:border-0"
         />
       ))}
     </div>

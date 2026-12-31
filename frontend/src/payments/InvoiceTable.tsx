@@ -3,9 +3,10 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { Invoice } from "@/api/payments";
 import { DataTable } from "@/components/DataTable";
+import { Signed } from "@/components/Signed";
 import { type Status, StatusBadge } from "@/components/StatusBadge";
 import { marketToday } from "@/lib/day";
-import { formatDate, formatMonth, formatNumber } from "@/lib/format";
+import { formatDate, formatMonth } from "@/lib/format";
 import { usePreferences } from "@/preferences";
 import { type InvoiceState, stateOf } from "./state";
 
@@ -69,9 +70,9 @@ export function InvoiceTable({ rows, parties, onPick }: InvoiceTableProps) {
     {
       id: "total",
       header: t("payments.total"),
-      meta: { numeric: true },
+      meta: { numeric: true, sign: t("word.moneySign") },
       accessorFn: (row) => row.total,
-      cell: ({ getValue }) => formatNumber(getValue() as number, locale),
+      cell: ({ getValue }) => <Signed value={getValue() as number} />,
     },
     {
       id: "state",

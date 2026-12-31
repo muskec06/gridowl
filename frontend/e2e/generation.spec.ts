@@ -42,7 +42,8 @@ test("what the plants made, and hours above the installed power", async ({ page 
   // an outage that runs and one that comes
   const add = page.getByRole("button", { name: "Kesinti ekle" });
   await add.click();
-  await page.getByLabel("Başlangıç").fill(`${day(2)}T08:00`);
+  await page.getByLabel("Başlangıç").fill(day(2));
+  await page.getByLabel("Saat", { exact: true }).first().fill("8:00");
   await page.getByRole("spinbutton", { name: /Emre amade/ }).fill("99");
   await page.getByLabel("Neden").selectOption("Arıza");
   await page.getByRole("button", { name: "Kaydet" }).click();
@@ -51,8 +52,10 @@ test("what the plants made, and hours above the installed power", async ({ page 
   await page.getByRole("button", { name: "Kaydet" }).click();
   await expect(page.getByRole("cell", { name: "Sürüyor" })).toBeVisible();
   await add.click();
-  await page.getByLabel("Başlangıç").fill(`${day(-3)}T08:30`);
-  await page.getByLabel("Bitiş").fill(`${day(-4)}T17:00`);
+  await page.getByLabel("Başlangıç").fill(day(-3));
+  await page.getByLabel("Saat", { exact: true }).first().fill("08:30");
+  await page.getByLabel("Bitiş").fill(day(-4));
+  await page.getByLabel("Saat", { exact: true }).last().fill("17:00");
   await page.getByRole("button", { name: "Kaydet" }).click();
   await expect(page.getByRole("cell", { name: "Planlı" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Emre amade güç (MW), MW" })).toBeVisible();

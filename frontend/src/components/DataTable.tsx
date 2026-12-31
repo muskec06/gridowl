@@ -29,6 +29,8 @@ declare module "@tanstack/react-table" {
     hidden?: boolean;
     /** Buttons of a row: no heading, not exported, always shown. */
     action?: boolean;
+    /** What the sign means, for the exported file, where the page says it in words. */
+    sign?: string;
   }
 }
 
@@ -103,7 +105,10 @@ export function DataTable<T>(props: DataTableProps<T>) {
     const visible = table.getVisibleLeafColumns().filter((c) => !c.columnDef.meta?.action);
     return {
       title: name,
-      columns: visible.map((column) => heading(column.id)),
+      columns: visible.map((column) => {
+        const sign = column.columnDef.meta?.sign;
+        return sign ? `${heading(column.id)} (${sign})` : heading(column.id);
+      }),
       rows: table
         .getRowModel()
         .rows.map((row) => visible.map((column) => row.getValue(column.id) ?? null)),

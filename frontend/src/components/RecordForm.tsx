@@ -5,7 +5,9 @@ import { ApiError, type FieldProblem } from "@/api/client";
 import { en, type MessageKey } from "@/i18n/en";
 import { type Translate, usePreferences } from "@/preferences";
 import { fromClock, toClock } from "@/lib/day";
+import { parseClock } from "@/lib/dayText";
 import { Button } from "./Button";
+import { CLOCK_PATTERN, FormDate } from "./DateField";
 import { INPUT_CLASS } from "./Field";
 
 export interface FormField {
@@ -28,6 +30,7 @@ export function readForm(form: HTMLFormElement, fields: FormField[]): Values {
       if (type === "check") return [name, data.has(name)];
       if (raw === "") return [name, null];
       if (type === "datetime") return [name, fromClock(raw)];
+      if (type === "time") return [name, parseClock(raw)];
       const numeric = type === "number" || typeof options?.[0]?.value === "number";
       return [name, numeric ? Number(raw) : raw];
     }),
@@ -117,10 +120,22 @@ export function RecordForm(props: RecordFormProps) {
                 ))}
               </select>
             );
+          } else if (field.type === "date" || field.type === "datetime") {
+            control = (
+              <FormDate
+                {...shared}
+                clock={field.type === "datetime"}
+                initial={startValue(field, value)}
+              />
+            );
           } else {
+            const time = field.type === "time";
             control = (
               <input
-                type={field.type === "datetime" ? "datetime-local" : field.type}
+                type={time ? "text" : field.type}
+                inputMode={time ? "numeric" : undefined}
+                pattern={time ? CLOCK_PATTERN : undefined}
+                title={time ? t("day.clockFormat") : undefined}
                 autoComplete={field.type === "password" ? "new-password" : undefined}
                 step={field.type === "number" ? "any" : undefined}
                 className={INPUT_CLASS}

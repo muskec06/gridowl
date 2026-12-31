@@ -53,4 +53,10 @@ test("an offer from the forecast, corrected, approved, and a second version", as
   await page.getByRole("button", { name: "Açık temaya geç" }).click();
   await page.waitForTimeout(300); // the colour change is animated
   await page.screenshot({ path: `${SHOTS}/offer-light.png` });
+
+  // a past day without an offer leads to the nearest one
+  await page.goto("/offers?day=2020-01-05");
+  await page.getByRole("button", { name: /^En yakın teklif: / }).click();
+  await expect(page).not.toHaveURL(/2020-01-05/);
+  await expect(page.getByRole("heading", { name: /^Sürüm \d/ })).toBeVisible();
 });

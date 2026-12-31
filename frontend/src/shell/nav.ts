@@ -37,20 +37,43 @@ export type PageKey =
   | "jobs"
   | "settings";
 
-export const PAGES: { key: PageKey; path: string; icon: LucideIcon }[] = [
-  { key: "today", path: "/", icon: CalendarCheck },
-  { key: "meters", path: "/meters", icon: Gauge },
-  { key: "forecast", path: "/forecast", icon: TrendingUp },
-  { key: "offers", path: "/offers", icon: TableProperties },
-  { key: "generation", path: "/generation", icon: Zap },
-  { key: "market", path: "/market", icon: ChartCandlestick },
-  { key: "imbalance", path: "/imbalance", icon: Diff },
-  { key: "settlement", path: "/settlement", icon: Scale },
-  { key: "report", path: "/report", icon: FileChartColumn },
-  { key: "payments", path: "/payments", icon: Receipt },
-  { key: "jobs", path: "/jobs", icon: ListChecks },
-  { key: "settings", path: "/settings", icon: Settings },
+export interface PageLink {
+  key: PageKey;
+  path: string;
+  icon: LucideIcon;
+}
+
+export const GROUPS: { key: "daily" | "results" | "admin"; pages: PageLink[] }[] = [
+  {
+    key: "daily",
+    pages: [
+      { key: "today", path: "/", icon: CalendarCheck },
+      { key: "meters", path: "/meters", icon: Gauge },
+      { key: "forecast", path: "/forecast", icon: TrendingUp },
+      { key: "offers", path: "/offers", icon: TableProperties },
+      { key: "generation", path: "/generation", icon: Zap },
+    ],
+  },
+  {
+    key: "results",
+    pages: [
+      { key: "market", path: "/market", icon: ChartCandlestick },
+      { key: "imbalance", path: "/imbalance", icon: Diff },
+      { key: "settlement", path: "/settlement", icon: Scale },
+      { key: "report", path: "/report", icon: FileChartColumn },
+      { key: "payments", path: "/payments", icon: Receipt },
+    ],
+  },
+  {
+    key: "admin",
+    pages: [
+      { key: "jobs", path: "/jobs", icon: ListChecks },
+      { key: "settings", path: "/settings", icon: Settings },
+    ],
+  },
 ];
+
+export const PAGES = GROUPS.flatMap(({ pages }) => pages);
 
 /** Icons of the master data collections, for their empty states. */
 export const PAGE_ICON: Record<CollectionName, LucideIcon> = {

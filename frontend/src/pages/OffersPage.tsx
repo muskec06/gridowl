@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import { Copy, Pencil, SlidersHorizontal, TableProperties, TrendingUp } from "lucide-react";
+import { CalendarSearch, Copy, Pencil, SlidersHorizontal, TableProperties, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { useMe } from "@/api/auth";
 import {
@@ -8,6 +8,7 @@ import {
   type OfferSettings,
   useCreateOffer,
   useOffers,
+  useNearestOffer,
   useOfferSettings,
   useSaveOfferSettings,
 } from "@/api/offers";
@@ -80,9 +81,11 @@ function SettingsButton() {
 }
 
 function DayOffers({ unit, day, offers }: { unit: number; day: string; offers: Offer[] }) {
-  const { t } = usePreferences();
+  const { t, locale } = usePreferences();
   const toast = useToast();
   const create = useCreateOffer();
+  const [, setDay] = useDeliveryDay();
+  const nearest = useNearestOffer(unit, day, offers.length === 0).data?.day;
   const { offer, against, set } = useVersions(offers);
   const canEdit = useMe().data?.role !== "viewer" && day > marketToday();
   const make = (source: Offer["source"], from: { lots?: number[]; copy_of?: number } = {}) =>
@@ -122,7 +125,17 @@ function DayOffers({ unit, day, offers }: { unit: number; day: string; offers: O
             title={t("page.offers.empty")}
             text={t(canEdit ? "offer.emptyAhead" : "offer.emptyPast")}
           />
-          {buttons && <div className="flex justify-center pb-8">{buttons}</div>}
+          {buttons ? (
+            <div className="flex justify-center pb-8">{buttons}</div>
+          ) : (
+            nearest && (
+              <div className="flex justify-center pb-8">
+                <Button icon={CalendarSearch} onClick={() => setDay(nearest)}>
+                  {t("offer.nearest", { day: formatDay(nearest, locale) })}
+                </Button>
+              </div>
+            )
+          )}
         </Card>
         <ResultCard at={{ settlement_unit_id: unit, day }} />
       </>

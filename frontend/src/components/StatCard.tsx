@@ -5,7 +5,7 @@ import { Skeleton } from "./Skeleton";
 
 interface StatCardProps {
   label: string;
-  value: string;
+  value: ReactNode;
   unit?: string;
   note?: ReactNode;
   loading?: boolean;

@@ -153,7 +153,7 @@ def test_page_and_file_say_the_same(month: Desk, client: TestClient) -> None:
     found = _cells(answer.content)
     assert list(found) == ["Özet", "Birimler", "Saatler"]
     summary = {row[0]: row[2:] for row in found["Özet"][1:]}
-    assert summary["Toplam"][:2] == pytest.approx([-64595, -26625])
+    assert summary["Toplam (alınacak +, ödenecek −)"][:2] == pytest.approx([-64595, -26625])
     assert summary["Fark: sayaç verisi"][2] == pytest.approx(-1325)
     assert summary["Okuması eksik"][0] == said["reasons"]["no_reading"]
     assert len(found["Saatler"]) == 1 + said["hours_expected"]

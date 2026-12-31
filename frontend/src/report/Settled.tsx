@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 import type { ReactNode } from "react";
 import type { MonthReport, Parts, Totals } from "@/api/report";
+import { Signed } from "@/components/Signed";
 import { formatNumber } from "@/lib/format";
 import { usePreferences } from "@/preferences";
 
@@ -18,13 +19,20 @@ const LINES: { key: keyof Totals; unit: "MWh" | "TRY" }[] = [
 const PARTS: (keyof Parts)[] = ["trade", "metered", "other", "price", "hours"];
 
 const Num = ({ children }: { children: ReactNode }) => (
-  <td className="px-4 py-2 text-right tabular-nums">{children}</td>
+  <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums">{children}</td>
 );
 
 /** The own calculation line by line, beside the settlement where there is one. */
 export function TotalsTable({ report }: { report: MonthReport }) {
   const { t, locale } = usePreferences();
   const { totals, settled } = report;
+  // withdrawn or supplied, whichever it is on the whole
+  const way = (totals.metered_mwh || (settled?.totals.metered_mwh ?? 0)) < 0 ? -1 : 1;
+  const metered = way < 0 ? "report.consumed" : "report.generated";
+  const energy = (key: keyof Totals, of: Totals) =>
+    key === "metered_mwh" ? way * of[key] : of[key];
+  const cell = (key: keyof Totals, unit: string, of: Totals) =>
+    unit === "TRY" ? <Signed digits={0} value={of[key]} /> : formatNumber(energy(key, of), locale);
   const lines = LINES.filter(({ key }) => totals[key] !== 0 || (settled?.totals[key] ?? 0) !== 0);
   return (
     <div className="overflow-x-auto">
@@ -47,12 +55,18 @@ export function TotalsTable({ report }: { report: MonthReport }) {
               key={key}
               className={`border-b border-line last:border-0 ${key === "result" ? "font-medium" : ""}`}
             >
-              <td className="px-4 py-2">{`${t(`report.${key}`)} (${unit})`}</td>
-              <Num>{formatNumber(totals[key], locale)}</Num>
+              <td className="whitespace-nowrap px-4 py-2">{`${t(key === "metered_mwh" ? metered : `report.${key}`)} (${unit})`}</td>
+              <Num>{cell(key, unit, totals)}</Num>
               {settled && (
                 <>
-                  <Num>{formatNumber(settled.totals[key], locale)}</Num>
-                  <Num>{formatNumber(settled.totals[key] - totals[key], locale)}</Num>
+                  <Num>{cell(key, unit, settled.totals)}</Num>
+                  <Num>
+                    {unit === "TRY" ? (
+                      <Signed kind="gap" digits={0} value={settled.totals[key] - totals[key]} />
+                    ) : (
+                      formatNumber(energy(key, settled.totals) - energy(key, totals), locale)
+                    )}
+                  </Num>
                 </>
               )}
             </tr>
@@ -65,7 +79,7 @@ export function TotalsTable({ report }: { report: MonthReport }) {
 
 /** What the difference of the imbalance amount is made of. */
 export function PartsTable({ parts, gap }: { parts: Parts; gap: number }) {
-  const { t, locale } = usePreferences();
+  const { t } = usePreferences();
   return (
     <table className="w-full">
       <tbody>
@@ -75,12 +89,12 @@ export function PartsTable({ parts, gap }: { parts: Parts; gap: number }) {
               {t(`report.part.${part}`)}
               <div className="text-xs text-muted">{t(`report.part.${part}Hint`)}</div>
             </td>
-            <Num>{formatNumber(parts[part], locale)}</Num>
+            <Num><Signed kind="gap" value={parts[part]} /></Num>
           </tr>
         ))}
         <tr className="font-medium">
           <td className="px-4 py-2">{t("report.gap")}</td>
-          <Num>{formatNumber(gap, locale)}</Num>
+          <Num><Signed kind="gap" value={gap} /></Num>
         </tr>
       </tbody>
     </table>

@@ -205,6 +205,19 @@ def offers(
     return [_out(session, row, against, user) for row in service.offers_of(session, unit, day)]
 
 
+class NearestOut(BaseModel):
+    day: date | None
+
+
+@router.get("/offers/nearest")
+def nearest_offer(
+    settlement_unit_id: int, day: date, user: CurrentUser, session: SessionDep
+) -> NearestOut:
+    """The closest other day with an offer, for a day that has none."""
+    unit = records.get_own(session, SettlementUnit, settlement_unit_id, user)
+    return NearestOut(day=service.nearest_day(session, unit, day))
+
+
 @router.post("/offers", status_code=status.HTTP_201_CREATED)
 def create_offer(data: OfferIn, user: OperatorUser, session: SessionDep) -> OfferOut:
     """A new draft from the newest forecast, by hand, or as a copy of the last version."""

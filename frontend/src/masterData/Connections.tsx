@@ -90,6 +90,7 @@ export function HealthDots() {
   const { t } = usePreferences();
   const accounts = useCollection("connector-accounts").data ?? [];
   const states = accounts.map((account) => ({ account, ...health(account, t) }));
+  const broken = states.filter(({ status }) => status === "fail");
   const summary = states.map(({ account, text }) => `${account.name}: ${text}`).join("\n");
   return (
     <Link
@@ -106,6 +107,12 @@ export function HealthDots() {
           className={`h-2 w-2 ${status === "fail" ? "" : "rounded-full"} ${DOT[status]}`}
         />
       ))}
+      {broken.length > 0 && (
+        <span className="max-w-48 truncate font-medium text-fail">
+          {broken[0]!.account.name}
+          {broken.length > 1 && ` +${broken.length - 1}`}
+        </span>
+      )}
     </Link>
   );
 }

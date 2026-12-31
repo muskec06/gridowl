@@ -11,6 +11,7 @@ import { BarStrip } from "@/components/BarStrip";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { INPUT_CLASS } from "@/components/Field";
+import { Signed } from "@/components/Signed";
 import { SkeletonRows } from "@/components/Skeleton";
 import { StatCard } from "@/components/StatCard";
 import { DayHours } from "@/imbalance/DayHours";
@@ -43,12 +44,11 @@ function Cards({ days }: { days: ImbalanceDay[] }) {
           value: formatNumber(sum.metered > 0 ? sum.cost / sum.metered : null, locale),
         }),
       )}
-      {card(
-        t("imbalance.amount"),
-        sum.amount,
-        "TRY",
-        t(sum.amount < 0 ? "imbalance.toPay" : "imbalance.toReceive"),
-      )}
+      <StatCard
+        label={`${t("imbalance.amount")} (TRY)`}
+        value={known ? <Signed value={sum.amount} digits={0} /> : "–"}
+        note={t("imbalance.amountNote")}
+      />
       {card(
         t("imbalance.shortage"),
         sum.shortage,

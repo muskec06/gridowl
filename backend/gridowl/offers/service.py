@@ -88,6 +88,16 @@ def offers_of(session: Session, unit: SettlementUnit, day: date) -> list[Offer]:
     return list(session.scalars(query))
 
 
+def nearest_day(session: Session, unit: SettlementUnit, day: date) -> date | None:
+    """The day closest to this one that has an offer; of two, the earlier."""
+    days = select(Offer.day).where(Offer.settlement_unit_id == unit.id)
+    found = [
+        session.scalar(days.where(Offer.day < day).order_by(Offer.day.desc()).limit(1)),
+        session.scalar(days.where(Offer.day > day).order_by(Offer.day).limit(1)),
+    ]
+    return min((other for other in found if other), key=lambda o: abs(o - day), default=None)
+
+
 def approved(session: Session, unit: SettlementUnit, day: date) -> Offer | None:
     """The version that counts."""
     versions = offers_of(session, unit, day)

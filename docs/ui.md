@@ -32,9 +32,10 @@ Grep the section you need.
 
 ## Shell
 
-- Left sidebar (collapsible): Today, Meters, Forecast, Offers, Generation,
-  Market, Imbalance, Settlement, Monthly report,
-  Invoices and collateral, Jobs, Settings.
+- Left sidebar (collapsible) in three groups: daily work (Today, Meters,
+  Forecast, Offers, Generation), market and results (Market, Imbalance,
+  Settlement, Monthly report, Invoices and collateral), administration
+  (Jobs, Settings).
 - Top bar: organization switcher, delivery-day picker (today / tomorrow /
   date), connector health dots, notifications, language, theme, user.
 - Command palette (Ctrl+K) for navigation and "go to day".
@@ -47,7 +48,11 @@ HourGrid (24 × N editable grid with paste, totals, diff colouring),
 TimeSeriesChart (ECharts wrapper: zoom, compare, annotations),
 StatCard, StatusBadge, DeadlineChip (counts down to a cut-off),
 HeatStrip (24 cells or days × hours), Drawer, Dialog, Toast, EmptyState,
-ErrorState, Skeleton, DateRangePicker, FileDrop.
+ErrorState, Skeleton, DateRangePicker, FileDrop,
+DateField (a day in the language of the app, never a browser date input; day
+before month; calendar with holidays), Signed (a number without its sign and
+the word for it: to pay, to receive, short, over, in your favour, against
+you). Exported files keep the sign and say in the heading what it means.
 
 ## Pages
 

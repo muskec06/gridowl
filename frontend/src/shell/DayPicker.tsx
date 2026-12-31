@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
-import { addDays, isDay, marketToday, useDeliveryDay } from "@/lib/day";
+import { DateField } from "@/components/DateField";
+import { addDays, marketToday, useDeliveryDay } from "@/lib/day";
 import { usePreferences } from "@/preferences";
 
 /** Delivery day of the whole app: today, tomorrow or a picked date. */
@@ -28,12 +29,11 @@ export function DayPicker() {
           {label}
         </button>
       ))}
-      <input
-        type="date"
+      <DateField
         aria-label={t("day.pick")}
         value={day}
-        onChange={(event) => isDay(event.target.value) && setDay(event.target.value)}
-        className="h-full rounded-r bg-transparent px-2 tabular-nums"
+        onChange={(picked) => picked && setDay(picked)}
+        className="h-full"
       />
     </fieldset>
   );

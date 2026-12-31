@@ -148,6 +148,20 @@ def test_limits_that_change_after_the_offer_was_made(
     assert client.post("/api/offers", json=again).json()["max_price"] == 6000
 
 
+def test_nearest_day_with_an_offer(client: TestClient, unit: SettlementUnit) -> None:
+    def nearest(day: date) -> str | None:
+        at = {"settlement_unit_id": unit.id, "day": str(day)}
+        return client.get("/api/offers/nearest", params=at).json()["day"]
+
+    assert nearest(TODAY) is None
+    for days in (1, 5):
+        body = {"settlement_unit_id": unit.id, "day": str(TODAY + timedelta(days=days))}
+        client.post("/api/offers", json=body | {"source": "manual", "lots": [0] * 24})
+    first, last = str(DAY), str(TODAY + timedelta(days=5))
+    asked = {0: first, 2: first, 3: first, 4: last, 9: last}
+    assert {n: nearest(TODAY + timedelta(days=n)) for n in asked} == asked
+
+
 def test_first_settings_made_by_two_requests_at_once(
     engine: Engine, session: Session, user: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:

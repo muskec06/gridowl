@@ -3,6 +3,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { ImbalanceDay } from "@/api/imbalance";
 import { DataTable } from "@/components/DataTable";
+import { Signed } from "@/components/Signed";
 import { type Status, StatusBadge } from "@/components/StatusBadge";
 import { formatDay, formatNumber } from "@/lib/format";
 import { usePreferences } from "@/preferences";
@@ -58,7 +59,11 @@ export function DayTable({ rows, onPick }: { rows: ImbalanceDay[]; onPick: (d: s
     number("metered", `${t("imbalance.metered")} (MWh)`, (row) => row.metered_mwh),
     number("shortage", `${t("imbalance.shortage")} (MWh)`, (row) => row.shortage_mwh),
     number("surplus", `${t("imbalance.surplus")} (MWh)`, (row) => row.surplus_mwh),
-    number("amount", t("imbalance.amountShort"), (row) => row.amount),
+    {
+      ...number("amount", t("imbalance.amountShort"), (row) => row.amount),
+      meta: { numeric: true, sign: t("word.moneySign") },
+      cell: ({ getValue }) => <Signed value={getValue() as number | null} />,
+    },
     number("cost", t("imbalance.costShort"), (row) => row.cost),
     {
       id: "basis",
