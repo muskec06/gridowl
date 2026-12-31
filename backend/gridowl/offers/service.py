@@ -12,6 +12,7 @@ from typing import Any
 
 import pandas as pd
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from gridowl.core import audit, records
@@ -63,13 +64,15 @@ class Comparison:
 
 def settings_of(session: Session, organization_id: int) -> OfferSettings:
     """The organization's settings; made on first use."""
-    row = session.scalar(
-        select(OfferSettings).where(OfferSettings.organization_id == organization_id)
-    )
+    query = select(OfferSettings).where(OfferSettings.organization_id == organization_id)
+    row = session.scalar(query)
     if row is None:
         row = OfferSettings(organization_id=organization_id)
-        session.add(row)
-        session.flush()
+        try:
+            with session.begin_nested():
+                session.add(row)
+        except IntegrityError:  # another request made them in between
+            row = session.scalars(query).one()
     return row
 
 

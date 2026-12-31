@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from gridowl.conftest import SignIn
@@ -122,6 +122,27 @@ def test_from_forecast_to_approval(
     assert session.scalars(log).all() == [
         "create", "update", "update", "approve", "create", "cancel", "approve"
     ]  # fmt: skip
+
+
+def test_first_settings_made_by_two_requests_at_once(
+    engine: Engine, session: Session, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    organization_id, look = user.organization_id, session.scalar
+    session.commit()
+
+    def late(query: Any) -> Any:
+        found = look(query)
+        with Session(engine) as other:  # the other request, right after this one has looked
+            service.settings_of(other, organization_id)
+            other.commit()
+        return found
+
+    monkeypatch.setattr(session, "scalar", late)
+    session.rollback()
+    row = service.settings_of(session, organization_id)
+    assert row.id is not None
+    session.commit()
+    assert len(session.scalars(select(service.OfferSettings)).all()) == 1
 
 
 def test_a_new_draft_cancels_the_open_one(
