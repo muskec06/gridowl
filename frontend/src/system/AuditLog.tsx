@@ -81,7 +81,7 @@ function Choose({ label, value, options, onChange }: ChooseProps) {
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="h-8 rounded border border-line bg-surface px-2"
+      className="h-8 rounded border border-line bg-surface px-2 max-md:h-thumb"
     >
       <option value="">{label}</option>
       {options.map(([id, name]) => (

@@ -29,7 +29,8 @@ function Parts({ seen }: { seen: Preview }) {
     </tr>
   );
   return (
-    <table className="w-full border-b border-line">
+    <div className="overflow-x-auto">
+      <table className="w-full border-b border-line">
       <thead>
         <tr className="border-b border-line text-left text-xs text-muted">
           <th className={cell}>{t("md.unit")}</th>
@@ -45,7 +46,8 @@ function Parts({ seen }: { seen: Preview }) {
         )}
         {row(t("send.total"), "", "", sum(seen.lots), true)}
       </tbody>
-    </table>
+      </table>
+    </div>
   );
 }
 

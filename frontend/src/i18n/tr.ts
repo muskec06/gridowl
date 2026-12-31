@@ -4,6 +4,7 @@ import type { MessageKey } from "./en";
 
 export const tr: Record<MessageKey, string> = {
   "app.name": "gridowl",
+  "nav.open": "Menüyü aç",
   "nav.label": "Ana menü",
   "nav.today": "Bugün",
   "nav.meters": "Sayaçlar",

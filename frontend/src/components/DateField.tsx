@@ -75,7 +75,7 @@ export function DateField({ value, onChange, name, className = "", ...rest }: Da
         disabled={disabled}
         aria-label={t("day.calendar")}
         title={t("day.calendar")}
-        className="flex h-full items-center px-2 text-muted hover:text-ink"
+        className="flex h-full items-center px-2 text-muted hover:text-ink max-md:min-w-thumb max-md:justify-center"
       >
         <CalendarDays size={16} aria-hidden />
       </button>
@@ -103,7 +103,7 @@ export function DateField({ value, onChange, name, className = "", ...rest }: Da
   );
 }
 
-const BOX = "h-9 w-full rounded border border-line bg-canvas";
+const BOX = "h-9 max-md:h-[46px] w-full rounded border border-line bg-canvas";
 
 interface FormDateProps {
   id: string;

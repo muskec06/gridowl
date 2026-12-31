@@ -14,7 +14,7 @@ export function DayPicker() {
     { label: t("day.tomorrow"), value: addDays(today, 1) },
   ];
   return (
-    <fieldset className="flex h-8 items-center rounded border border-line">
+    <fieldset className="flex h-8 items-center rounded border border-line max-md:h-[46px]">
       <legend className="sr-only">{t("day.label")}</legend>
       {quick.map(({ label, value }) => (
         <button
@@ -22,7 +22,7 @@ export function DayPicker() {
           type="button"
           aria-pressed={day === value}
           onClick={() => setDay(value)}
-          className={`h-full border-r border-line px-3 transition-colors first:rounded-l ${
+          className={`h-full border-r border-line px-3 transition-colors first:rounded-l max-md:hidden ${
             day === value ? "bg-accent/[0.12] font-medium text-accent" : "text-muted hover:bg-raised"
           }`}
         >

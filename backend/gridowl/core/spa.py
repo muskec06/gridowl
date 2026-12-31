@@ -21,7 +21,9 @@ def mount_frontend(app: FastAPI, directory: Path) -> None:
             raise HTTPException(404)
         # only names that exist in the build are served, so no path can leave the directory
         if path in top_level and path != "index.html":
-            return FileResponse(directory / path)
+            # not every system knows the type of a web manifest
+            kind = "application/manifest+json" if path.endswith(".webmanifest") else None
+            return FileResponse(directory / path, media_type=kind)
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
     app.add_api_route("/{path:path}", page, include_in_schema=False)

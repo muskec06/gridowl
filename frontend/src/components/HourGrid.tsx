@@ -150,7 +150,7 @@ export function HourGrid(props: HourGridProps) {
                       onFocus={(event) => event.target.select()}
                       onKeyDown={(event) => onKeyDown(event, i)}
                       onPaste={(event) => onPaste(event, i)}
-                      className={`h-7 w-20 rounded border bg-transparent px-2 text-right font-medium tabular-nums ${
+                      className={`h-7 w-20 max-md:h-thumb rounded border bg-transparent px-2 text-right font-medium tabular-nums ${
                         bad
                           ? "border-fail text-fail"
                           : changed[i]

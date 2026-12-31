@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 export const en = {
   "app.name": "gridowl",
+  "nav.open": "Open menu",
   "nav.label": "Main menu",
   "nav.today": "Today",
   "nav.meters": "Meters",

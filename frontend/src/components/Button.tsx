@@ -17,7 +17,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const BASE =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded font-medium transition-colors disabled:opacity-50";
+  "inline-flex h-8 max-md:h-thumb shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded font-medium transition-colors disabled:opacity-50";
 
 export function Button({
   variant = "secondary",
@@ -68,7 +68,7 @@ export function IconButton({
       type="button"
       aria-label={label}
       title={label}
-      className={`${BASE} ${VARIANT[variant]} w-8 ${className}`}
+      className={`${BASE} ${VARIANT[variant]} w-8 max-md:w-thumb ${className}`}
       {...rest}
     >
       <Icon size={16} aria-hidden />

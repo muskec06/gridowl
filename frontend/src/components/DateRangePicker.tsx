@@ -32,7 +32,7 @@ export function DateRangePicker({ range, onChange }: DateRangePickerProps) {
     <div
       role="group"
       aria-label={t("range.label")}
-      className="flex h-8 w-fit items-stretch rounded border border-line bg-surface"
+      className="flex h-8 w-fit items-stretch rounded border border-line bg-surface max-md:grid max-md:h-auto max-md:w-full max-md:grid-cols-4"
     >
       {PRESETS.map((days) => {
         const preset = lastDays(days, today);
@@ -46,7 +46,7 @@ export function DateRangePicker({ range, onChange }: DateRangePickerProps) {
               setDraft(null);
               onChange(preset);
             }}
-            className={`border-r border-line px-3 transition-colors first:rounded-l ${
+            className={`border-r border-line px-3 transition-colors first:rounded-l max-md:h-thumb max-md:border-b max-md:px-1 ${
               active ? "bg-accent/[0.12] font-medium text-accent" : "text-muted hover:bg-raised"
             }`}
           >
@@ -61,7 +61,7 @@ export function DateRangePicker({ range, onChange }: DateRangePickerProps) {
           aria-invalid={shown.from > shown.to}
           value={shown[end]}
           onChange={(day) => edit({ [end]: day })}
-          className="border-r border-line last:border-0"
+          className="border-r border-line last:border-0 max-md:col-span-2 max-md:h-[46px]"
         />
       ))}
     </div>

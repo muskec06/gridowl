@@ -127,15 +127,15 @@ export function DataTable<T>(props: DataTableProps<T>) {
     <div>
       {toolbar && (
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
-        <div className="relative w-64">
-          <Search size={16} aria-hidden className="absolute left-2.5 top-2 text-muted" />
+        <div className="relative w-64 max-md:w-40">
+          <Search size={16} aria-hidden className="absolute left-2.5 top-2 max-md:top-3.5 text-muted" />
           <input
             type="search"
             aria-label={t("table.filter")}
             placeholder={t("table.filter")}
             value={filter}
             onChange={(event) => setParam(filterKey, event.target.value)}
-            className={`${INPUT_CLASS} h-8 pl-8`}
+            className={`${INPUT_CLASS} h-8 pl-8 max-md:h-thumb`}
           />
         </div>
         <span className="text-xs tabular-nums text-muted">

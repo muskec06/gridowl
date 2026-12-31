@@ -110,7 +110,7 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
   const price = (value: number | null) => (value === null ? "–" : formatNumber(value, locale, 2));
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <Card>
         <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-line px-4 py-2">
           <h2 className="text-base font-semibold">
@@ -200,11 +200,12 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
           ]}
         />
       </Card>
-      <div className="flex min-w-0 flex-col gap-4">
+      {/* in one column the checks come first: they are read before approving */}
+      <div className="flex min-w-0 flex-col gap-4 max-xl:contents">
         {offer.state === "approved" && <MarketOffer offer={offer} />}
         {offer.state !== "draft" && <Files offer={offer} />}
         {offer.state === "draft" && (
-          <Card>
+          <Card className="max-xl:order-first">
             <h2 className="border-b border-line px-4 py-3 text-base font-semibold">
               {t("offer.checks")}
             </h2>

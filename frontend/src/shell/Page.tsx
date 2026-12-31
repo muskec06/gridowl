@@ -18,14 +18,14 @@ export function Page({ title, subtitle, back, actions, children }: PageProps) {
     document.title = `${title} · ${t("app.name")}`;
   }, [title, t]);
   return (
-    <div className="mx-auto flex max-w-[1680px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[1680px] flex-col gap-4 *:min-w-0">
       <div className="flex min-h-9 flex-wrap items-end justify-between gap-3">
         <div>
           {back}
           <h1 className="text-lg font-semibold">{title}</h1>
           {subtitle && <p className="text-muted">{subtitle}</p>}
         </div>
-        {actions && <div className="flex items-center gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {children}
     </div>

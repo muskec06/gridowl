@@ -33,6 +33,8 @@ export default {
     },
     borderRadius: { none: "0", DEFAULT: "8px", full: "9999px" },
     extend: {
+      // the size a thumb hits; a rem is 14px here
+      spacing: { thumb: "44px" },
       fontFamily: { sans: "var(--font-sans)" },
       transitionDuration: { DEFAULT: "150ms" },
     },

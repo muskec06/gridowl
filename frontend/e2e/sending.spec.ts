@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
 // Copyright (C) 2026 Mustafa Keceli
 import { DEMO, expect, SHOTS, test } from "./fixtures";
+import { PHONE, small, wider } from "./phone";
 
 const AT_MARKET = "http://127.0.0.1:4174/gop-servis/rest";
 
@@ -11,13 +12,13 @@ function dayAhead(): string {
 }
 
 test("an approved offer goes to the market once, after its total was typed", async ({ page }) => {
+  test.setTimeout(30_000);
   await page.request.post("/api/login", { data: DEMO });
   const units = await (await page.request.get("/api/settlement-units")).json();
   const unit = units.find((row: { direction: string }) => row.direction === "consumption");
   const day = dayAhead();
   const body = { settlement_unit_id: unit.id, day, source: "manual", lots: Array(24).fill(20) };
-  const offer = await (await page.request.post("/api/offers", { data: body })).json();
-  await page.request.post(`/api/offers/${offer.id}/approve`);
+  await page.request.post("/api/offers", { data: body });
   const connection = {
     name: "Gün öncesi",
     kind: "gop",
@@ -29,6 +30,23 @@ test("an approved offer goes to the market once, after its total was typed", asy
   };
   const made = await page.request.post("/api/connector-accounts", { data: connection });
   expect(made.status()).toBe(201);
+
+  // checked, approved and nearly sent on a phone
+  await page.setViewportSize(PHONE);
+  await page.goto(`/offers?day=${day}&unit=${unit.id}`);
+  const approve = page.getByRole("button", { name: "Onayla" });
+  await expect(approve).toBeInViewport();
+  await page.waitForLoadState("networkidle");
+  expect([await wider(page), await small(page)]).toEqual([[], []]);
+  await page.screenshot({ path: `${SHOTS}/phone-offer.png` });
+  await page.locator("main").screenshot({ path: `${SHOTS}/phone-offer-main.png` });
+  await approve.click();
+  await expect(page.getByText("Teklif onaylandı")).toBeVisible();
+  await page.getByRole("button", { name: "Piyasaya gönder" }).click();
+  await page.getByLabel(/net toplam lotu yazın/).fill("480");
+  await expect(page.getByRole("button", { name: "Gönder", exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await small(page)).toEqual([]);
+  await page.screenshot({ path: `${SHOTS}/phone-send.png` });
 
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto(`/offers?day=${day}&unit=${unit.id}`);

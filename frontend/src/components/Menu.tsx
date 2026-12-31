@@ -50,7 +50,7 @@ export function Menu({ icon, label, badge = 0, wide = false, children }: MenuPro
       )}
       {open && (
         <div
-          className={`absolute right-0 top-full z-40 mt-2 ${wide ? "w-96" : "w-64"} rounded border border-line bg-surface p-1`}
+          className={`absolute right-0 top-full z-40 mt-2 max-md:fixed max-md:inset-x-2 max-md:top-14 max-md:w-auto ${wide ? "w-96" : "w-64"} rounded border border-line bg-surface p-1`}
         >
           {children(close)}
         </div>

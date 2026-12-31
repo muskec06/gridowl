@@ -29,10 +29,10 @@ export function HeatStrip({ caption, rowHeading, columns, rows }: HeatStripProps
   return (
     <div className="space-y-2 p-4">
       <div className="overflow-x-auto">
-        <table className="w-full table-fixed border-separate border-spacing-x-px border-spacing-y-1">
+        <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-x-px border-spacing-y-1">
           <caption className="sr-only">{caption}</caption>
           <colgroup>
-            <col className="w-48" />
+            <col className="w-48 max-md:w-32" />
             {columns.map((column) => (
               <col key={column} />
             ))}

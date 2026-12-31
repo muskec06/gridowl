@@ -26,7 +26,7 @@ export function Signed({ value, digits = 2, kind = "money" }: SignedProps) {
     <>
       {formatNumber(nothing ? 0 : Math.abs(value), locale, digits)}
       {!nothing && (
-        <span className="ml-1 text-xs font-normal text-muted">{t(WORDS[kind][value < 0 ? 0 : 1])}</span>
+        <span className="ml-1 inline-block text-xs font-normal text-muted">{t(WORDS[kind][value < 0 ? 0 : 1])}</span>
       )}
     </>
   );

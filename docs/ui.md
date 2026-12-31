@@ -38,6 +38,11 @@ Grep the section you need.
   (Jobs, Settings).
 - Top bar: organization switcher, delivery-day picker (today / tomorrow /
   date), connector health dots, notifications, language, theme, user.
+- Below 768 px: the menu behind a button (`shell/PhoneMenu.tsx`), only the day,
+  notifications and user in the top bar, tables scroll inside their card, no
+  page wider than the screen, buttons and fields 44 px (`h-thumb`); an offer's
+  checks stand above its hours. `e2e/phone.ts` measures both. Installable
+  (`public/manifest.webmanifest`); nothing works offline.
 - Command palette (Ctrl+K) for navigation and "go to day".
 - Sending to a market or to TPYS: a wide drawer shows what goes out next to what the system holds, every obstacle in words, and asks to type the net total (`components/SendConfirm.tsx`); outcome, person and transaction id stay on the page.
 

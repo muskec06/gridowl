@@ -21,7 +21,7 @@ export function LateMeters() {
         <Clock size={16} className="text-wait" aria-hidden />
         {t("late.title", { count: late.length })}
       </h2>
-      <ul className="grid gap-x-8 gap-y-2 px-4 py-3 lg:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-x-8 gap-y-2 px-4 py-3 lg:grid-cols-2">
         {late.map(({ meter_id: id, since }) => (
           <li key={id} className="flex max-w-xl justify-between gap-4">
             <Link to={`/meters/${id}`} className="min-w-0 truncate text-accent hover:underline">

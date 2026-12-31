@@ -86,7 +86,7 @@ const DOT: Record<Status, string> = {
 };
 
 /** One dot per connection in the top bar; a failed one is a square, so colour is not alone. */
-export function HealthDots() {
+export function HealthDots({ onGo }: { onGo?: () => void }) {
   const { t } = usePreferences();
   const accounts = useCollection("connector-accounts").data ?? [];
   const states = accounts.map((account) => ({ account, ...health(account, t) }));
@@ -97,7 +97,8 @@ export function HealthDots() {
       to="/settings?tab=connections"
       title={summary || t("top.connectorsNone")}
       aria-label={`${t("top.connectors")}. ${summary || t("top.connectorsNone")}`}
-      className="flex items-center gap-2 rounded px-2 py-1 text-xs text-muted hover:bg-raised"
+      onClick={onGo}
+      className="flex items-center gap-2 rounded px-2 py-1 text-xs max-md:h-thumb text-muted hover:bg-raised"
     >
       {t("top.connectors")}
       {states.length === 0 && <span className={`h-2 w-2 rounded-full ${DOT.info}`} />}

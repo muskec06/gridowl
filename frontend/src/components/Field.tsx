@@ -7,7 +7,7 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const INPUT_CLASS =
-  "h-9 w-full rounded border border-line bg-canvas px-3 text-ink placeholder:text-muted";
+  "h-9 max-md:h-thumb w-full rounded border border-line bg-canvas px-3 text-ink placeholder:text-muted";
 
 export function Field({ label, className = "", ...rest }: FieldProps) {
   const id = useId();
