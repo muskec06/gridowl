@@ -22,7 +22,7 @@ from pydantic import AwareDatetime, BaseModel, Field
 from gridowl.connectors.gop import CURRENCY, HOURLY, REGION, day_text
 from gridowl.core.time import MARKET_TZ, day_start, market_day_period, utc_now
 from sim.cas.app import USER, CasSimulator
-from sim.demo.market import TOP, market
+from sim.demo.market import limit, market
 from sim.transparency.app import FINAL_AT, INTERIM_AT, published
 
 Clock = Callable[[], datetime]
@@ -116,12 +116,13 @@ def _check(body: OfferBody) -> None:
     periods = [detail.startPeriod for detail in body.offerDetails]
     if not periods or len(set(periods)) != len(periods) or not set(periods) <= set(range(1, 25)):
         raise Refused("SIM-2", "Teklif periyotları geçerli değil")
+    top = limit(market_day_period(body.deliveryDay)[0])
     buys = sells = 0.0
     for detail in body.offerDetails:
         points = sorted(detail.offerPrices, key=lambda point: point.index)
         if detail.duration != 1 or detail.endPeriod != detail.startPeriod:
             raise Refused("SIM-2", "Teklif periyotları geçerli değil")
-        if points[0].price != 0 or points[-1].price != TOP or len(points) < 2:
+        if points[0].price != 0 or points[-1].price != top or len(points) < 2:
             raise Refused("SIM-3", "Asgari ve azami fiyat seviyeleri bulunmalıdır")
         if any(point.amount != int(point.amount) for point in points):
             raise Refused("SIM-4", "Miktar tam lot olmalıdır")
@@ -219,7 +220,8 @@ class GopSimulator:
             request: Request, frame: Frame[EffectiveDate], ticket: ServiceTicket = None
         ) -> dict[str, Any]:
             self._enter(request, ticket, frame.header)
-            return _ok({"minimumPrice": 0.0, "maximumPrice": TOP, "active": True})
+            top = limit(market_day_period(frame.body.effectiveDate)[0])
+            return _ok({"minimumPrice": 0.0, "maximumPrice": top, "active": True})
 
         @app.post(f"{REST}/tradinglimits/list")
         def trading_limits(  # pyright: ignore[reportUnusedFunction]

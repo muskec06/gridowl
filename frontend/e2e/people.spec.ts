@@ -30,7 +30,7 @@ test("invite a person, who chooses a password and sees the first steps", async (
   // an empty organization; the demo one has its first offer
   await own.route("**/api/first-steps", (route) =>
     route.fulfill({
-      json: ["party", "unit", "site", "meter", "readings", "limits", "forecast", "offer"].map(
+      json: ["party", "unit", "site", "meter", "readings", "forecast", "offer"].map(
         (step, n) => ({ step, done: n < 3 }),
       ),
     }),

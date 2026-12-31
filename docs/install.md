@@ -87,9 +87,8 @@ The *Today* page lists what is missing, in this order, and each line leads to it
 5. *Meters > Import Excel*: one workbook per meter and month
    ([format](integrations/meter-excel.md)), or a connection (section 9) and the job
    *Fetch meter readings*. A week is the least; with a year gridowl trains a model of its own.
-6. *Offers*: lowest and highest price. They must be the limits the market has on that day.
-7. *Forecast*: make one now; from then on it is made every morning.
-8. *Offers*: take the forecast over, look at it, approve it, save the file for the market's screen.
+6. *Forecast*: make one now; from then on it is made every morning.
+7. *Offers*: take the forecast over, look at it, approve it, save the file for the market's screen.
 
 People are invited in *Settings > Users*: gridowl shows a link that you hand over.
 

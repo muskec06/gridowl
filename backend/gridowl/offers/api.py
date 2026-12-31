@@ -14,6 +14,7 @@ from gridowl.core.db import SessionDep
 from gridowl.core.models import User
 from gridowl.core.time import utc_now
 from gridowl.forecast import service as forecast
+from gridowl.market import service as market
 from gridowl.metering.models import SettlementUnit
 from gridowl.offers import service, today
 from gridowl.offers.files import MEDIA_TYPES, FileKind
@@ -24,15 +25,12 @@ from gridowl.offers.models import Offer, OfferSource, OfferState
 router = APIRouter(tags=["offers"])
 
 Lots = Annotated[int, Field(ge=0, le=100_000)]
-Price = Annotated[float, Field(ge=0, le=1_000_000, allow_inf_nan=False)]
 Percent = Annotated[float, Field(gt=0, le=1000, allow_inf_nan=False)]
 
 
 class SettingsBody(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    min_price: Price | None
-    max_price: Price | None
     warn_forecast_percent: Percent
     warn_week_percent: Percent
 
@@ -84,8 +82,6 @@ class OfferIn(BaseModel):
 
 class OfferChange(BaseModel):
     lots: list[Lots]
-    min_price: Price | None
-    max_price: Price | None
     note: str | None = Field(default=None, max_length=500)
 
 
@@ -122,6 +118,7 @@ class OfferOut(BaseModel):
     source: OfferSource
     min_price: float | None
     max_price: float | None
+    prices_current: bool  # the market's limits of the day
     note: str | None
     created_at: datetime
     created_by: str | None
@@ -143,13 +140,16 @@ def _name(session: SessionDep, user_id: int | None) -> str | None:
 def _out(session: SessionDep, offer: Offer, against: service.Comparison, user: User) -> OfferOut:
     now = utc_now()
     limits = service.settings_of(session, user.organization_id)
+    rules = market.rules(session)
     total = to_mwh(sum(hour.lots for hour in offer.hours))
     run = against.run
     same = run is not None and run.id == offer.forecast_run_id
     said = [value for value in against.forecast if value is not None]
     rounding = to_mwh(sum(to_lots(value) for value in said)) - sum(said)
     # an old version is history: nothing is to be done about it
-    issues = service.check(offer, against, limits, now) if offer.state is OfferState.DRAFT else []
+    issues = (
+        service.check(offer, against, limits, rules, now) if offer.state is OfferState.DRAFT else []
+    )
     return OfferOut(
         id=offer.id,
         settlement_unit_id=offer.settlement_unit_id,
@@ -159,6 +159,7 @@ def _out(session: SessionDep, offer: Offer, against: service.Comparison, user: U
         source=offer.source,
         min_price=offer.min_price,
         max_price=offer.max_price,
+        prices_current=service.has_limits(offer, rules),
         note=offer.note,
         created_at=offer.created_at,
         created_by=_name(session, offer.created_by_id),
@@ -221,7 +222,7 @@ def change_offer(
 ) -> OfferOut:
     offer = records.get_own(session, Offer, offer_id, user)
     note = (data.note or "").strip() or None
-    service.change(session, offer, data.lots, data.min_price, data.max_price, note, user)
+    service.change(session, offer, data.lots, note, user)
     return _one(session, offer, user)
 
 

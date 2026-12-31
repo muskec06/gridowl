@@ -107,7 +107,7 @@ def test_the_steps_of_a_day(client: TestClient, session: Session, unit: Settleme
 
     def offer() -> str:
         url = f"/api/offers/{client.post('/api/offers', json=body).json()['id']}"
-        client.put(url, json={"lots": [20] * 24, "min_price": 0, "max_price": 100})
+        client.put(url, json={"lots": [20] * 24})
         return url
 
     first = offer()

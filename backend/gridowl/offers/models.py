@@ -26,14 +26,11 @@ class OfferSource(StrEnum):
 
 
 class OfferSettings(OwnedRecord):
-    """What new offers of an organization start with, and when a person is warned."""
+    """When a person of an organization is warned."""
 
     __tablename__ = "offer_settings"
     __table_args__ = (UniqueConstraint("organization_id"),)
 
-    # TRY/MWh; empty until somebody enters the day-ahead market's current limits
-    min_price: Mapped[float | None]
-    max_price: Mapped[float | None]
     warn_forecast_percent: Mapped[float] = mapped_column(default=15.0)
     warn_week_percent: Mapped[float] = mapped_column(default=30.0)
 

@@ -31,3 +31,25 @@ test("the state of the installation", async ({ page }) => {
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/system-light.png` });
 });
+
+test("the regulator's numbers, one added and taken back", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/settings?tab=parameters");
+  await expect(page.getByRole("cell", { name: "7.500,00 TL/MWh" })).toBeVisible();
+  await page.getByRole("button", { name: "Değer ekle" }).click();
+  const drawer = page.getByRole("dialog");
+  await drawer.getByLabel(/^Başlangıç/).fill("2030-01-01");
+  await drawer.getByLabel(/^Değer/).fill("9000");
+  await drawer.getByLabel(/^Kaynak/).fill("Karar 1");
+  await page.screenshot({ path: `${SHOTS}/parameters-form.png` });
+  await drawer.getByRole("button", { name: "Kaydet" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole("cell", { name: "9.000,00 TL/MWh" })).toBeVisible();
+  await page.getByRole("button", { name: "Kapat" }).click();
+  await page.screenshot({ path: `${SHOTS}/parameters-dark.png` });
+  await page.getByRole("button", { name: "Açık temaya geç" }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/parameters-light.png` });
+  await page.getByRole("button", { name: "Değeri kaldır" }).click();
+  await expect(page.getByRole("cell", { name: "9.000,00 TL/MWh" })).toHaveCount(0);
+});

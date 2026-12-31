@@ -64,9 +64,6 @@ test("from the link to the first offer file, as section 5 and 6 of the guide say
   await page.getByRole("link", { name: "Bugün", exact: true }).click();
   await page.getByRole("link", { name: "Onaylı teklif", exact: true }).click();
   await page.getByRole("button", { name: "Tahminden oluştur" }).click();
-  await page.getByLabel("En düşük fiyat").fill("0");
-  await page.getByLabel("En yüksek fiyat").fill("100");
-  await page.getByRole("button", { name: "Kaydet" }).click();
   await page.getByRole("button", { name: "Onayla" }).click();
   await expect(page.getByText("Teklif onaylandı")).toBeVisible();
   const saved = page.waitForEvent("download");

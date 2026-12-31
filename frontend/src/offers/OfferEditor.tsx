@@ -60,13 +60,8 @@ function Issues({ offer }: { offer: Offer }) {
 
 interface Edits {
   lots: string[];
-  min: string;
-  max: string;
   note: string;
 }
-
-const decimal = (text: string) => (text.trim() === "" ? null : Number(text.replace(",", ".")));
-const shown = (value: number | null) => (value === null ? "" : String(value));
 
 /** One version of an offer. A draft can be edited; the caller gives a key per version, so typed
  * values survive a refresh and are dropped with the version. */
@@ -79,19 +74,15 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
   const stored = offer.hours.map((hour) => String(hour.lots));
   const before = canEdit ? unsavedOf<Edits>(`offer-${offer.id}`) : undefined;
   const [lots, setLots] = useState(before?.lots ?? stored);
-  const [min, setMin] = useState(before?.min ?? shown(offer.min_price));
-  const [max, setMax] = useState(before?.max ?? shown(offer.max_price));
   const [note, setNote] = useState(before?.note ?? offer.note ?? "");
 
   const changed = lots.map((value, i) => value.trim() !== stored[i]);
-  const prices = [decimal(min), decimal(max)] as const;
   const dirty =
     changed.includes(true) ||
-    prices[0] !== offer.min_price ||
-    prices[1] !== offer.max_price ||
     note.trim() !== (offer.note ?? "");
-  useKeepUnsaved<Edits>(`offer-${offer.id}`, { lots, min, max, note }, canEdit && dirty);
-  const valid = lots.every(isWhole) && !prices.some((price) => Number.isNaN(price));
+  const outdated = canEdit && !offer.prices_current; // saving takes the new limits over
+  useKeepUnsaved<Edits>(`offer-${offer.id}`, { lots, note }, canEdit && dirty);
+  const valid = lots.every(isWhole);
   const blocked = offer.issues.some((issue) => issue.level === "error");
   const mwh = lots.map((value) => (isWhole(value) ? Number(value) * MWH_PER_LOT : null));
   const busy = change.isPending || approve.isPending;
@@ -103,8 +94,6 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
         id: offer.id,
         body: {
           lots: lots.map(Number),
-          min_price: prices[0],
-          max_price: prices[1],
           note: note.trim() || null,
         },
       },
@@ -118,17 +107,7 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
     }
   }
   const other = against?.hours.map((hour) => hour.lots);
-  const field = (label: string, value: string, set: (value: string) => void, width: string) => (
-    <label className={`text-xs text-muted ${width}`}>
-      {label}
-      <input
-        className={`${INPUT_CLASS} mt-1 text-ink`}
-        disabled={!canEdit}
-        value={value}
-        onChange={(event) => set(event.target.value)}
-      />
-    </label>
-  );
+  const price = (value: number | null) => (value === null ? "–" : formatNumber(value, locale, 2));
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -141,7 +120,7 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
           <span className="flex-1" />
           {canEdit && (
             <>
-              <Button icon={Save} disabled={!dirty || !valid || busy} onClick={save}>
+              <Button icon={Save} disabled={!(dirty || outdated) || !valid || busy} onClick={save}>
                 {t("form.save")}
               </Button>
               <Button
@@ -161,10 +140,22 @@ export function OfferEditor({ offer, against }: { offer: Offer; against: Offer |
             </>
           )}
         </div>
-        <div className="flex flex-wrap gap-3 border-b border-line px-4 py-3">
-          {field(t("offer.minPrice"), min, setMin, "w-32")}
-          {field(t("offer.maxPrice"), max, setMax, "w-32")}
-          {field(t("offer.note"), note, setNote, "min-w-40 flex-1")}
+        <div className="flex flex-wrap gap-x-6 gap-y-3 border-b border-line px-4 py-3">
+          <div className="text-xs text-muted" title={t("offer.priceHint")}>
+            {t("offer.prices")}
+            <p className="mt-1 flex h-9 items-center text-sm text-ink tabular-nums">
+              {price(offer.min_price)} – {price(offer.max_price)}
+            </p>
+          </div>
+          <label className="min-w-40 flex-1 text-xs text-muted">
+            {t("offer.note")}
+            <input
+              className={`${INPUT_CLASS} mt-1 text-ink`}
+              disabled={!canEdit}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
         </div>
         <HourGrid
           caption={t("offer.version", { version: offer.version })}

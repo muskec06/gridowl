@@ -41,7 +41,7 @@ account is there:
 
 ## Imbalance rule (looked up 2026-12-30)
 Regulation "Elektrik Piyasası Dengeleme ve Uzlaştırma Yönetmeliği" (DUY). `settlement/imbalance.py`
-and `imbalance_price.py`.
+and `imbalance_price.py`; the numbers with their days are in `market/parameters.py`.
 - Energy (article 111, Official Gazette 33451, 2026-12-05): supply − withdrawal, both with losses,
   + bilateral, intraday and futures quantities + day-ahead purchase − sale + instructed decrease −
   instructed increase, per hour and balance responsible party.

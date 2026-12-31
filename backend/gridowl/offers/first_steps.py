@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from gridowl.forecast.models import ForecastRun
 from gridowl.metering.models import Meter, MeterReading, Party, SettlementUnit, Site
-from gridowl.offers.models import Offer, OfferSettings, OfferState
+from gridowl.offers.models import Offer, OfferState
 
 
 class FirstStep(StrEnum):
@@ -20,7 +20,6 @@ class FirstStep(StrEnum):
     SITE = "site"
     METER = "meter"
     READINGS = "readings"
-    LIMITS = "limits"
     FORECAST = "forecast"
     OFFER = "offer"
 
@@ -40,13 +39,6 @@ def first_steps(session: Session, organization_id: int) -> dict[FirstStep, bool]
         # a meter without a unit is in no forecast and in no offer
         FirstStep.METER: there(meters.where(Meter.settlement_unit_id.is_not(None))),
         FirstStep.READINGS: there(select(MeterReading.id).where(MeterReading.meter_id.in_(meters))),
-        FirstStep.LIMITS: there(
-            select(OfferSettings.id).where(
-                OfferSettings.organization_id == own,
-                OfferSettings.min_price.is_not(None),
-                OfferSettings.max_price.is_not(None),
-            )
-        ),
         FirstStep.FORECAST: there(select(ForecastRun.id).where(ForecastRun.organization_id == own)),
         FirstStep.OFFER: there(
             select(Offer.id).where(Offer.organization_id == own, Offer.state == OfferState.APPROVED)

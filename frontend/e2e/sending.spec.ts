@@ -17,8 +17,6 @@ test("an approved offer goes to the market once, after its total was typed", asy
   const day = dayAhead();
   const body = { settlement_unit_id: unit.id, day, source: "manual", lots: Array(24).fill(20) };
   const offer = await (await page.request.post("/api/offers", { data: body })).json();
-  const change = { lots: body.lots, min_price: 0, max_price: 3400, note: null };
-  await page.request.put(`/api/offers/${offer.id}`, { data: change });
   await page.request.post(`/api/offers/${offer.id}/approve`);
   const connection = {
     name: "Gün öncesi",

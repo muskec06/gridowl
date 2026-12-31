@@ -12,6 +12,7 @@ import { COLLECTIONS } from "@/masterData/collections";
 import { Choices } from "@/notify/Choices";
 import { usePreferences } from "@/preferences";
 import { AuditLog } from "@/system/AuditLog";
+import { MarketParameters } from "@/system/MarketParameters";
 import { SystemState } from "@/system/SystemState";
 import { Page } from "@/shell/Page";
 
@@ -27,7 +28,7 @@ export function SettingsPage() {
     { id: "connections", label: t("conn.title") },
     { id: "notifications", label: t("notify.title") },
     ...(admin ? [{ id: "users", label: t("users.title") }, { id: "audit", label: t("audit.title") }] : []),
-    ...(me?.host ? [{ id: "system", label: t("system.title") }] : []),
+    ...(me?.host ? [{ id: "parameters", label: t("parameter.title") }, { id: "system", label: t("system.title") }] : []),
   ];
   const tab = useTab(tabs.map(({ id }) => id));
   return (
@@ -37,6 +38,8 @@ export function SettingsPage() {
         <People />
       ) : tab === "audit" ? (
         <AuditLog />
+      ) : tab === "parameters" ? (
+        <MarketParameters />
       ) : tab === "system" ? (
         <SystemState />
       ) : tab === "connections" ? (

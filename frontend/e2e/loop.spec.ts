@@ -61,8 +61,6 @@ test("from meter data to the export file without leaving the app", async ({ page
     await menu(page, "Bugün");
     await page.getByRole("link", { name: "Teklif hazırlandı" }).click();
     await page.getByRole("button", { name: "Tahminden oluştur" }).click();
-    await page.getByLabel("En düşük fiyat").fill("0");
-    await page.getByLabel("En yüksek fiyat").fill("100");
     const hour = page.getByLabel("Lot 03:00–04:00");
     const corrected = String(Number(await hour.inputValue()) + 1);
     await hour.fill(corrected);

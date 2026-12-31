@@ -85,7 +85,7 @@ def approve(session: Session, user: User, party: Party, sim_clock: SimClock) -> 
     day = sim_clock.now.date() + timedelta(days=1)
 
     def make(
-        lots: int, unit: str = "A", direction: Direction = Direction.CONSUMPTION, top: float = 3400
+        lots: int, unit: str = "A", direction: Direction = Direction.CONSUMPTION, top: float = 4500
     ) -> Offer:
         query = select(SettlementUnit).where(SettlementUnit.name == unit)
         row = session.scalar(query) or add_unit(session, party, unit, direction)

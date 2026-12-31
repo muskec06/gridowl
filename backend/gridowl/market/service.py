@@ -11,7 +11,10 @@ from sqlalchemy.orm import Session
 
 from gridowl.connectors.base import MarketData, MarketPrice, SystemDirection, SystemHour
 from gridowl.core.time import day_hours, day_start
-from gridowl.market.models import MarketValue, Series
+from gridowl.market.models import MarketValue, ParameterKind, Series
+from gridowl.market.parameters import IN_FORCE, Rules, rules
+
+__all__ = ["IN_FORCE", "ParameterKind", "Rules", "rules"]  # also for other modules
 
 _CHUNK = 500
 _SIGN = {SystemDirection.DEFICIT: -1.0, SystemDirection.BALANCED: 0.0, SystemDirection.SURPLUS: 1.0}

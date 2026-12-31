@@ -74,7 +74,11 @@ GET /users, POST /users, PUT /users/{user_id}, POST /users/{user_id}/invitation,
 POST /connector-accounts, PUT /connector-accounts/{row_id},
 GET /audit, GET /audit/filters
 """
-HOSTS = "GET /system, GET /backups, POST /backups"  # admins of the first organization
+# admins of the first organization
+HOSTS = """
+GET /system, GET /backups, POST /backups, GET /market-parameters, POST /market-parameters,
+DELETE /market-parameters/{parameter_id}
+"""
 
 
 def _routes(text: str) -> set[tuple[str, str]]:
@@ -313,8 +317,6 @@ VALUES: dict[str, Any] = {
     "period": str(DAY.replace(day=1)),
     "lots": [0] * 24,
     "mw": [0.0] * 24,
-    "min_price": 0,
-    "max_price": 100,
     "market_version": None,
     "total_lots": 0,
     "start_at": utc_now().isoformat(),

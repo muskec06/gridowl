@@ -12,6 +12,7 @@ from gridowl.conftest import SignIn
 from gridowl.core.models import AuditLog, Role, User
 from gridowl.core.time import day_hours, day_start
 from gridowl.forecast.models import ForecastRun, ForecastValue, Method
+from gridowl.market.models import MarketParameter, ParameterKind
 from gridowl.metering import readings
 from gridowl.metering.models import Meter, Quality, SettlementUnit
 from gridowl.offers import api, service
@@ -78,8 +79,7 @@ def _codes(offer: dict[str, Any]) -> dict[str, str]:
 
 def _change(offer: dict[str, Any], **change: Any) -> dict[str, Any]:
     lots = [hour["lots"] for hour in offer["hours"]]
-    kept = {name: offer[name] for name in ("min_price", "max_price", "note")}
-    return {"lots": lots} | kept | change
+    return {"lots": lots, "note": offer["note"]} | change
 
 
 def test_from_forecast_to_approval(
@@ -92,15 +92,11 @@ def test_from_forecast_to_approval(
     assert (first["version"], first["state"], first["total_lots"]) == (1, "draft", 480)
     assert first["created_by"] == "Demo operator"
     assert first["rounding_mwh"] == pytest.approx(-0.72)
-    assert _codes(first) == {"prices_missing": "error"}
+    assert (first["min_price"], first["max_price"], first["issues"]) == (0, 3400, [])
     url = f"/api/offers/{first['id']}"
-    assert client.post(f"{url}/approve").json()["code"] == "offer_prices_missing"
-
-    bad = client.put(url, json=_change(first, min_price=500, max_price=500)).json()
-    assert _codes(bad) == {"prices_order": "error"}
     lots = [20] * 24
     lots[4] = 30
-    good = client.put(url, json=_change(first, lots=lots, min_price=0, max_price=100)).json()
+    good = client.put(url, json=_change(first, lots=lots)).json()
     assert good["issues"] == [{"code": "far_from_forecast", "level": "warning", "periods": [5]}]
     done = client.post(f"{url}/approve").json()  # a warning does not block
     assert (done["state"], done["issues"]) == ("approved", [])
@@ -112,7 +108,7 @@ def test_from_forecast_to_approval(
     copy = client.post("/api/offers", json=body | {"source": "copy", "copy_of": first["id"]}).json()
     assert [hour["lots"] for hour in copy["hours"]] == lots
     assert service.approved(session, unit, DAY) is session.get(service.Offer, first["id"])
-    assert (copy["min_price"], copy["max_price"]) == (0, 100)
+    assert (copy["min_price"], copy["max_price"]) == (0, 3400)
     # the rest of the rounding is not the person's change
     assert copy["rounding_mwh"] == pytest.approx(-0.72)
     client.post(f"/api/offers/{copy['id']}/approve")
@@ -120,8 +116,36 @@ def test_from_forecast_to_approval(
     assert [(v["version"], v["state"]) for v in versions] == [(2, "approved"), (1, "cancelled")]
     log = select(AuditLog.action).where(AuditLog.object_type == "offer").order_by(AuditLog.id)
     assert session.scalars(log).all() == [
-        "create", "update", "update", "approve", "create", "cancel", "approve"
+        "create", "update", "approve", "create", "cancel", "approve"
     ]  # fmt: skip
+
+
+def test_limits_that_change_after_the_offer_was_made(
+    client: TestClient, session: Session, unit: SettlementUnit
+) -> None:
+    body = {"settlement_unit_id": unit.id, "day": str(DAY), "source": "manual", "lots": [20] * 24}
+    made = client.post("/api/offers", json=body).json()
+    url = f"/api/offers/{made['id']}"
+
+    def limit(value: float) -> None:
+        session.query(MarketParameter).delete()
+        kind = ParameterKind.DAY_AHEAD_MAX
+        session.add(MarketParameter(kind=kind, valid_from=DAY, value=value, source="test"))
+        session.commit()
+
+    limit(5000)  # only from the delivery day on, which is what counts
+    [draft] = client.get("/api/offers", params=body).json()
+    assert (draft["prices_current"], _codes(draft)) == (False, {"prices_limits": "error"})
+    assert client.post(f"{url}/approve").json()["code"] == "offer_prices_limits"
+    saved = client.put(url, json=_change(draft)).json()
+    assert (saved["max_price"], saved["prices_current"], saved["issues"]) == (5000, True, [])
+    assert client.post(f"{url}/approve").json()["state"] == "approved"
+    assert client.post(f"{url}/files/hourly_offer").status_code == 200
+    limit(6000)
+    assert client.post(f"{url}/files/hourly_offer").json()["code"] == "offer_prices_limits"
+    again = body | {"source": "copy", "copy_of": made["id"]}
+    del again["lots"]
+    assert client.post("/api/offers", json=again).json()["max_price"] == 6000
 
 
 def test_first_settings_made_by_two_requests_at_once(
@@ -149,8 +173,6 @@ def test_a_new_draft_cancels_the_open_one(
     client: TestClient, session: Session, unit: SettlementUnit
 ) -> None:
     limits = {
-        "min_price": 0,
-        "max_price": 100,
         "warn_forecast_percent": 10,
         "warn_week_percent": 20,
     }

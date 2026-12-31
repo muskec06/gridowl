@@ -10,12 +10,18 @@ import pandas as pd
 
 from sim.demo.clock import EPOCH, between, daily_noise, hourly_noise, hours_until, local
 
-TOP = 3400.0  # highest price of the demo market, TRY/MWh
+TOP = 3400.0  # no demo price is above it, TRY/MWh
+# highest price an offer may name, from a delivery day on
+LIMITS = [(date(2026, 1, 1), 3400.0), (date(2026, 4, 4), 4500.0), (date(2027, 1, 1), 7500.0)]
 # night, morning rise, midday dip of the solar plants, evening peak
 NIGHT_AND_MORNING = [1.0, 0.92, 0.86, 0.83, 0.82, 0.85, 0.92, 1.0, 1.05, 1.0, 0.93, 0.87]
 AFTERNOON_AND_EVENING = [0.83, 0.82, 0.86, 0.95, 1.08, 1.18, 1.25, 1.27, 1.24, 1.18, 1.11, 1.05]
 SHAPE = np.array([*NIGHT_AND_MORNING, *AFTERNOON_AND_EVENING])
 DIRECTIONS = {-1: "Enerji Açığı", 0: "Dengede", 1: "Enerji Fazlası"}
+
+
+def limit(day: date) -> float:
+    return [top for first, top in LIMITS if first <= max(day, LIMITS[0][0])][-1]
 
 
 @lru_cache(maxsize=4)

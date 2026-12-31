@@ -14,7 +14,6 @@ const PLACE: Record<FirstStep, string> = {
   site: "/settings?tab=sites",
   meter: "/meters",
   readings: "/meters",
-  limits: "/offers",
   forecast: "/forecast",
   offer: "/offers",
 };

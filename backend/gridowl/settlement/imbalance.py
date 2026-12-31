@@ -183,7 +183,11 @@ def _sum(parts: Sequence[Metered | None]) -> Metered | None:
 
 
 def _hour(
-    public: market.MarketHour, matched: float | None, metered: Metered | None, instructed: float
+    public: market.MarketHour,
+    matched: float | None,
+    metered: Metered | None,
+    instructed: float,
+    rules: market.Rules,
 ) -> Hour:
     imbalance = worth = amount = cost = None
     if matched is not None and metered:
@@ -193,6 +197,7 @@ def _hour(
         elif public.ptf is not None and public.smf is not None and public.direction:
             worth = price(
                 market_day_period(public.hour)[0],
+                rules,
                 surplus=imbalance > 0,
                 ptf=public.ptf,
                 smf=public.smf,
@@ -222,6 +227,7 @@ def _hour(
 def of_days(session: Session, party: Party, first: date, last: date) -> list[Day]:
     """Every day of the span on which the participant acts for a unit."""
     units = traded_units(session, party.organization_id)
+    rules = market.rules(session)
     metered: dict[int, dict[datetime, Metered]] = {}
     found: list[Day] = []
     for n in range((last - first).days + 1):
@@ -241,6 +247,7 @@ def of_days(session: Session, party: Party, first: date, last: date) -> list[Day
                 position.mwh[i],
                 _sum([metered[unit.id].get(hour) for unit in mine]),
                 sum(unit_change[i] for unit_change in change),
+                rules,
             )
             for i, (hour, public) in enumerate(
                 zip(hours, market.hours(session, hours), strict=True)

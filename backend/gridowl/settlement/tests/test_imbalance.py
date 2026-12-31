@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from gridowl.connectors.base import Regulation, SystemDirection
 from gridowl.core.time import utc_now
+from gridowl.market.service import Rules
 from gridowl.metering.models import (
     Direction,
     LicenseType,
@@ -65,7 +66,7 @@ def test_the_price_of_the_regulation(
     direction: SystemDirection,
     worth: float | None,
 ) -> None:
-    found = price(day, surplus=surplus, ptf=ptf, smf=smf, direction=direction)
+    found = price(day, Rules(), surplus=surplus, ptf=ptf, smf=smf, direction=direction)
     assert found == (None if worth is None else pytest.approx(worth))
 
 

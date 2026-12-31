@@ -94,10 +94,10 @@ def test_two_organizations_through_the_day(
     users = {name: _open(session, client, name) for name, client in clients.items()}
     for name, user in users.items():
         assert _steps(clients[name])[0] == "party"
-        assert len(_steps(clients[name])) == 8
+        assert len(_steps(clients[name])) == 7
         seed_master_data(session, user, settings)
         _readings(session, user.organization_id, SCALE[name])
-        assert _steps(clients[name]) == ["limits", "forecast", "offer"]
+        assert _steps(clients[name]) == ["forecast", "offer"]
 
     # both at once: a week of meter data for North, and the forecast of both
     scheduler = Scheduler(app.state.session_factory, JOB_KINDS, settings, clock=now, interval=60)
@@ -132,8 +132,6 @@ def test_two_organizations_through_the_day(
         units = client.get("/api/settlement-units").json()
         [unit] = [unit["id"] for unit in units if unit["name"] == "Demo Portfolio"]
         limits = {
-            "min_price": 0,
-            "max_price": 100,
             "warn_forecast_percent": 10,
             "warn_week_percent": 20,
         }

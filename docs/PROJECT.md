@@ -175,7 +175,8 @@ shadow run against the offers really given.
 
 ### Phase 10 — Field readings
 Meters and energy analysers read on site through a gateway
-(docs/integrations/field-gateways.md).
+(docs/integrations/field-gateways.md). There is no device yet: every step works against the
+simulator `sim/field`, and what only a device can show waits for one.
 1. Devices and intake: a device with its own key, HTTPS intake for batches,
    raw values with a retention time, simulator `sim/field` (outage, repeated
    and late batches, wrong clock, counter reset and change of meter).

@@ -21,6 +21,7 @@ from gridowl.core.models import AuditLog, User
 from gridowl.core.time import day_hours, day_start, market_day_period, utc_now
 from gridowl.forecast import service as forecast
 from gridowl.forecast.models import ForecastRun, Method
+from gridowl.market import service as market
 from gridowl.metering import service as metering
 from gridowl.metering.models import Direction, SettlementUnit
 from gridowl.offers import files
@@ -129,8 +130,6 @@ def create(
     """A new draft; an open draft of the same day is cancelled, an approved version stays."""
     _require_ahead(day, utc_now())
     versions = offers_of(session, unit, day)
-    limits = settings_of(session, unit.organization_id)
-    prices = (limits.min_price, limits.max_price)
     run_id: int | None = None
     if source is OfferSource.FORECAST:
         run = forecast.latest(session, unit, day)
@@ -143,12 +142,12 @@ def create(
         if original is None:
             raise Problem("no_offer", "there is no such version to copy", field="copy_of")
         run_id = original.forecast_run_id
-        prices = (original.min_price, original.max_price)
         lots = [hour.lots for hour in original.hours]
     hours = day_hours(day)
     if lots is None or len(lots) != len(hours):
         raise Problem("hours_incomplete", "an offer has one quantity per hour", field="lots")
 
+    low, high = market.rules(session).price_limits(day) or (None, None)
     for older in versions:
         if older.state is OfferState.DRAFT:
             _cancel(session, older, user)
@@ -161,8 +160,8 @@ def create(
         source=source,
         forecast_run_id=run_id,
         created_by_id=user.id,
-        min_price=prices[0],
-        max_price=prices[1],
+        min_price=low,
+        max_price=high,
         hours=[OfferHour(hour=hour, lots=n) for hour, n in zip(hours, lots, strict=True)],
     )
     session.add(offer)
@@ -178,21 +177,19 @@ def _open_draft(offer: Offer) -> None:
 
 
 def change(
-    session: Session,
-    offer: Offer,
-    lots: Sequence[int],
-    min_price: float | None,
-    max_price: float | None,
-    note: str | None,
-    user: User,
+    session: Session, offer: Offer, lots: Sequence[int], note: str | None, user: User
 ) -> Offer:
+    """Quantities and note. The price levels are nobody's choice: they are the market's limits,
+    or the offer buys nothing in an hour whose price is beyond them (D-091)."""
     _open_draft(offer)
     if len(lots) != len(offer.hours):
         raise Problem("hours_incomplete", "an offer has one quantity per hour", field="lots")
     before = _snapshot(offer)
     for hour, quantity in zip(offer.hours, lots, strict=True):
         hour.lots = quantity
-    offer.min_price, offer.max_price, offer.note = min_price, max_price, note
+    offer.note = note
+    if limits := market.rules(session).price_limits(offer.day):
+        offer.min_price, offer.max_price = limits
     session.flush()
     if _snapshot(offer) != before:
         _record(session, "update", offer, user, before)
@@ -212,6 +209,11 @@ def compare(session: Session, unit: SettlementUnit, day: date, now: datetime) ->
     return Comparison(run, [said.get(hour) for hour in day_hours(day)], before)
 
 
+def has_limits(offer: Offer, rules: market.Rules) -> bool:
+    """Whether the price levels are the lowest and highest price of the market on that day."""
+    return (offer.min_price, offer.max_price) == rules.price_limits(offer.day)
+
+
 def _far(offer: Offer, reference: Sequence[float | None], percent: float) -> list[int]:
     """Periods that differ from the reference by more than the percentage and more than a lot."""
     periods: list[int] = []
@@ -224,7 +226,9 @@ def _far(offer: Offer, reference: Sequence[float | None], percent: float) -> lis
     return periods
 
 
-def check(offer: Offer, against: Comparison, limits: OfferSettings, now: datetime) -> list[Issue]:
+def check(
+    offer: Offer, against: Comparison, limits: OfferSettings, rules: market.Rules, now: datetime
+) -> list[Issue]:
     """What stands against the offer, or should be looked at. Errors come first."""
     issues: list[Issue] = []
 
@@ -235,8 +239,8 @@ def check(offer: Offer, against: Comparison, limits: OfferSettings, now: datetim
         add("day_passed", Level.ERROR)
     if offer.min_price is None or offer.max_price is None:
         add("prices_missing", Level.ERROR)
-    elif offer.min_price >= offer.max_price:
-        add("prices_order", Level.ERROR)
+    elif not has_limits(offer, rules):
+        add("prices_limits", Level.ERROR)
     if negative := [n for n, hour in enumerate(offer.hours, start=1) if hour.lots < 0]:
         add("negative", Level.ERROR, negative)
     if not any(hour.lots for hour in offer.hours):
@@ -259,7 +263,8 @@ def approve(session: Session, unit: SettlementUnit, offer: Offer, user: User) ->
     _open_draft(offer)
     now = utc_now()
     limits = settings_of(session, unit.organization_id)
-    issues = check(offer, compare(session, unit, offer.day, now), limits, now)
+    against = compare(session, unit, offer.day, now)
+    issues = check(offer, against, limits, market.rules(session), now)
     blocking = next((issue for issue in issues if issue.level is Level.ERROR), None)
     if blocking:
         raise Problem(f"offer_{blocking.code}", "the offer has errors")
@@ -282,6 +287,9 @@ def export(
     written down before it is handed over."""
     if offer.state is not OfferState.APPROVED:
         raise Problem("not_approved", "only the approved version becomes a file")
+    ahead = offer.day > market_day_period(utc_now())[0]
+    if ahead and not has_limits(offer, market.rules(session)):  # changed since the approval
+        raise Problem("offer_prices_limits", "the prices are not the market's limits of the day")
     if kind is FileKind.SCHEDULE:
         if not unit.code:
             raise Problem("unit_code_missing", "the settlement unit has no EIC code")

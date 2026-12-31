@@ -42,7 +42,7 @@ def gateway(sim_http: TestClient) -> OfferGateway:
     return _client(sim_http)
 
 
-def _periods(*lots: int, low: float = 0.0, high: float = 3400.0) -> list[OfferPeriod]:
+def _periods(*lots: int, low: float = 0.0, high: float = 4500.0) -> list[OfferPeriod]:
     """The same quantity at both price levels; the last one for the rest of the day."""
     quantities = [*lots, *[lots[-1]] * (24 - len(lots))]
     return [
@@ -84,7 +84,7 @@ def test_a_day_closes_before_it_comes(gateway: OfferGateway, sim_clock: SimClock
 
 
 def test_limits(gateway: OfferGateway) -> None:
-    assert gateway.price_limits(TOMORROW) == PriceLimits(0.0, 3400.0)
+    assert gateway.price_limits(TOMORROW) == PriceLimits(0.0, 4500.0)
     limit = gateway.trading_limit(TOMORROW)
     assert limit == TradingLimit(5000, 2000)
     much = 5000 // 24 + 1

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from gridowl.conftest import SignIn
 from gridowl.core.models import AuditLog, Role, User
 from gridowl.core.time import market_day_period, utc_now
+from gridowl.market import service as market
 from gridowl.metering.models import Direction, SettlementUnit
 from gridowl.settings import Settings
 from sim.demo.seed import seed_master_data
@@ -41,7 +42,7 @@ def unit(session: Session, sign_in: SignIn, settings: Settings) -> SettlementUni
 def _offer(client: TestClient, unit: SettlementUnit, day: date, approve: bool = True) -> str:
     body = {"settlement_unit_id": unit.id, "day": str(day), "source": "manual", "lots": LOTS}
     url = f"/api/offers/{client.post('/api/offers', json=body).json()['id']}"
-    client.put(url, json={"lots": LOTS, "min_price": 0, "max_price": 1234.56})
+    client.put(url, json={"lots": LOTS})
     if approve:
         assert client.post(f"{url}/approve").status_code == 200
     return url
@@ -64,9 +65,10 @@ def test_files_read_back_equal_the_offer(
     name = f"GOP_{day}_Isik-Unitesi-1_v1.xlsx"
     assert excel.headers["content-disposition"] == f'attachment; filename="{name}"'
     rows = _sheet(excel.content)
+    limits = market.rules(session).price_limits(day)
     assert [row[1] for row in rows][::23] == ["00:00-01:00", "23:00-24:00"]
     assert {row[0] for row in rows} == {str(day)}
-    assert [(row[2], row[4]) for row in rows] == [(0, 1234.56)] * 24
+    assert [(row[2], row[4]) for row in rows] == [limits] * 24
     assert [row[3] for row in rows] == [row[5] for row in rows] == LOTS
 
     schedule = client.post(f"{url}/files/schedule")

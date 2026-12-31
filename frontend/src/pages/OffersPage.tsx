@@ -28,12 +28,11 @@ import { useVersions, Versions } from "@/offers/Versions";
 import { usePreferences } from "@/preferences";
 import { Card, Page } from "@/shell/Page";
 
-const field = (name: keyof OfferSettings, label: string, required: boolean, hint?: string) => ({
+const field = (name: keyof OfferSettings, label: string) => ({
   name,
   label,
   type: "number" as const,
-  required,
-  hint,
+  required: true,
 });
 
 function SettingsForm({ initial, onClose }: { initial: OfferSettings; onClose: () => void }) {
@@ -43,10 +42,8 @@ function SettingsForm({ initial, onClose }: { initial: OfferSettings; onClose: (
   return (
     <RecordForm
       fields={[
-        field("min_price", t("offer.minPrice"), false, t("offer.priceHint")),
-        field("max_price", t("offer.maxPrice"), false),
-        field("warn_forecast_percent", t("offer.warnForecast"), true),
-        field("warn_week_percent", t("offer.warnWeek"), true),
+        field("warn_forecast_percent", t("offer.warnForecast")),
+        field("warn_week_percent", t("offer.warnWeek")),
       ]}
       initial={{ ...initial }}
       pending={save.isPending}

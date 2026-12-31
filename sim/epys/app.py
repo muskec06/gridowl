@@ -37,6 +37,7 @@ from gridowl.connectors.epys import (
     month_text,
 )
 from gridowl.core.time import MARKET_TZ, day_start, next_month, utc_now
+from gridowl.market.service import Rules
 from gridowl.settlement.imbalance_price import price
 from sim.cas.app import CasSimulator
 from sim.demo import consumption, generation, market, trading
@@ -116,6 +117,7 @@ def _details(period: date, corrected: bool) -> list[dict[str, Any]]:
         imbalance = matched + metered + intraday
         worth = price(
             local.date(),
+            Rules(),
             surplus=imbalance > 0,
             ptf=ptf,
             smf=smf,

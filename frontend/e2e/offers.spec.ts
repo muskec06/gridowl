@@ -7,12 +7,10 @@ test("an offer from the forecast, corrected, approved, and a second version", as
   await page.request.post("/api/login", { data: login });
   await page.goto("/offers");
   await page.getByRole("button", { name: "Tahminden oluştur" }).click();
-  await expect(page.getByText("Fiyat seviyeleri eksik.")).toBeVisible();
+  // the market's limits of the day; nobody types them
+  await expect(page.getByText(/^0,00 – [\d.]+,00$/)).toBeVisible();
   const approve = page.getByRole("button", { name: "Onayla" });
-  await expect(approve).toBeDisabled();
 
-  await page.getByLabel("En düşük fiyat").fill("0");
-  await page.getByLabel("En yüksek fiyat").fill("100");
   // ten hours from a spreadsheet, the first far from the forecast
   const cell = page.getByLabel("Lot 03:00–04:00");
   await cell.focus();
@@ -46,7 +44,7 @@ test("an offer from the forecast, corrected, approved, and a second version", as
 
   await page.getByRole("button", { name: "Kopyala ve düzelt" }).click();
   await expect(page.getByRole("heading", { name: "Sürüm 2" })).toBeVisible();
-  await expect(page.getByLabel("En yüksek fiyat")).toHaveValue("100");
+  await expect(page.getByLabel("Lot 04:00–05:00")).toHaveValue("23");
   const compare = page.getByRole("button", { name: "Sürüm 1 ile karşılaştır" });
   await compare.click();
   await expect(compare).toHaveAttribute("aria-pressed", "true");

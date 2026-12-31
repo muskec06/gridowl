@@ -28,6 +28,8 @@ export interface Offer {
   source: "forecast" | "manual" | "copy";
   min_price: number | null;
   max_price: number | null;
+  /** They are the market's limits of the day. */
+  prices_current: boolean;
   note: string | null;
   created_at: string;
   created_by: string | null;
@@ -48,11 +50,9 @@ export interface Offer {
   exports: OfferExport[];
 }
 
-export type OfferChange = Pick<Offer, "min_price" | "max_price" | "note"> & { lots: number[] };
+export type OfferChange = Pick<Offer, "note"> & { lots: number[] };
 
 export interface OfferSettings {
-  min_price: number | null;
-  max_price: number | null;
   warn_forecast_percent: number;
   warn_week_percent: number;
 }
@@ -159,7 +159,6 @@ export const FIRST_STEPS = [
   "site",
   "meter",
   "readings",
-  "limits",
   "forecast",
   "offer",
 ] as const;

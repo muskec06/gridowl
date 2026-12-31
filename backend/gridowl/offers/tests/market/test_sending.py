@@ -203,7 +203,7 @@ def test_an_offer_typed_at_the_market_is_noticed(
 ) -> None:
     def type_in(lots: int) -> None:
         cas = CasClient("http://sim/cas/v1/tickets", "demo", "demo", sim_http)
-        points = (OfferPoint(0.0, lots), OfferPoint(3400.0, lots))
+        points = (OfferPoint(0.0, lots), OfferPoint(4500.0, lots))
         periods = [OfferPeriod(n, points) for n in range(1, 25)]
         day = approve(20).day
         GopClient(GOP, cas, sim_http, WriteMode.APPROVE).send_offer(day, periods, "by hand")
