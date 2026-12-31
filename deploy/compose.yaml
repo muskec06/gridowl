@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: LicenseRef-gridowl-Proprietary
+# Copyright (C) 2026 Mustafa Keceli
+# gridowl with its database on one server. Settings: deploy/.env (copy of env.example).
+#   docker compose -f deploy/compose.yaml up -d --build
+name: gridowl
+services:
+  app:
+    build: ..
+    image: ${GRIDOWL_IMAGE:-gridowl}
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    # only this server reaches it: the web server that ends HTTPS runs here too
+    ports: ["127.0.0.1:${GRIDOWL_PORT:-8000}:8000"]
+    environment:
+      GRIDOWL_DATABASE_URL: postgresql+pg8000://gridowl:${GRIDOWL_DB_PASSWORD:?letters and digits only}@db/gridowl
+      GRIDOWL_SECRET_KEY: ${GRIDOWL_SECRET_KEY:?see env.example}
+      # nothing is called until it is named here; empty: not used
+      GRIDOWL_CONNECTOR_HOSTS: ${GRIDOWL_CONNECTOR_HOSTS:-[]}
+      GRIDOWL_CAS_URL: ${GRIDOWL_CAS_URL:-}
+      GRIDOWL_TRANSPARENCY_URL: ${GRIDOWL_TRANSPARENCY_URL:-}
+      GRIDOWL_TRANSPARENCY_TICKET_URL: ${GRIDOWL_TRANSPARENCY_TICKET_URL:-}
+      GRIDOWL_TRANSPARENCY_USER: ${GRIDOWL_TRANSPARENCY_USER:-}
+      GRIDOWL_TRANSPARENCY_PASSWORD: ${GRIDOWL_TRANSPARENCY_PASSWORD:-}
+      GRIDOWL_WEATHER_FORECAST_URL: ${GRIDOWL_WEATHER_FORECAST_URL:-}
+      GRIDOWL_WEATHER_ARCHIVE_URL: ${GRIDOWL_WEATHER_ARCHIVE_URL:-}
+      GRIDOWL_SMTP_HOST: ${GRIDOWL_SMTP_HOST:-}
+      GRIDOWL_SMTP_PORT: ${GRIDOWL_SMTP_PORT:-587}
+      GRIDOWL_SMTP_SECURITY: ${GRIDOWL_SMTP_SECURITY:-starttls}
+      GRIDOWL_SMTP_USER: ${GRIDOWL_SMTP_USER:-}
+      GRIDOWL_SMTP_PASSWORD: ${GRIDOWL_SMTP_PASSWORD:-}
+      GRIDOWL_SMTP_SENDER: ${GRIDOWL_SMTP_SENDER:-}
+      # the web server in front, as seen from the container: only it may name the client's address
+      FORWARDED_ALLOW_IPS: ${GRIDOWL_NETWORK:-172.30.77}.1
+    volumes: ["data:/data"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # jobs in progress are finished first
+    stop_grace_period: 2m
+    logging: &logging
+      options: { max-size: 10m, max-file: "5" }
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gridowl
+      POSTGRES_DB: gridowl
+      POSTGRES_PASSWORD: ${GRIDOWL_DB_PASSWORD:?letters and digits only}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "gridowl", "-h", "127.0.0.1"]
+      interval: 5s
+      retries: 12
+    logging: *logging
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${GRIDOWL_NETWORK:-172.30.77}.0/24
+          gateway: ${GRIDOWL_NETWORK:-172.30.77}.1
+volumes:
+  data:
+  db:

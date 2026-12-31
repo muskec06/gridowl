@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from gridowl.connectors.base import ConnectorError, MarketData
-from gridowl.connectors.service import market_data
+from gridowl.connectors.service import has_market_data, market_data
 from gridowl.jobs.registry import JobContext, JobKind
 from gridowl.market import service
 from gridowl.market.models import Series
@@ -20,6 +20,9 @@ Fetch = Callable[[Session, MarketData, date, date, datetime], Stored]
 
 def _fetch(context: JobContext, series: Series, fetch: Fetch, days_ahead: int) -> dict[str, int]:
     """The last days again, because published values are corrected; much more the first time."""
+    if not has_market_data(context.settings):
+        context.log("no price service is set up")
+        return {}
     days = int(context.parameters.get("days_back", 7))
     if context.backfill:
         days, days_ahead = 0, 0

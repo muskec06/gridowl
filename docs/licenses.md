@@ -30,5 +30,9 @@ LGPL code is not imported, linked or copied (D-002), except the libquadmath insi
 | python-multipart | Apache-2.0 | file uploads |
 | pandas-stubs, types-openpyxl | BSD-3-Clause, Apache-2.0 | types (development only) |
 
+The container image is built on the server where it runs and is not handed out, so the Debian
+packages of its base images (python, node, postgres: partly GPL) are used, not distributed. Before
+an image is given to a customer, their license texts and sources need a decision of the owner.
+
 Not added on purpose: ESLint 9 + typescript-eslint (pulls BlueOak-1.0.0),
 Tailwind 4 and Vite 8 (Lightning CSS, MPL-2.0), the Inter font file (OFL-1.1).

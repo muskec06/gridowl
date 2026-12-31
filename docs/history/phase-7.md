@@ -17,3 +17,10 @@
 - Decision: D-068, D-069.
 - Open/problem: the simulated EPYS shows every demo meter to one participant.
 
+### phase-7/03-imbalance — done (e3f0eb4)
+- What exists: `settlement/imbalance_price.py` (`price`, dated coefficients), `settlement/imbalance.py` (`participants`, `of_days` → `Day`/`Hour`), `offers.service.position`, `schedules.service.instructed`, API `/api/settlement/imbalance/{participants,month,day}`, page `/imbalance`, card on Today, `sim/demo/trading.py` (demo results and prices of past days).
+- Next step will use: `imbalance.of_days(session, party, first, last)` (sums per participant; matched volume at `Hour.ptf`), `comparison.of_month`.
+- Run: `cd backend && uv run pytest -q gridowl/settlement`
+- Decision: D-070 (price rule and sources), D-071 (netting and inputs), D-072 (cost).
+- Open/problem: bilateral contracts and intraday trades are not known here; a unit's hour needs a value of every active meter, so days before a meter joined stay empty; the simulator still offers up to 3400 TRY/MWh, the market 7500 from 2027-01-01.
+

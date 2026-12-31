@@ -8,7 +8,7 @@ from sqlalchemy import select
 from gridowl import __version__
 from gridowl.core import auth
 from gridowl.core.auth import AdminUser, CurrentUser
-from gridowl.core.db import SessionDep
+from gridowl.core.db import SessionDep, reachable
 from gridowl.core.models import User
 from gridowl.core.schemas import Health, LoginRequest, MeOut, UserOut
 from gridowl.settings import Settings
@@ -18,8 +18,15 @@ router = APIRouter(tags=["core"])
 
 
 @public_router.get("/health")
-def health() -> Health:
-    return Health(status="ok", version=__version__)
+def health(request: Request, response: Response) -> Health:
+    """For the container and the web server in front: 503 when a part is down."""
+    state = request.app.state
+    parts = {"database": reachable(state.session_factory)}
+    if state.workers:
+        parts["jobs"], parts["notifications"] = (worker.heart.alive() for worker in state.workers)
+    if not all(parts.values()):
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return Health(status="ok" if all(parts.values()) else "down", version=__version__, parts=parts)
 
 
 @public_router.post("/login")

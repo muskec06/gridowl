@@ -10,8 +10,11 @@ from gridowl.core.models import Locale, OrganizationKind, Role
 
 
 class Health(BaseModel):
+    """`ok`, or `down` when one of the parts does not answer."""
+
     status: str
     version: str
+    parts: dict[str, bool]
 
 
 class LoginRequest(BaseModel):

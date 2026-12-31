@@ -59,3 +59,8 @@ jobs:
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --frozen --project backend
       - run: bash scripts/backtest.sh --demo --first 2026-03-15 --last 2026-05-31 --require 35
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/image_check.sh

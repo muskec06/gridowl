@@ -10,6 +10,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from gridowl.core.heartbeat import Heartbeat
 from gridowl.core.time import utc_now
 from gridowl.jobs import service
 from gridowl.jobs.registry import JobKind
@@ -33,6 +34,8 @@ class Scheduler:
         self._settings = settings
         self._clock = clock
         self._interval = interval
+        # beats after a round that worked, so it also stops when the database is away
+        self.heart = Heartbeat(max(120, 4 * interval))
         self._wake = threading.Event()
         self._stopping = False
         self._free = threading.Semaphore(WORKERS)
@@ -42,6 +45,7 @@ class Scheduler:
     def start(self) -> None:
         with self._factory() as session:
             service.close_interrupted(session)
+        self.heart.beat()
         self._thread.start()
 
     def stop(self) -> None:
@@ -60,6 +64,7 @@ class Scheduler:
             self._wake.clear()
             try:
                 self._tick()
+                self.heart.beat()
             except Exception:  # for example a database that is away for a moment
                 log.exception("scheduler tick failed")
             self._wake.wait(self._interval)

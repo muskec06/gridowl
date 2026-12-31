@@ -236,6 +236,15 @@ def notifier(settings: Settings) -> Notifier | None:
     )
 
 
+def has_weather(settings: Settings) -> bool:
+    """Whether the installation has a weather service; without one its jobs do nothing."""
+    return bool(settings.weather_forecast_url)
+
+
+def has_market_data(settings: Settings) -> bool:
+    return bool(settings.transparency_url)
+
+
 @contextmanager
 def weather_source(settings: Settings) -> Generator[WeatherSource]:
     """The weather service of the installation."""

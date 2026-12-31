@@ -1,0 +1,12 @@
+# only what the image is built from
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/gridowl
+!frontend
+**/tests
+**/conftest.py
+**/__pycache__
+frontend/node_modules
+frontend/dist
+frontend/e2e

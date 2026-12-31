@@ -8,13 +8,16 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from gridowl.connectors.base import ConnectorError, WeatherSource
-from gridowl.connectors.service import weather_source
+from gridowl.connectors.service import has_weather, weather_source
 from gridowl.jobs.registry import JobContext, JobKind
 from gridowl.metering.models import Site
 from gridowl.weather import service
 
 
 def _each_site(context: JobContext, fetch: Callable[[Site, WeatherSource], int]) -> dict[str, int]:
+    if not has_weather(context.settings):
+        context.log("no weather service is set up")
+        return {}
     sites = context.session.scalars(
         select(Site).where(Site.organization_id == context.organization_id).order_by(Site.id)
     ).all()

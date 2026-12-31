@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from gridowl.connectors import service as connectors
+from gridowl.core.heartbeat import Heartbeat
 from gridowl.core.models import Organization
 from gridowl.core.time import utc_now
 from gridowl.notify import events, service
@@ -32,10 +33,13 @@ class Watcher:
         self._notifier = connectors.notifier(settings)
         self._clock = clock
         self._interval = interval
+        # a slow mail server can hold up a round for minutes
+        self.heart = Heartbeat(max(900, 4 * interval))
         self._stopping = threading.Event()
         self._thread = threading.Thread(target=self._loop, name="watcher", daemon=True)
 
     def start(self) -> None:
+        self.heart.beat()
         self._thread.start()
 
     def stop(self) -> None:
@@ -46,6 +50,7 @@ class Watcher:
         while not self._stopping.is_set():
             try:
                 self.look()
+                self.heart.beat()
             except Exception:  # for example a database that is away for a moment
                 log.exception("watcher failed")
             self._stopping.wait(self._interval)
