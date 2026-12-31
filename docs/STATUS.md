@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** docs/steps/phase-8/03-monitoring.md
-**Report counter:** 2/4 finished steps (interim report at 4; phase report at phase end)
+**Next step:** docs/steps/phase-8/04-role-review.md
+**Report counter:** 3/4 finished steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-7-phase-end.md
 **Finished phases:** 0 (docs/history/phase-0.md), 1 (docs/history/phase-1.md), 2 (docs/history/phase-2.md), 3 (docs/history/phase-3.md), 4 (docs/history/phase-4.md), 7 on the simulator (docs/history/phase-7.md)
 
@@ -14,7 +14,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 Deployment package | docs/steps/phase-8/01-deployment-package.md | done |
 | 02 Backups and restore | docs/steps/phase-8/02-backups.md | done |
-| 03 Monitoring | docs/steps/phase-8/03-monitoring.md | pending |
+| 03 Monitoring | docs/steps/phase-8/03-monitoring.md | done |
 | 04 Role and security review | docs/steps/phase-8/04-role-review.md | pending |
 | 05 Second organization | docs/steps/phase-8/05-second-organization.md | pending |
 | 06 Installation guide (gate) | docs/steps/phase-8/06-installation-guide-gate.md | pending |
@@ -24,13 +24,6 @@ docs/steps/phase-6/05-tpys-test-system-gate.md are partial and wait for the owne
 permission to call the test hosts, a server whose IP both accept. Tables: docs/history.
 
 ## Handoff notes (last 3)
-
-### phase-7/05-invoice-collateral-gate — done (a3236ab)
-- What exists: `settlement/payments.py` (`fetch_invoices`, `fetch_collateral`, `due`, `short`), tables `settlement_invoice`, `collateral_state` (0029), job `payments` (hourly), `/api/settlement/payments`, page `/payments`, notifications `invoice_due` and `collateral_short`, `SettlementSource.invoices/collateral`.
-- Next step will use: `gridowl/settings.py`, `gridowl/app.py`, `gridowl/migrate.py`, `core/spa.py`, scripts/setup.sh.
-- Run: `bash scripts/demo.sh --check`
-- Decision: D-075.
-- Open/problem: EPYS fields for invoices and collateral are assumed; whether EPYS says that an invoice is paid is not known.
 
 ### phase-8/01-deployment-package — done (ce2c4ae)
 - What exists: `Dockerfile`, `deploy/compose.yaml`, `deploy/env.example`, `gridowl/serve.py`, `settings.problems`, `core/heartbeat.py`, `/api/health` with `parts` (503 when one is down), `scripts/image_check.sh`, CI job `image`.
@@ -45,6 +38,13 @@ permission to call the test hosts, a server whose IP both accept. Tables: docs/h
 - Run: `bash scripts/image_check.sh` (backup and restore on PostgreSQL)
 - Decision: D-078, D-079, D-080.
 - Open/problem: where copies outside the server are kept is the owner's decision; the tests of the way back need GRIDOWL_TEST_POSTGRES_URL (CI has it).
+
+### phase-8/03-monitoring — done (b03f54c)
+- What exists: module `system` (`service.disks/sources`, `/api/system`), `core/logs.py` (`configure`, `RequestLog`, X-Request-ID), `jobs.service.late_kinds`, `connectors.service.silent`, `events.of_installation/of_jobs`, notifications `job_late`, `source_silent`, `disk_full`, `system/SystemState.tsx`.
+- Next step will use: `core/auth.py` (`HostUser`, `AdminUser`, `OperatorUser`), `app.routes`, `core/tests/test_auth.py` (PUBLIC).
+- Run: `cd backend && uv run pytest -q gridowl/system gridowl/core`
+- Decision: D-081, D-082.
+- Open/problem: when the whole server is away nobody is told; that needs a service outside (cost, owner).
 
 ## Tried and rejected
 - TanStack Table with columns rebuilt per render and automatic resets: endless rendering → `autoResetAll: false` in DataTable.
